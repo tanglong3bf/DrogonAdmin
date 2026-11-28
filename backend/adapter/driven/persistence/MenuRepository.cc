@@ -82,11 +82,23 @@ Task<> MenuRepository::save(Menu &menu) const
         {
             const auto trans =
                 co_await drogon::app().getDbClient()->newTransactionCoro();
-            const auto sysMenu = static_cast<SysMenu>(menu);
-            Json::Value json = sysMenu.toJson();
-            string sql =
-                sqlGenerator()->getSql("update_menu", {{"data", json}});
-            const auto result = co_await trans->execSqlCoro(sql);
+            const auto result = co_await trans->execSqlCoro(
+                "UPDATE sys_menu SET name = $1, type = $2, parent_id = $3, "
+                "path = $4, icon = $5, component = $6, sort_num = $7, "
+                "action_id = $8, version = version + 1, updated_by = $9, "
+                "updated_time = $10 WHERE menu_id = $11 AND version = $12",
+                menu.name(),
+                static_cast<std::int16_t>(menu.type()),
+                menu.parentId(),
+                menu.path(),
+                menu.icon(),
+                menu.component(),
+                menu.sortNum(),
+                menu.actionId(),
+                menu.updatedBy(),
+                menu.updatedTime(),
+                menu.menuId(),
+                menu.version());
             if (result.affectedRows() != 1)
             {
                 trans->rollback();
