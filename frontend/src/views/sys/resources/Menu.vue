@@ -292,6 +292,12 @@ const menuForm = reactive<MenuFormData>({
 /** 外链类型的协议前缀 */
 const outLinkProto = ref<'http' | 'https'>('https')
 
+/** 外链协议前缀选项 */
+const outLinkProtoOptions = [
+  { value: 'http', label: 'http://' },
+  { value: 'https', label: 'https://' }
+]
+
 /**
  * 菜单表单实例
  */
@@ -898,10 +904,11 @@ const deleteMenuBtn = async (menuId: number) => {
               placeholder="请输入域名或路径，如 example.com/page"
             >
               <template #prepend>
-                <el-select v-model="outLinkProto" style="width: 110px">
-                  <el-option value="http" label="http://" />
-                  <el-option value="https" label="https://" />
-                </el-select>
+                <el-select-v2
+                  v-model="outLinkProto"
+                  :options="outLinkProtoOptions"
+                  style="width: 110px"
+                />
               </template>
             </el-input>
             <el-input
