@@ -16,6 +16,7 @@ struct MenuCreateRequest
     GETTER_STR_VIEW(name)
     GETTER(type)
     GETTER(parentId)
+    GETTER(actionId)
     GETTER(path)
     GETTER(icon)
     GETTER(component)
@@ -24,6 +25,7 @@ struct MenuCreateRequest
     std::string name_;                      ///< 菜单名称
     MenuType type_;                         ///< 菜单类型
     std::optional<std::int32_t> parentId_;  ///< 父菜单ID
+    std::optional<std::int32_t> actionId_;  ///< 访问菜单需要的功能id
     std::optional<std::string> path_;       ///< 访问路径
     std::optional<std::string> icon_;       ///< 图标
     std::optional<std::string> component_;  ///< 组件路径

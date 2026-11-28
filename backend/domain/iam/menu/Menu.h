@@ -50,6 +50,7 @@ class Menu : public AuditableEntity, public ChangeableEntity
     GETTER(children)
 
     void setParentId(const std::optional<std::int32_t> parentId);
+    void setActionId(const std::optional<std::int32_t> actionId);
     void setSortNum(std::int32_t sortNum);
 
     /**

@@ -4,6 +4,7 @@
 #include "domain/iam/menu/Menu.h"
 #include "domain/iam/menu/MenuRepository.h"
 #include "domain/iam/menu/MenuVerifier.h"
+#include "domain/iam/module/ModuleVerifier.h"
 #include "common/framework/DrAdminObject.hpp"
 #include <drogon/utils/coroutine.h>
 
@@ -24,6 +25,8 @@ class MenuAssembler : public DrAdminObject<MenuAssembler>
         drogon::DrClassMap::getSingleInstance<MenuRepository>()};
     MenuVerifierPtr menuVerifier_{
         drogon::DrClassMap::getSingleInstance<MenuVerifier>()};
+    ModuleVerifierPtr moduleVerifier_{
+        drogon::DrClassMap::getSingleInstance<ModuleVerifier>()};
 };
 
 using MenuAssemblerPtr = std::shared_ptr<MenuAssembler>;

@@ -67,6 +67,11 @@ void Menu::setParentId(const optional<int32_t> parentId)
     }
 }
 
+void Menu::setActionId(const optional<int32_t> actionId)
+{
+    actionId_ = actionId;
+}
+
 void Menu::setSortNum(const int32_t sortNum)
 {
     sortNum_ = sortNum;

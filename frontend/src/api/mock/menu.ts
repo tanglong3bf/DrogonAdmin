@@ -44,6 +44,7 @@ if (mockConfig.menu.get_menu_tree) {
                       component: '/sys/org/Dept',
                       type: 1, // page
                       parent_id: 2,
+                      action_id: 1,
                       sort_num: 0,
                       version: 0
                     },
@@ -56,6 +57,7 @@ if (mockConfig.menu.get_menu_tree) {
                       component: '/sys/org/User',
                       type: 1, // page
                       parent_id: 2,
+                      action_id: 7,
                       sort_num: 1,
                       version: 0
                     }
@@ -80,6 +82,7 @@ if (mockConfig.menu.get_menu_tree) {
                       component: '/sys/authorization/Role',
                       type: 1, // page
                       parent_id: 3,
+                      action_id: 12,
                       sort_num: 0,
                       version: 0
                     },

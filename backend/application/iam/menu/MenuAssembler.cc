@@ -15,6 +15,10 @@ Task<Menu> MenuAssembler::fromCreateRequest(const MenuCreateRequest &request,
     }
     co_await menuVerifier_->verifyMenuNameNotDuplicated(string(request.name()),
                                                         request.parentId());
+    if (request.actionId())
+    {
+        co_await moduleVerifier_->verifyActionExists(*request.actionId());
+    }
 
     // 准备必备参数
     const auto maxSortNum =
@@ -27,6 +31,10 @@ Task<Menu> MenuAssembler::fromCreateRequest(const MenuCreateRequest &request,
     if (request.parentId())
     {
         menu.setParentId(*request.parentId());
+    }
+    if (request.actionId())
+    {
+        menu.setActionId(*request.actionId());
     }
 
     switch (request.type())
