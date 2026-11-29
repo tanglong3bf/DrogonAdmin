@@ -133,3 +133,368 @@ menu_cases:
         $.data: []
     validate_schema: menu_tree.yaml
   # }}}
+  # 新增菜单 {{{
+  # 新增菜单-新增到根节点 {{{
+  - name: 新增菜单-新增目录到根节点
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 新目录
+      type: 0
+      icon: Setting
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-新增页面到根节点
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 新页面
+      type: 1
+      path: /new-page
+      component: /sys/NewPage
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-新增到根节点的排序号
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 5
+        $.data[2].name: 内容管理
+        $.data[3].name: 新目录
+        $.data[3].sort_num: 6 # 取未删除根节点的最大排序号 5 加一，忽略软删除的 20
+        $.data[3].type: 0
+        $.data[4].name: 新页面
+        $.data[4].sort_num: 7
+        $.data[4].type: 1
+        $.data[4].path: /new-page
+        $.data[4].component: /sys/NewPage
+        len:$.data[4].children: 0
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 新增菜单-新增到指定父菜单 {{{
+  - name: 新增菜单-新增页面到指定父菜单
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 角色管理
+      type: 1
+      parent_id: 1
+      path: /role
+      component: /sys/perm/Role
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-新增外链到指定父菜单
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 帮助文档
+      type: 2
+      parent_id: 2
+      path: https://example.com/doc
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-新增到指定父菜单的排序号
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 3
+        $.data[0].children[2].name: 角色管理
+        $.data[0].children[2].parent_id: 1
+        $.data[0].children[2].sort_num: 3 # 取未删除子菜单的最大排序号 2 加一，忽略软删除的 9
+        $.data[0].children[2].type: 1
+        $.data[0].children[2].path: /role
+        $.data[0].children[2].component: /sys/perm/Role
+        len:$.data[2].children: 2
+        $.data[2].children[1].name: 帮助文档
+        $.data[2].children[1].parent_id: 2
+        $.data[2].children[1].sort_num: 1
+        $.data[2].children[1].type: 2
+        $.data[2].children[1].path: https://example.com/doc
+        $.data[2].children[1].component: []
+    validate_schema: menu_tree.yaml
+  - name: 新增菜单-新增到空目录
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 首个菜单
+      type: 1
+      parent_id: 8
+      path: /first
+      component: /sys/First
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-空目录下首个菜单的排序号为0
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[1].name: 空目录
+        len:$.data[1].children: 1
+        $.data[1].children[0].name: 首个菜单
+        $.data[1].children[0].parent_id: 8
+        $.data[1].children[0].sort_num: 0
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 新增菜单-父菜单类型错误 {{{
+  - name: 新增菜单-父菜单是页面
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 错误父菜单页面
+      type: 1
+      parent_id: 3
+      path: /invalid
+      component: /sys/Invalid
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的菜单不是目录
+  - name: 新增菜单-父菜单是外链
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 错误父菜单外链
+      type: 0
+      parent_id: 6
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的菜单不是目录
+  - name: 新增菜单-父菜单不存在
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 父菜单不存在
+      type: 0
+      parent_id: 999
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的菜单id不存在
+  - name: 新增菜单-父菜单已软删除
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 父菜单已软删除
+      type: 0
+      parent_id: 7
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的菜单id不存在
+  # }}}
+  # 新增菜单-同级同名 {{{
+  - name: 新增菜单-根节点同名
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 系统管理
+      type: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 同级下已存在同名菜单
+  - name: 新增菜单-同一父菜单下同名
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 部门管理
+      type: 1
+      parent_id: 1
+      path: /dept-copy
+      component: /sys/org/DeptCopy
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 同级下已存在同名菜单
+  # }}}
+  # 新增菜单-同级存在已软删除的同名菜单 {{{
+  - name: 新增菜单-软删除的同级同名可新增
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 已删除菜单
+      type: 1
+      parent_id: 1
+      path: /deleted-again
+      component: /sys/DeletedAgain
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-软删除同名新增后的排序号
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 3
+        $.data[0].children[2].name: 已删除菜单
+        $.data[0].children[2].parent_id: 1
+        $.data[0].children[2].sort_num: 3 # 软删除的 9 不参与取最大值
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 新增菜单-同名但不冲突 {{{
+  - name: 新增菜单-不同父菜单下同名
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 部门管理
+      type: 1
+      parent_id: 2
+      path: /dept
+      component: /sys/org/Dept
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-不同父菜单同名的排序号
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[2].children: 2
+        $.data[2].children[1].name: 部门管理
+        $.data[2].children[1].parent_id: 2
+        $.data[2].children[1].sort_num: 1
+    validate_schema: menu_tree.yaml
+  - name: 新增菜单-不同层级同名
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 部门管理
+      type: 0
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-不同层级同名落在根节点
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 4
+        $.data[3].name: 部门管理
+        $.data[3].type: 0
+        $.data[3].parent_id: []
+        $.data[3].sort_num: 6
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 新增菜单-类型与功能 {{{
+  - name: 新增菜单-目录类型忽略path与component
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 外链目录
+      type: 0
+      icon: FolderOpened
+      path: /ignored
+      component: /sys/Ignored
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-目录类型不输出path与component
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[3].name: 外链目录
+        $.data[3].type: 0
+        $.data[3].icon: FolderOpened
+        $.data[3].path: []
+        $.data[3].component: []
+    validate_schema: menu_tree.yaml
+  - name: 新增菜单-设置存在的功能
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 功能菜单
+      type: 1
+      parent_id: 1
+      path: /action-menu
+      component: /sys/ActionMenu
+      action_id: 1
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-新增菜单的action_id
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 3
+        $.data[0].children[2].name: 功能菜单
+        $.data[0].children[2].parent_id: 1
+        $.data[0].children[2].sort_num: 3
+        $.data[0].children[2].action_id: 1
+    validate_schema: menu_tree.yaml
+  - name: 新增菜单-设置不存在的功能
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 无效功能菜单
+      type: 0
+      action_id: 99
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的功能id不存在
+  # }}}
+  # }}}
+# vim: set foldmethod=marker foldlevel=0:
