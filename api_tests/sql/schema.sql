@@ -283,6 +283,7 @@ CREATE TABLE "public"."sys_menu" (
   "sort_num" int4 NOT NULL,
   "component" varchar(50) COLLATE "pg_catalog"."default",
   "type" int2 NOT NULL,
+  "version" int4 NOT NULL DEFAULT 0,
   "created_by" int4 NOT NULL,
   "created_time" timestamp(6) NOT NULL,
   "updated_by" int4 NOT NULL,
@@ -300,6 +301,7 @@ COMMENT ON COLUMN "public"."sys_menu"."name" IS '菜单名称';
 COMMENT ON COLUMN "public"."sys_menu"."sort_num" IS '菜单排序';
 COMMENT ON COLUMN "public"."sys_menu"."component" IS '组件';
 COMMENT ON COLUMN "public"."sys_menu"."type" IS '菜单类型';
+COMMENT ON COLUMN "public"."sys_menu"."version" IS '乐观锁版本号';
 COMMENT ON COLUMN "public"."sys_menu"."created_by" IS '创建者';
 COMMENT ON COLUMN "public"."sys_menu"."created_time" IS '创建时间';
 COMMENT ON COLUMN "public"."sys_menu"."updated_by" IS '最新一次更新者';

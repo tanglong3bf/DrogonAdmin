@@ -5,6 +5,7 @@ import Aside from './components/Aside.vue'
 import { RouteRecordRaw, useRouter } from 'vue-router/dist/vue-router.mjs'
 import { useCommonStore } from '@/stores/common'
 import { Menu } from '@/types/menu'
+import { ElMessage } from 'element-plus/es'
 
 const menuExpand = ref(true)
 
@@ -16,22 +17,49 @@ const commonStore = useCommonStore()
 /** 上一次注入的动态路由，用于增量对比 */
 let injectedRoutes: RouteRecordRaw[] = []
 
+/**
+ * 提示菜单组件缺失
+ *
+ * 每次同步菜单时单独记录，保证每次配置错误都会提示，
+ * 同一次同步中重复引用同一个缺失组件时只提示一次。
+ */
+const notifyComponentMissing = (
+  menuName: string,
+  component: string,
+  warnedComponents: Set<string>
+) => {
+  if (warnedComponents.has(component)) {
+    return
+  }
+  warnedComponents.add(component)
+  ElMessage.warning(`菜单「${menuName}」对应的组件不存在，已跳过该路由：${component}`)
+}
+
 // 生成路由配置
-const generateRoutes = (menuList: Menu[]): RouteRecordRaw[] => {
+const generateRoutes = (
+  menuList: Menu[],
+  warnedComponents: Set<string>
+): RouteRecordRaw[] => {
   return menuList.flatMap(menu => {
     let currentRoute: RouteRecordRaw[] = []
     if (menu.path && menu.component) {
       const componentPath = `/src/views${menu.component}.vue`
       const component = viewsComponents[componentPath]
-      currentRoute = [
-        {
-          path: menu.path,
-          name: menu.name,
-          component
-        }
-      ]
+      if (component === undefined) {
+        notifyComponentMissing(menu.name, menu.component, warnedComponents)
+      } else {
+        currentRoute = [
+          {
+            path: menu.path,
+            name: menu.name,
+            component
+          }
+        ]
+      }
     }
-    const childRoutes = menu.children ? generateRoutes(menu.children) : []
+    const childRoutes = menu.children
+      ? generateRoutes(menu.children, warnedComponents)
+      : []
     return [...currentRoute, ...childRoutes]
   })
 }
@@ -43,11 +71,15 @@ const generateRoutes = (menuList: Menu[]): RouteRecordRaw[] => {
  * 未变化的菜单不会重复移除，避免影响当前正在展示的页面
  */
 const syncRoutes = () => {
+  // 同一次同步内，同一个缺失组件只提示一次
+  const warnedComponents = new Set<string>()
+
   // 过滤掉静态路由
   const routes = generateRoutes(
     commonStore.menuList.filter(
       item => item.path !== '/home' && item.path !== '/user-center'
-    )
+    ),
+    warnedComponents
   )
 
   // 移除已被删除或已变化的菜单路由

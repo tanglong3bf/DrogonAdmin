@@ -613,12 +613,6 @@
             "sub": "SELECT s.menu_id, s.parent_id FROM sys_menu s @inner_join()",
             "inner_join": "INNER JOIN menu_ancestor d ON s.menu_id = d.parent_id AND s.deleted_by IS NULL"
           },
-          // 更新菜单数据
-          "update_menu": {
-            "main": "UPDATE sys_menu SET name = '${data.name}', type = ${data.type}, parent_id = @int_value(value=data.parent_id), path = @string_value(value=data.path), icon = @string_value(value=data.icon), component = @string_value(value=data.component), sort_num = ${data.sort_num}, action_id = @int_value(value=data.action_id), version = version + 1, updated_by = ${data.updated_by}, updated_time = '${data.updated_time}'::timestamp WHERE menu_id = ${data.menu_id} AND version = ${data.version}",
-            "string_value": "@if(value) '${value}' @else NULL @endif",
-            "int_value": "@if(value) ${value} @else NULL::Integer @endif"
-          },
           // 批量更新菜单数据
           "multi_update_menu": {
             "main": {

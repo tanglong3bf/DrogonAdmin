@@ -36,6 +36,10 @@ Json::Value MenuResponse::toJson() const
     {
         result["parent_id"] = *parentId_;
     }
+    if (actionId_)
+    {
+        result["action_id"] = *actionId_;
+    }
     if (path_)
     {
         result["path"] = *path_;
@@ -61,6 +65,7 @@ MenuResponse::MenuResponse(const Menu &menu)
       sortNum_{menu.sortNum()},
       version_{menu.version()},
       parentId_{menu.parentId()},
+      actionId_{menu.actionId()},
       name_{menu.name()},
       path_{menu.path()},
       icon_{menu.icon()},

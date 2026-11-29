@@ -28,6 +28,7 @@ MenuCreateRequest::MenuCreateRequest(const Json::Value &json)
     type_ = static_cast<MenuType>(
         getParam<std::int16_t, true>(json, "type", {0, 2}));
     parentId_ = getParam<int32_t>(json, "parent_id", {1, -1});
+    actionId_ = getParam<int32_t>(json, "action_id", {1, -1});
     icon_ = getParam<string>(json, "icon", {1, -1});
 
     switch (type_)

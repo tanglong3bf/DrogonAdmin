@@ -1,0 +1,2445 @@
+menu_cases:
+  # 查询菜单树 {{{
+  - name: 查询菜单树-没有菜单
+    sql_file: menu/empty_menu_tree.sql
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data: []
+    validate_schema: menu_tree.yaml
+  - name: 查询菜单树-单根两层
+    sql_file: menu/normal_menu_tree.sql
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 1
+        $.data[0].name: 系统管理
+        len:$.data[0].children: 3
+        $.data[0].children[0].name: 资源管理
+        $.data[0].children[1].name: 部门管理
+        $.data[0].children[2].name: 项目主页
+    validate_schema: menu_tree.yaml
+  - name: 查询菜单树-多个根节点及同级排序
+    sql_file: menu/multi_root_menu_tree.sql
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 3
+        $.data[0].name: 系统管理
+        $.data[1].name: 平台工具
+        $.data[2].name: 帮助中心
+        $.data[0].children[0].name: 用户管理
+        $.data[0].children[1].name: 权限管理
+        $.data[0].children[2].name: 组织架构
+        $.data[0].children[0].sort_num: 0
+        $.data[0].children[1].sort_num: 1
+        $.data[0].children[2].sort_num: 2
+    validate_schema: menu_tree.yaml
+  - name: 查询菜单树-三层嵌套
+    sql_file: menu/multi_root_menu_tree.sql
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[2].name: 组织架构
+        len:$.data[0].children[2].children: 1
+        $.data[0].children[2].children[0].name: 部门管理
+        $.data[0].children[2].children[0].parent_id: 4
+    validate_schema: menu_tree.yaml
+  - name: 查询菜单树-三种类型的字段组合
+    sql_file: menu/normal_menu_tree.sql
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].icon: Setting
+        $.data[0].children[0].type: 0
+        $.data[0].children[0].path: []
+        $.data[0].children[0].component: []
+        $.data[0].children[1].type: 1
+        $.data[0].children[1].path: /dept
+        $.data[0].children[1].component: /sys/org/Dept
+        $.data[0].children[2].type: 2
+        $.data[0].children[2].path: https://example.com
+        $.data[0].children[2].component: []
+        $.data[0].children[2].icon: Link
+    validate_schema: menu_tree.yaml
+  - name: 查询菜单树-action_id输出与缺省
+    sql_file: menu/menu_tree_with_action.sql
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].action_id: []
+        $.data[0].children[0].action_id: 1
+    validate_schema: menu_tree.yaml
+  - name: 查询菜单树-action_id可重复
+    sql_file: menu/menu_tree_with_action.sql
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[0].action_id: 1
+        $.data[0].children[1].action_id: 1
+    validate_schema: menu_tree.yaml
+  - name: 查询菜单树-软删除数据不展示
+    sql_file: menu/have_deleted_data_menu_tree.sql
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 2
+        $.data[0].name: 保留根
+        len:$.data[0].children: 1
+        $.data[0].children[0].name: 保留子
+        $.data[1].name: 另一保留根
+    validate_schema: menu_tree.yaml
+  - name: 查询菜单树-父菜单软删除后子菜单不展示
+    sql_file: menu/deleted_parent_menu_tree.sql
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data: []
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 新增菜单 {{{
+  # 新增菜单-新增到根节点 {{{
+  - name: 新增菜单-新增目录到根节点
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 新目录
+      type: 0
+      icon: Setting
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-新增页面到根节点
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 新页面
+      type: 1
+      path: /new-page
+      component: /sys/NewPage
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-新增到根节点的排序号
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 5
+        $.data[2].name: 内容管理
+        $.data[3].name: 新目录
+        $.data[3].sort_num: 6 # 取未删除根节点的最大排序号 5 加一，忽略软删除的 20
+        $.data[3].type: 0
+        $.data[4].name: 新页面
+        $.data[4].sort_num: 7
+        $.data[4].type: 1
+        $.data[4].path: /new-page
+        $.data[4].component: /sys/NewPage
+        len:$.data[4].children: 0
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 新增菜单-新增到指定父菜单 {{{
+  - name: 新增菜单-新增页面到指定父菜单
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 角色管理
+      type: 1
+      parent_id: 1
+      path: /role
+      component: /sys/perm/Role
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-新增外链到指定父菜单
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 帮助文档
+      type: 2
+      parent_id: 2
+      path: https://example.com/doc
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-新增到指定父菜单的排序号
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 3
+        $.data[0].children[2].name: 角色管理
+        $.data[0].children[2].parent_id: 1
+        $.data[0].children[2].sort_num: 3 # 取未删除子菜单的最大排序号 2 加一，忽略软删除的 9
+        $.data[0].children[2].type: 1
+        $.data[0].children[2].path: /role
+        $.data[0].children[2].component: /sys/perm/Role
+        len:$.data[2].children: 2
+        $.data[2].children[1].name: 帮助文档
+        $.data[2].children[1].parent_id: 2
+        $.data[2].children[1].sort_num: 1
+        $.data[2].children[1].type: 2
+        $.data[2].children[1].path: https://example.com/doc
+        $.data[2].children[1].component: []
+    validate_schema: menu_tree.yaml
+  - name: 新增菜单-新增到空目录
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 首个菜单
+      type: 1
+      parent_id: 8
+      path: /first
+      component: /sys/First
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-空目录下首个菜单的排序号为0
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[1].name: 空目录
+        len:$.data[1].children: 1
+        $.data[1].children[0].name: 首个菜单
+        $.data[1].children[0].parent_id: 8
+        $.data[1].children[0].sort_num: 0
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 新增菜单-父菜单类型错误 {{{
+  - name: 新增菜单-父菜单是页面
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 错误父菜单页面
+      type: 1
+      parent_id: 3
+      path: /invalid
+      component: /sys/Invalid
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的菜单不是目录
+  - name: 新增菜单-父菜单是外链
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 错误父菜单外链
+      type: 0
+      parent_id: 6
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的菜单不是目录
+  - name: 新增菜单-父菜单不存在
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 父菜单不存在
+      type: 0
+      parent_id: 999
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的菜单id不存在
+  - name: 新增菜单-父菜单已软删除
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 父菜单已软删除
+      type: 0
+      parent_id: 7
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的菜单id不存在
+  # }}}
+  # 新增菜单-同级同名 {{{
+  - name: 新增菜单-根节点同名
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 系统管理
+      type: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 同级下已存在同名菜单
+  - name: 新增菜单-同一父菜单下同名
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 部门管理
+      type: 1
+      parent_id: 1
+      path: /dept-copy
+      component: /sys/org/DeptCopy
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 同级下已存在同名菜单
+  # }}}
+  # 新增菜单-同级存在已软删除的同名菜单 {{{
+  - name: 新增菜单-软删除的同级同名可新增
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 已删除菜单
+      type: 1
+      parent_id: 1
+      path: /deleted-again
+      component: /sys/DeletedAgain
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-软删除同名新增后的排序号
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 3
+        $.data[0].children[2].name: 已删除菜单
+        $.data[0].children[2].parent_id: 1
+        $.data[0].children[2].sort_num: 3 # 软删除的 9 不参与取最大值
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 新增菜单-同名但不冲突 {{{
+  - name: 新增菜单-不同父菜单下同名
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 部门管理
+      type: 1
+      parent_id: 2
+      path: /dept
+      component: /sys/org/Dept
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-不同父菜单同名的排序号
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[2].children: 2
+        $.data[2].children[1].name: 部门管理
+        $.data[2].children[1].parent_id: 2
+        $.data[2].children[1].sort_num: 1
+    validate_schema: menu_tree.yaml
+  - name: 新增菜单-不同层级同名
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 部门管理
+      type: 0
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-不同层级同名落在根节点
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 4
+        $.data[3].name: 部门管理
+        $.data[3].type: 0
+        $.data[3].parent_id: []
+        $.data[3].sort_num: 6
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 新增菜单-类型与功能 {{{
+  - name: 新增菜单-目录类型忽略path与component
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 外链目录
+      type: 0
+      icon: FolderOpened
+      path: /ignored
+      component: /sys/Ignored
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-目录类型不输出path与component
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[3].name: 外链目录
+        $.data[3].type: 0
+        $.data[3].icon: FolderOpened
+        $.data[3].path: []
+        $.data[3].component: []
+    validate_schema: menu_tree.yaml
+  - name: 新增菜单-设置存在的功能
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 功能菜单
+      type: 1
+      parent_id: 1
+      path: /action-menu
+      component: /sys/ActionMenu
+      action_id: 1
+    params: ''
+    expect:
+      status_code: 201
+  - name: 查询菜单树-新增菜单的action_id
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 3
+        $.data[0].children[2].name: 功能菜单
+        $.data[0].children[2].parent_id: 1
+        $.data[0].children[2].sort_num: 3
+        $.data[0].children[2].action_id: 1
+    validate_schema: menu_tree.yaml
+  - name: 新增菜单-设置不存在的功能
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 无效功能菜单
+      type: 0
+      action_id: 99
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的功能id不存在
+  # }}}
+  # }}}
+  # 更新菜单 {{{
+  # 更新菜单-同值更新 {{{
+  - name: 更新菜单-所有字段与旧值相同
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/5
+    method: PATCH
+    json:
+      name: 归档管理
+      type: 1
+      parent_id: 1
+      path: /archive
+      component: /sys/Archive
+      icon: null
+      action_id: null
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-同值更新后数据未变化
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[3].name: 归档管理
+        $.data[0].children[3].sort_num: 3
+        $.data[0].children[3].path: /archive
+        $.data[0].children[3].version: 0
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-只传version
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/5
+    method: PATCH
+    json:
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-只传version时数据未变化
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[3].name: 归档管理
+        $.data[0].children[3].component: /sys/Archive
+        $.data[0].children[3].version: 0
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-显式传入当前父菜单
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/5
+    method: PATCH
+    json:
+      parent_id: 1
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-父菜单未变化时排序号不变
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[3].parent_id: 1
+        $.data[0].children[3].sort_num: 3
+        $.data[0].children[3].version: 0
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 更新菜单-请求体为空 {{{
+  - name: 更新菜单-没有请求体
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/5
+    method: PATCH
+    json: null
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 请求体格式错误，请使用application/json
+  - name: 更新菜单-请求体为空对象
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/5
+    method: PATCH
+    json: {}
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 缺少必备参数：version
+  - name: 查询菜单树-请求体错误时数据未变化
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 4
+        $.data[0].children[3].name: 归档管理
+        $.data[0].children[3].version: 0
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 更新菜单-字段置空 {{{
+  - name: 更新菜单-清空图标
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/1
+    method: PATCH
+    json:
+      icon: null
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-图标已清空
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 2
+        $.data[0].name: 系统管理
+        $.data[0].icon: []
+        $.data[0].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-清空所需功能
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      action_id: null
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-所需功能已清空
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[0].name: 部门管理
+        $.data[0].children[0].action_id: []
+        $.data[0].children[0].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-清空父菜单移到根节点
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/4
+    method: PATCH
+    json:
+      parent_id: null
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-清空父菜单后落在根节点末尾
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 3
+        $.data[2].name: 用户管理
+        $.data[2].parent_id: []
+        $.data[2].sort_num: 6
+        $.data[2].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-目录清空访问路径
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/1
+    method: PATCH
+    json:
+      path: null
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-目录清空路径后无变化
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].path: []
+        $.data[0].version: 0
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-页面清空访问路径
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      path: null
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 页面类型的菜单必须设置访问路径
+  - name: 更新菜单-页面清空组件
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      component: null
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 页面类型的菜单必须设置组件
+  # }}}
+  # 更新菜单-名称重复 {{{
+  - name: 更新菜单-同级存在同名菜单
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/4
+    method: PATCH
+    json:
+      name: 部门管理
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 同级下已存在同名菜单
+  - name: 更新菜单-其他父菜单下存在同名菜单
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/4
+    method: PATCH
+    json:
+      name: 官网
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-其他父菜单同名不冲突
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[2].name: 官网
+        $.data[0].children[2].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-软删除的同级同名可复用
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/4
+    method: PATCH
+    json:
+      name: 历史菜单
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-复用软删除的同名
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[2].name: 历史菜单
+        $.data[0].children[2].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-移动到已有同名菜单的父级
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      parent_id: 2
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 同级下已存在同名菜单
+  # }}}
+  # 更新菜单-所需功能 {{{
+  - name: 更新菜单-设置存在的功能
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/5
+    method: PATCH
+    json:
+      action_id: 2
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-更新后的action_id
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[3].action_id: 2
+        $.data[0].children[3].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-设置不存在的功能
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/5
+    method: PATCH
+    json:
+      action_id: 999
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的功能id不存在
+  - name: 更新菜单-功能未变化时不校验存在性
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      action_id: 1
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-功能未变化
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[0].action_id: 1
+        $.data[0].children[0].version: 0
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 更新菜单-乐观锁 {{{
+  - name: 更新菜单-version与库中不一致
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/5
+    method: PATCH
+    json:
+      name: 归档管理
+      version: 1
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 更新期间数据发生变化，更新失败
+  - name: 更新菜单-version为null
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/5
+    method: PATCH
+    json:
+      version: null
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 参数version不允许为null
+  - name: 更新菜单-version为负数
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/5
+    method: PATCH
+    json:
+      version: -1
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: version的值超出期望范围
+  - name: 更新菜单-version不是整数
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/5
+    method: PATCH
+    json:
+      version: '0'
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: version必须是一个整数
+  # }}}
+  # 更新菜单-父菜单与排序 {{{
+  - name: 更新菜单-移动到有子菜单的父级
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/4
+    method: PATCH
+    json:
+      parent_id: 2
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-移动后排序号取最大值加一
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[1].children: 4
+        $.data[1].children[3].name: 用户管理
+        $.data[1].children[3].parent_id: 2
+        $.data[1].children[3].sort_num: 3
+        $.data[1].children[3].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-移动到空目录
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/4
+    method: PATCH
+    json:
+      parent_id: 8
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-移动到空目录排序号为0
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[1].children[2].name: 内容目录
+        len:$.data[1].children[2].children: 1
+        $.data[1].children[2].children[0].name: 用户管理
+        $.data[1].children[2].children[0].parent_id: 8
+        $.data[1].children[2].children[0].sort_num: 0
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-移动到根节点
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/7
+    method: PATCH
+    json:
+      parent_id: null
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-移动到根节点排序号取最大值加一
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 3
+        $.data[2].name: 官网
+        $.data[2].parent_id: []
+        $.data[2].sort_num: 6
+        $.data[2].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-父菜单不存在
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/4
+    method: PATCH
+    json:
+      parent_id: 999
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的菜单id不存在
+  - name: 更新菜单-父菜单是页面
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/4
+    method: PATCH
+    json:
+      parent_id: 3
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的菜单不是目录
+  - name: 更新菜单-父菜单已软删除
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/4
+    method: PATCH
+    json:
+      parent_id: 10
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的菜单id不存在
+  - name: 更新菜单-移动到自身
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/1
+    method: PATCH
+    json:
+      parent_id: 1
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 不能将菜单移动到自身或其子菜单下
+  - name: 更新菜单-移动到自己的子菜单
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/1
+    method: PATCH
+    json:
+      parent_id: 6
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 不能将菜单移动到自身或其子菜单下
+  - name: 更新菜单-父菜单id为0
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/4
+    method: PATCH
+    json:
+      parent_id: 0
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: parent_id的值超出期望范围
+  # }}}
+  # 更新菜单-类型与访问信息 {{{
+  - name: 更新菜单-目录转页面缺少访问路径
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/6
+    method: PATCH
+    json:
+      type: 1
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 页面类型的菜单必须设置访问路径
+  - name: 更新菜单-目录转页面缺少组件
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/6
+    method: PATCH
+    json:
+      type: 1
+      path: /tools
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 页面类型的菜单必须设置组件
+  - name: 更新菜单-目录转页面
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/6
+    method: PATCH
+    json:
+      type: 1
+      path: /tools
+      component: /sys/Tools
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-目录转页面
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[1].name: 系统工具
+        $.data[0].children[1].type: 1
+        $.data[0].children[1].path: /tools
+        $.data[0].children[1].component: /sys/Tools
+        $.data[0].children[1].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-页面转外链
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/5
+    method: PATCH
+    json:
+      type: 2
+      path: /archive
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-页面转外链清空组件
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[3].name: 归档管理
+        $.data[0].children[3].type: 2
+        $.data[0].children[3].path: /archive
+        $.data[0].children[3].component: []
+        $.data[0].children[3].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-外链转页面缺少组件
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/7
+    method: PATCH
+    json:
+      type: 1
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 页面类型的菜单必须设置组件
+  - name: 更新菜单-页面转目录
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/5
+    method: PATCH
+    json:
+      type: 0
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-页面转目录清空路径与组件
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[3].type: 0
+        $.data[0].children[3].path: []
+        $.data[0].children[3].component: []
+        $.data[0].children[3].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-目录传路径与组件被忽略
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      type: 0
+      path: /ignored
+      component: /sys/Ignored
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-目录忽略路径与组件
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[0].type: 0
+        $.data[0].children[0].path: []
+        $.data[0].children[0].component: []
+        $.data[0].children[0].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-不传类型只改路径
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      path: /dept-new
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-不传类型沿用原类型
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[0].type: 1
+        $.data[0].children[0].path: /dept-new
+        $.data[0].children[0].component: /sys/org/Dept
+        $.data[0].children[0].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 更新菜单-类型超出范围
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      type: 3
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: type的值超出期望范围
+  - name: 更新菜单-外链清空访问路径
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/7
+    method: PATCH
+    json:
+      path: null
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 外链类型的菜单必须设置访问路径
+  # }}}
+  # 更新菜单-其他 {{{
+  - name: 更新菜单-菜单id不存在
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/999
+    method: PATCH
+    json:
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的菜单id不存在
+  - name: 更新菜单-菜单已被软删除
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/11
+    method: PATCH
+    json:
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的菜单id不存在
+  - name: 更新菜单-名称过短
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      name: 部
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: name参数长度过短
+  - name: 更新菜单-名称过长
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      name: 一二三四五六七八九十一二三四五六七八九十一
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: name参数长度过长
+  - name: 更新菜单-访问路径为空字符串
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      path: ''
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: path参数长度过短
+  - name: 更新菜单-菜单id为0
+    url: http://localhost:8000/menu/0
+    method: PATCH
+    json:
+      version: 0
+    params: ''
+    expect:
+      status_code: 404
+  - name: 更新菜单-菜单id非数字
+    url: http://localhost:8000/menu/abc
+    method: PATCH
+    json:
+      version: 0
+    params: ''
+    expect:
+      status_code: 404
+  # }}}
+  # }}}
+  # 删除菜单 {{{
+  # 删除菜单-version参数 {{{
+  - name: 删除菜单-缺少version参数
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 版本号必须为整数
+  - name: 删除菜单-version为空串
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 版本号必须为整数
+  - name: 删除菜单-version非数字
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: abc
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 版本号必须为整数
+  - name: 删除菜单-version为小数
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: '1.5'
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 版本号必须为整数
+  - name: 删除菜单-version前导0
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: '00'
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 版本号必须为整数
+  - name: 删除菜单-version含空格
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params: 'version=%200'
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 版本号必须为整数
+  # }}}
+  # 删除菜单-乐观锁 {{{
+  - name: 删除菜单-version大于库中值
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: 1
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 删除期间数据发生变化，删除失败
+  - name: 删除菜单-version为负数
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: -1
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 删除期间数据发生变化，删除失败
+  - name: 删除菜单-version小于库中非0值
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/15
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 删除期间数据发生变化，删除失败
+  - name: 删除菜单-version与库中非0值一致
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/15
+    method: DELETE
+    json: {}
+    params:
+      version: 2
+    expect:
+      status_code: 204
+  - name: 查询菜单树-删除version为2的菜单后消失
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 3
+        len:$.data[1].children: 3
+        $.data[1].children[0].name: 官网
+        $.data[1].children[1].name: 部门管理
+        $.data[1].children[2].name: 内容目录
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 删除菜单-路由与目标存在性 {{{
+  - name: 删除菜单-菜单id为0
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/0
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 404
+  - name: 删除菜单-菜单id非数字
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/abc
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 404
+  - name: 删除菜单-菜单id为负数
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/-1
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 404
+  - name: 删除菜单-菜单id不存在
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/999
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 删除菜单-菜单已被软删除
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/11
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  # }}}
+  # 删除菜单-子菜单校验 {{{
+  - name: 删除菜单-根菜单存在子菜单
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/1
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 存在子菜单，无法删除
+  - name: 删除菜单-第二个根菜单存在子菜单
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/2
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 存在子菜单，无法删除
+  - name: 删除菜单-子菜单全部软删除的父菜单
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/13
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 查询菜单树-软删除子菜单的父菜单被删除后消失
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 2
+        $.data[0].name: 系统管理
+        $.data[1].name: 内容管理
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 删除菜单-正常删除 {{{
+  - name: 删除菜单-叶子页面菜单
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 查询菜单树-删除叶子菜单后父菜单子节点减少
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 3
+        $.data[0].children[0].name: 部门管理
+        $.data[0].children[0].sort_num: 0
+        $.data[0].children[1].name: 系统工具
+        $.data[0].children[1].sort_num: 1
+        $.data[0].children[2].name: 用户管理
+        $.data[0].children[2].sort_num: 2
+        $.data[0].version: 0
+    validate_schema: menu_tree.yaml
+  - name: 删除菜单-无子菜单的目录
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/8
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 查询菜单树-删除空目录后兄弟排序不变
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[1].children: 3
+        $.data[1].children[0].name: 官网
+        $.data[1].children[0].sort_num: 0
+        $.data[1].children[1].name: 部门管理
+        $.data[1].children[1].sort_num: 1
+        $.data[1].children[2].name: 待删除页面
+        $.data[1].children[2].sort_num: 3
+    validate_schema: menu_tree.yaml
+  - name: 删除菜单-外链类型
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/7
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 查询菜单树-删除外链后消失
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[1].children: 3
+        $.data[1].children[0].name: 部门管理
+        $.data[1].children[0].sort_num: 1
+    validate_schema: menu_tree.yaml
+  - name: 删除菜单-带action_id的菜单
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/3
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 查询菜单树-删除带action_id的菜单后消失
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 3
+        $.data[0].children[0].name: 系统工具
+        $.data[0].children[0].sort_num: 1
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 删除菜单-幂等 {{{
+  - name: 删除菜单-首次删除
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 删除菜单-重复删除已删除的菜单
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: 1
+    expect:
+      status_code: 204
+  - name: 查询菜单树-重复删除后仍不存在
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 3
+        $.data[0].children[2].name: 用户管理
+    validate_schema: menu_tree.yaml
+  # }}}
+  # }}}
+  # 排序菜单 {{{
+  # 排序菜单-请求参数 {{{
+  - name: 排序菜单-没有请求体
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json: null
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 请求体格式错误，请使用application/json
+  - name: 排序菜单-请求体为空对象
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json: {}
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 缺少必备参数：menus
+  - name: 排序菜单-menus为空数组
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      menus: []
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 缺少必备参数：menus
+  - name: 排序菜单-menus不是数组
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      menus: {}
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 缺少必备参数：menus
+  - name: 排序菜单-排序项缺少menu_id
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 缺少必备参数：menu_id
+  - name: 排序菜单-排序项缺少version
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 3
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 缺少必备参数：version
+  - name: 排序菜单-menu_id为字符串
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: '3'
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: menu_id必须是一个整数
+  - name: 排序菜单-version为字符串
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 3
+          version: '0'
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: version必须是一个整数
+  - name: 排序菜单-version超出int32范围
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 3
+          version: 2147483648
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: version的值超出了指定类型的表示范围
+  - name: 排序菜单-parent_id为0
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 0
+      menus:
+        - menu_id: 3
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: parent_id的值超出期望范围
+  - name: 排序菜单-parent_id为负数
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: -1
+      menus:
+        - menu_id: 3
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: parent_id的值超出期望范围
+  - name: 排序菜单-parent_id为字符串
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: '1'
+      menus:
+        - menu_id: 1
+          version: 0
+        - menu_id: 2
+          version: 0
+        - menu_id: 13
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: parent_id必须是一个整数
+  - name: 排序菜单-parent_id为null
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: null
+      menus:
+        - menu_id: 1
+          version: 0
+        - menu_id: 2
+          version: 0
+        - menu_id: 13
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: parent_id必须是一个整数
+  - name: 排序菜单-忽略未知字段
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      sort_num: 9
+      menus:
+        - menu_id: 3
+          version: 0
+          sort_num: 9
+          name: 部门管理
+        - menu_id: 6
+          version: 2
+        - menu_id: 4
+          version: 0
+        - menu_id: 5
+          version: 0
+    params: ''
+    expect:
+      status_code: 204
+  # }}}
+  # 排序菜单-父菜单存在性 {{{
+  - name: 排序菜单-父菜单不存在
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 999
+      menus:
+        - menu_id: 3
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 父菜单不存在
+  - name: 排序菜单-父菜单已软删除
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 10
+      menus:
+        - menu_id: 3
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 父菜单不存在
+  - name: 排序菜单-父菜单没有子菜单
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 8
+      menus:
+        - menu_id: 7
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 部分菜单不是指定菜单的子菜单
+  - name: 排序菜单-父菜单是页面类型
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 7
+      menus:
+        - menu_id: 9
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 部分菜单不是指定菜单的子菜单
+  # }}}
+  # 排序菜单-menu_id归属校验 {{{
+  - name: 排序菜单-混入其他父菜单的子菜单
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 3
+          version: 0
+        - menu_id: 6
+          version: 2
+        - menu_id: 4
+          version: 0
+        - menu_id: 5
+          version: 0
+        - menu_id: 9
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 部分菜单不是指定菜单的子菜单
+  - name: 排序菜单-混入父菜单自身
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 3
+          version: 0
+        - menu_id: 6
+          version: 2
+        - menu_id: 4
+          version: 0
+        - menu_id: 1
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 部分菜单不是指定菜单的子菜单
+  - name: 排序菜单-混入已软删除的子菜单
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 3
+          version: 0
+        - menu_id: 6
+          version: 2
+        - menu_id: 4
+          version: 0
+        - menu_id: 11
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 部分菜单不是指定菜单的子菜单
+  - name: 排序菜单-menu_id为0
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 0
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 部分菜单不是指定菜单的子菜单
+  # }}}
+  # 排序菜单-完整性校验 {{{
+  - name: 排序菜单-少传一个子菜单
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 3
+          version: 0
+        - menu_id: 6
+          version: 2
+        - menu_id: 4
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 未指定全部菜单
+  - name: 排序菜单-只传一个子菜单
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 3
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 未指定全部菜单
+  - name: 排序菜单-重复menu_id
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 3
+          version: 0
+        - menu_id: 4
+          version: 0
+        - menu_id: 4
+          version: 0
+        - menu_id: 5
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 未指定全部菜单
+  # }}}
+  # 排序菜单-正常排序 {{{
+  - name: 排序菜单-根菜单倒序
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      menus:
+        - menu_id: 13
+          version: 0
+        - menu_id: 2
+          version: 0
+        - menu_id: 1
+          version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-根菜单倒序生效
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 3
+        $.data[0].name: 历史归档
+        $.data[0].sort_num: 0
+        $.data[0].version: 1
+        $.data[1].name: 内容管理
+        $.data[1].sort_num: 1
+        $.data[1].version: 1
+        $.data[2].name: 系统管理
+        $.data[2].sort_num: 2
+        $.data[2].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 排序菜单-子菜单部分变化
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 3
+          version: 0
+        - menu_id: 4
+          version: 0
+        - menu_id: 6
+          version: 2
+        - menu_id: 5
+          version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-子菜单部分变化生效
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 4
+        $.data[0].children[0].name: 部门管理
+        $.data[0].children[0].sort_num: 0
+        $.data[0].children[0].version: 0
+        $.data[0].children[1].name: 用户管理
+        $.data[0].children[1].sort_num: 1
+        $.data[0].children[1].version: 1
+        $.data[0].children[2].name: 系统工具
+        $.data[0].children[2].sort_num: 2
+        $.data[0].children[2].version: 3
+        $.data[0].children[3].name: 归档管理
+        $.data[0].children[3].sort_num: 3
+        $.data[0].children[3].version: 0
+    validate_schema: menu_tree.yaml
+  - name: 排序菜单-顺序与当前一致
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 3
+          version: 0
+        - menu_id: 6
+          version: 2
+        - menu_id: 4
+          version: 0
+        - menu_id: 5
+          version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-顺序一致时数据未变化
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 4
+        $.data[0].children[0].name: 部门管理
+        $.data[0].children[0].version: 0
+        $.data[0].children[1].name: 系统工具
+        $.data[0].children[1].version: 2
+        $.data[0].children[2].name: 用户管理
+        $.data[0].children[2].version: 0
+        $.data[0].children[3].name: 归档管理
+        $.data[0].children[3].version: 0
+    validate_schema: menu_tree.yaml
+  - name: 排序菜单-顺序一致但version全错
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 3
+          version: 9
+        - menu_id: 6
+          version: 9
+        - menu_id: 4
+          version: 9
+        - menu_id: 5
+          version: 9
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-顺序一致时version错误不影响数据
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].children[0].name: 部门管理
+        $.data[0].children[0].version: 0
+        $.data[0].children[1].name: 系统工具
+        $.data[0].children[1].version: 2
+        $.data[0].children[2].name: 用户管理
+        $.data[0].children[2].version: 0
+        $.data[0].children[3].name: 归档管理
+        $.data[0].children[3].version: 0
+    validate_schema: menu_tree.yaml
+  - name: 排序菜单-压缩排序号空洞
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      menus:
+        - menu_id: 1
+          version: 0
+        - menu_id: 2
+          version: 0
+        - menu_id: 13
+          version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-排序号空洞已压缩
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].name: 系统管理
+        $.data[0].sort_num: 0
+        $.data[0].version: 0
+        $.data[1].name: 内容管理
+        $.data[1].sort_num: 1
+        $.data[1].version: 1
+        $.data[2].name: 历史归档
+        $.data[2].sort_num: 2
+        $.data[2].version: 1
+    validate_schema: menu_tree.yaml
+  - name: 排序菜单-只影响指定父菜单
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 2
+      menus:
+        - menu_id: 9
+          version: 0
+        - menu_id: 7
+          version: 0
+        - menu_id: 8
+          version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-只影响指定父菜单的边界
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data[0].name: 系统管理
+        $.data[0].sort_num: 0
+        $.data[1].name: 内容管理
+        $.data[1].sort_num: 5
+        $.data[2].name: 历史归档
+        $.data[2].sort_num: 9
+        $.data[0].children[0].name: 部门管理
+        $.data[0].children[0].sort_num: 0
+        $.data[0].children[0].version: 0
+        $.data[1].children[0].name: 部门管理
+        $.data[1].children[0].sort_num: 0
+        $.data[1].children[0].version: 1
+        $.data[1].children[1].name: 官网
+        $.data[1].children[1].sort_num: 1
+        $.data[1].children[1].version: 1
+        $.data[1].children[2].name: 内容目录
+        $.data[1].children[2].sort_num: 2
+        $.data[1].children[2].version: 0
+    validate_schema: menu_tree.yaml
+  - name: 排序菜单-软删除子菜单不参与
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 5
+          version: 0
+        - menu_id: 4
+          version: 0
+        - menu_id: 6
+          version: 2
+        - menu_id: 3
+          version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 查询菜单树-软删除子菜单不参与排序
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 4
+        $.data[0].children[0].name: 归档管理
+        $.data[0].children[0].sort_num: 0
+        $.data[0].children[0].version: 1
+        $.data[0].children[1].name: 用户管理
+        $.data[0].children[1].sort_num: 1
+        $.data[0].children[1].version: 1
+        $.data[0].children[2].name: 系统工具
+        $.data[0].children[2].sort_num: 2
+        $.data[0].children[2].version: 3
+        $.data[0].children[3].name: 部门管理
+        $.data[0].children[3].sort_num: 3
+        $.data[0].children[3].version: 1
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 排序菜单-乐观锁 {{{
+  - name: 排序菜单-version小于实际值
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 4
+          version: 0
+        - menu_id: 3
+          version: 0
+        - menu_id: 6
+          version: 1
+        - menu_id: 5
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 更新期间数据发生变化，更新失败
+  - name: 查询菜单树-乐观锁失败后数据未变化
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 4
+        $.data[0].children[0].name: 部门管理
+        $.data[0].children[0].sort_num: 0
+        $.data[0].children[0].version: 0
+        $.data[0].children[1].name: 系统工具
+        $.data[0].children[1].sort_num: 1
+        $.data[0].children[1].version: 2
+        $.data[0].children[2].name: 用户管理
+        $.data[0].children[2].sort_num: 2
+        $.data[0].children[2].version: 0
+        $.data[0].children[3].name: 归档管理
+        $.data[0].children[3].sort_num: 3
+        $.data[0].children[3].version: 0
+    validate_schema: menu_tree.yaml
+  - name: 排序菜单-version大于实际值
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      parent_id: 1
+      menus:
+        - menu_id: 4
+          version: 0
+        - menu_id: 3
+          version: 0
+        - menu_id: 6
+          version: 3
+        - menu_id: 5
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 更新期间数据发生变化，更新失败
+  - name: 排序菜单-根菜单version不匹配
+    sql_file: menu/menu_to_sort.sql
+    url: http://localhost:8000/menu/sort
+    method: POST
+    json:
+      menus:
+        - menu_id: 2
+          version: 0
+        - menu_id: 1
+          version: 1
+        - menu_id: 13
+          version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 更新期间数据发生变化，更新失败
+  # }}}
+  # }}}
+# vim: set foldmethod=marker foldlevel=0:

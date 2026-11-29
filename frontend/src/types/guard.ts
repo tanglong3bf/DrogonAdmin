@@ -50,6 +50,7 @@ export function isMenu(data: unknown): data is MenuResponse {
     isNumberField(data, 'menu_id') &&
     isStringOrUndefinedField(data, 'icon') &&
     isStringField(data, 'name') &&
+    isNumberOrUndefinedField(data, 'action_id') &&
     [0, 1, 2].includes((data as any).type)
 
   if (!isCommonFieldsValid) {
@@ -198,6 +199,7 @@ export function isMenuNode(data: unknown): data is Menu {
     isNumberField(data, 'sort_num') &&
     isNumberField(data, 'version') &&
     isNumberOrUndefinedField(data, 'parent_id') &&
+    isNumberOrUndefinedField(data, 'action_id') &&
     [0, 1, 2].includes((data as any).type)
 
   if (!isCommonFieldsValid) {

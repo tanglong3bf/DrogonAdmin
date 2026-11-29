@@ -48,8 +48,13 @@ Task<vector<Menu>> MenuHandler::sortMenu(const optional<std::int32_t> &parentId,
         const auto it = idToIndex.find(id);
         if (it != idToIndex.end())
         {
-            const int32_t newSortNum = menuProcessedCount++;
             const size_t idx = it->second;
+            if (processed[idx])
+            {
+                throw BusinessException{"未指定全部菜单"};
+            }
+
+            const int32_t newSortNum = menuProcessedCount++;
             if (newSortNum != allMenus[idx].sortNum())
             {
                 Menu menu = allMenus[idx];

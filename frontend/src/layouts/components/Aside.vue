@@ -2,6 +2,7 @@
 import { useRoute, useRouter } from 'vue-router/dist/vue-router.mjs'
 import { useCommonStore } from '@/stores/common'
 import MenuItem from './MenuItem.vue'
+import { ElMessage } from 'element-plus/es'
 
 import Logo from '/public/drogon-logo.svg'
 
@@ -18,7 +19,18 @@ const menuSelect = (to: string) => {
   const isOutLink = to.startsWith('http://') || to.startsWith('https://')
 
   // 外链直接跳转
-  isOutLink ? window.open(to, '_blank') : router.push(to)
+  if (isOutLink) {
+    window.open(to, '_blank')
+    return
+  }
+
+  // 组件不存在时不会注册路由，这里不跳转，避免被重定向到首页且无任何反馈
+  if (router.resolve(to).matched.length === 0) {
+    ElMessage.warning('该菜单对应的组件不存在，路由未注册，请联系管理员')
+    return
+  }
+
+  router.push(to)
 }
 </script>
 

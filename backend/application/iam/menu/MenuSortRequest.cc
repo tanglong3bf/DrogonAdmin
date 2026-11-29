@@ -27,7 +27,12 @@ MenuSortRequest fromRequest(const HttpRequest &req)
 
 MenuSortRequest::MenuSortRequest(const Json::Value &json)
 {
-    parentId_ = getParam<int32_t, false>(json, "parent_id", {1, -1});
+    // parent_id 可以不传（排根菜单），但传了就必须是合法整数
+    if (json.isMember("parent_id") && !json["parent_id"].isInt64())
+    {
+        throw BusinessException{"parent_id必须是一个整数"};
+    }
+    parentId_ = getParam<int32_t>(json, "parent_id", {1, -1});
     if (json.isMember("menus") && json["menus"].isArray())
     {
         for (const auto &jsonItem : json["menus"])

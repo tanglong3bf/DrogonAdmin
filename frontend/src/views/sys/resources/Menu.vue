@@ -22,6 +22,8 @@ import {
   deleteMenu,
   sortMenu
 } from '@/api/menu'
+import { getModuleTree } from '@/api/module'
+import type { Action, Module } from '@/types/module'
 import { VueDraggable } from 'vue-draggable-plus'
 import dgCard from '@/components/dg-card.vue'
 import { MenuType } from '@/types/enums'
@@ -51,6 +53,75 @@ const addChildCount = (node: Menu): void => {
 
 const commonStore = useCommonStore()
 
+/**
+ * 模块树，用于选择菜单所需的功能
+ */
+const moduleTree = ref<Module[]>([])
+
+/**
+ * 按模块分组的可选功能
+ */
+const actionOptions = computed(() => {
+  const groups: { module_id: number; name: string; actions: Action[] }[] = []
+  const collect = (modules: Module[]) => {
+    for (const module of modules) {
+      if (module.actions && module.actions.length > 0) {
+        groups.push({
+          module_id: module.module_id,
+          name: module.name,
+          actions: module.actions
+        })
+      }
+      if (module.children && module.children.length > 0) {
+        collect(module.children)
+      }
+    }
+  }
+  collect(moduleTree.value)
+  return groups
+})
+
+/**
+ * 当前选择的功能
+ */
+const selectedAction = computed(() => {
+  if (menuForm.action_id === undefined || menuForm.action_id === null) {
+    return undefined
+  }
+  return actionOptions.value
+    .flatMap(group => group.actions)
+    .find(action => action.action_id === menuForm.action_id)
+})
+
+/**
+ * 功能id到功能的映射，用于表格展示
+ */
+const actionMap = computed(() => {
+  const map = new Map<number, Action>()
+  actionOptions.value.forEach(group =>
+    group.actions.forEach(action => map.set(action.action_id, action))
+  )
+  return map
+})
+
+/**
+ * 根据功能id获取功能
+ */
+const getAction = (actionId?: number) => {
+  return actionId === undefined ? undefined : actionMap.value.get(actionId)
+}
+
+/**
+ * 表格中所需功能的展示文本
+ */
+const actionLabel = (actionId?: number) => {
+  if (actionId === undefined) {
+    return '-'
+  }
+  const action = getAction(actionId)
+  return action ? `${action.name}（${action.code}）` : `功能 #${actionId} 不存在`
+}
+
 const getMenuData = async () => {
   menuTree.value = await getMenuTree()
   menuTree.value.forEach(node => addChildCount(node))
@@ -58,8 +129,12 @@ const getMenuData = async () => {
   commonStore.setMenuList(menuTree.value)
 }
 
+const getModuleData = async () => {
+  moduleTree.value = await getModuleTree()
+}
+
 onMounted(async () => {
-  await getMenuData()
+  await Promise.all([getMenuData(), getModuleData()])
 })
 
 const cascaderData = computed<CascaderOption[]>(() => {
@@ -209,12 +284,19 @@ const menuForm = reactive<MenuFormData>({
   path: '',
   icon: '',
   component: '',
+  action_id: undefined,
   menu_id: undefined,
   version: undefined
 })
 
 /** 外链类型的协议前缀 */
 const outLinkProto = ref<'http' | 'https'>('https')
+
+/** 外链协议前缀选项 */
+const outLinkProtoOptions = [
+  { value: 'http', label: 'http://' },
+  { value: 'https', label: 'https://' }
+]
 
 /**
  * 菜单表单实例
@@ -249,6 +331,7 @@ const newMenuBtn = () => {
   menuForm.path = ''
   menuForm.icon = ''
   menuForm.component = ''
+  menuForm.action_id = undefined
   menuForm.menu_id = undefined
   menuForm.version = undefined
   menuForm.parent_id = undefined
@@ -322,6 +405,7 @@ const handleAddMenu = async (data: MenuFormData): Promise<boolean> => {
     path: data.type !== MenuType.Menu ? finalPath : undefined,
     icon: data.icon,
     component: data.type === MenuType.Page ? data.component : undefined,
+    action_id: data.action_id || undefined,
     parent_id: data.parent_id
   })
   ElMessage.success('新增成功')
@@ -363,7 +447,8 @@ const handleUpdateMenu = async (
     parent_id: undefined as number | null | undefined,
     path: undefined as string | null | undefined,
     component: undefined as string | null | undefined,
-    icon: undefined as string | null | undefined
+    icon: undefined as string | null | undefined,
+    action_id: undefined as number | null | undefined
   }
 
   // name
@@ -409,6 +494,13 @@ const handleUpdateMenu = async (
     body.icon = newIcon ?? null
   }
 
+  // action_id：表单未选择时为空
+  const origActionId = original.action_id ?? null
+  const newActionId = data.action_id || null
+  if (newActionId !== origActionId) {
+    body.action_id = newActionId
+  }
+
   // 没任何字段变化
   if (
     body.name === undefined &&
@@ -416,7 +508,8 @@ const handleUpdateMenu = async (
     body.parent_id === undefined &&
     body.path === undefined &&
     body.component === undefined &&
-    body.icon === undefined
+    body.icon === undefined &&
+    body.action_id === undefined
   ) {
     ElMessage.warning('数据未发生变化，无需更新')
     return false
@@ -560,6 +653,7 @@ const updateMenuBtn = (row: Menu) => {
   menuForm.name = row.name
   menuForm.icon = row.icon || ''
   menuForm.component = row.component || ''
+  menuForm.action_id = row.action_id
 
   // 外链类型：拆出协议前缀
   if (row.type === MenuType.OutLink && row.path) {
@@ -659,6 +753,29 @@ const deleteMenuBtn = async (menuId: number) => {
       </el-table-column>
       <el-table-column prop="path" label="访问路径" min-width="150px" />
       <el-table-column prop="component" label="组件路径" min-width="150px" />
+      <el-table-column
+        label="所需功能"
+        min-width="200px"
+        show-overflow-tooltip
+      >
+        <template v-slot="{ row }">
+          <el-tag
+            v-if="getAction(row.action_id)"
+            size="small"
+            :type="
+              getAction(row.action_id)?.has_data_permission
+                ? 'danger'
+                : 'success'
+            "
+          >
+            {{ actionLabel(row.action_id) }}
+          </el-tag>
+          <el-tag v-else-if="row.action_id" size="small" type="danger">
+            {{ actionLabel(row.action_id) }}
+          </el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column fixed="right" label="操作" width="240">
         <template v-slot="{ row }">
           <el-button plain type="primary" @click="updateMenuBtn(row)"
@@ -738,6 +855,47 @@ const deleteMenuBtn = async (menuId: number) => {
             <IconPicker v-model="menuForm.icon" />
           </el-form-item>
         </el-col>
+        <el-col :span="24">
+          <el-form-item label="所需功能" prop="action_id">
+            <el-select
+              v-model="menuForm.action_id"
+              clearable
+              filterable
+              placeholder="留空表示不校验功能权限"
+            >
+              <el-option-group
+                v-for="group in actionOptions"
+                :key="group.module_id"
+                :label="group.name"
+              >
+                <el-option
+                  v-for="action in group.actions"
+                  :key="action.action_id"
+                  :value="action.action_id"
+                  :label="`${action.name}（${action.code}）`"
+                >
+                  <span>{{ action.name }}（{{ action.code }}）</span>
+                  <el-tag
+                    v-if="action.has_data_permission"
+                    size="small"
+                    type="warning"
+                    class="action-permission-tag"
+                  >
+                    数据权限
+                  </el-tag>
+                </el-option>
+              </el-option-group>
+            </el-select>
+            <el-alert
+              v-if="selectedAction?.has_data_permission"
+              type="warning"
+              :closable="false"
+              show-icon
+              class="action-permission-alert"
+              title="该功能已设置数据权限；数据权限用于过滤数据与控制操作按钮，菜单访问无需区分数据权限"
+            />
+          </el-form-item>
+        </el-col>
         <el-col v-if="menuForm.type !== MenuType.Menu" :span="24">
           <el-form-item label="访问路径" prop="path">
             <el-input
@@ -746,10 +904,11 @@ const deleteMenuBtn = async (menuId: number) => {
               placeholder="请输入域名或路径，如 example.com/page"
             >
               <template #prepend>
-                <el-select v-model="outLinkProto" style="width: 110px">
-                  <el-option value="http" label="http://" />
-                  <el-option value="https" label="https://" />
-                </el-select>
+                <el-select-v2
+                  v-model="outLinkProto"
+                  :options="outLinkProtoOptions"
+                  style="width: 110px"
+                />
               </template>
             </el-input>
             <el-input
@@ -806,8 +965,18 @@ const deleteMenuBtn = async (menuId: number) => {
 }
 
 :deep(.el-dialog .el-form-item .el-input),
+:deep(.el-dialog .el-form-item .el-select),
 :deep(.el-dialog .el-form-item .el-cascader) {
   width: 100%;
+}
+
+.action-permission-tag {
+  margin-left: 8px;
+}
+
+.action-permission-alert {
+  width: 100%;
+  margin-top: 8px;
 }
 
 :deep(.el-dialog .el-form-item .el-radio-group) {

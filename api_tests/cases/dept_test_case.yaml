@@ -1,7 +1,7 @@
 dept_cases:
   # 查询类接口 {{{
   - name: 查询部门树-没有部门
-    sql_file: empty_dept_tree.sql
+    sql_file: dept/empty_dept_tree.sql
     url: http://localhost:8000/dept/tree
     method: GET
     json: {}
@@ -12,7 +12,7 @@ dept_cases:
         $.data: []
     validate_schema: dept_tree.yaml
   - name: 查询部门树-100层深部门树
-    sql_file: deep_dept_tree.sql
+    sql_file: dept/deep_dept_tree.sql
     url: http://localhost:8000/dept/tree
     method: GET
     json: {}
@@ -21,7 +21,7 @@ dept_cases:
       status_code: 200
     validate_schema: dept_tree.yaml
   - name: 查询部门树-多个根节点
-    sql_file: multi_root_dept_tree.sql
+    sql_file: dept/multi_root_dept_tree.sql
     url: http://localhost:8000/dept/tree
     method: GET
     json: {}
@@ -32,7 +32,7 @@ dept_cases:
         len:$.data: 2 # 断言2个根节点
     validate_schema: dept_tree.yaml
   - name: 查询部门树-软删除数据不应被展示
-    sql_file: have_deleted_data_dept_tree.sql
+    sql_file: dept/have_deleted_data_dept_tree.sql
     url: http://localhost:8000/dept/tree
     method: GET
     json: {}
@@ -45,7 +45,7 @@ dept_cases:
   # }}}
   # 新增部门 {{{
   - name: 新增部门-正常新增
-    sql_file: multi_root_dept_tree.sql # 基本结构
+    sql_file: dept/multi_root_dept_tree.sql # 基本结构
     url: http://localhost:8000/dept
     method: POST
     json:
@@ -132,7 +132,7 @@ dept_cases:
   # }}}
   # 更新部门 {{{
   - name: 更新部门名称-正常更新
-    sql_file: multi_root_dept_tree.sql
+    sql_file: dept/multi_root_dept_tree.sql
     url: http://localhost:8000/dept/8
     method: PATCH
     json:
@@ -212,7 +212,7 @@ dept_cases:
   # }}}
   # 排序部门 {{{
   - name: 排序部门-正常排序
-    sql_file: multi_root_dept_tree.sql
+    sql_file: dept/multi_root_dept_tree.sql
     url: http://localhost:8000/dept/sort
     method: POST
     json:
@@ -341,7 +341,7 @@ dept_cases:
   # }}}
   # 删除部门 {{{
   - name: 删除部门-正常删除
-    sql_file: dept_with_user_and_role.sql
+    sql_file: dept/dept_with_user_and_role.sql
     url: http://localhost:8000/dept/2
     method: DELETE
     json: {}

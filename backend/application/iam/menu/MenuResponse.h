@@ -27,6 +27,7 @@ class MenuResponse
     GETTER(sortNum)
     GETTER(version)
     GETTER(parentId)
+    GETTER(actionId)
     GETTER(children)
 
     /**
@@ -44,6 +45,7 @@ class MenuResponse
     const std::int32_t sortNum_;                  ///< 排序
     const std::int32_t version_;                  ///< 乐观锁版本号
     const std::optional<std::int32_t> parentId_;  ///< 父菜单id
+    const std::optional<std::int32_t> actionId_;  ///< 访问菜单需要的功能id
     const std::string name_;                      ///< 菜单名称
     const std::optional<std::string> path_;       ///< 访问路径
     const std::optional<std::string> icon_;       ///< 图标
