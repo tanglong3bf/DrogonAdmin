@@ -23,7 +23,7 @@ INSERT INTO public.sys_action VALUES (4, '新增用户', 'user:create', NULL, 1,
 INSERT INTO public.sys_action VALUES (5, '浏览角色管理页面', 'role:view', '被菜单使用', 0, false, 6, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', NULL, NULL);
 
 -- 菜单表数据
-INSERT INTO public.sys_menu VALUES (1, 5, NULL, '/role', NULL, '角色管理', 0, '/path', 1, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', NULL, NULL);
+INSERT INTO public.sys_menu VALUES (1, 5, NULL, '/role', NULL, '角色管理', 0, '/path', 1, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', NULL, NULL);
 
 SELECT setval('"public"."sys_role_role_id_seq"', 1, true);
 SELECT setval('"public"."sys_module_module_id_seq"', 6, true);
