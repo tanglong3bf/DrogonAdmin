@@ -1,7 +1,7 @@
 menu_cases:
   # 查询菜单树 {{{
   - name: 查询菜单树-没有菜单
-    sql_file: empty_menu_tree.sql
+    sql_file: menu/empty_menu_tree.sql
     url: http://localhost:8000/menu/tree
     method: GET
     json: {}
@@ -12,7 +12,7 @@ menu_cases:
         $.data: []
     validate_schema: menu_tree.yaml
   - name: 查询菜单树-单根两层
-    sql_file: normal_menu_tree.sql
+    sql_file: menu/normal_menu_tree.sql
     url: http://localhost:8000/menu/tree
     method: GET
     json: {}
@@ -28,7 +28,7 @@ menu_cases:
         $.data[0].children[2].name: 项目主页
     validate_schema: menu_tree.yaml
   - name: 查询菜单树-多个根节点及同级排序
-    sql_file: multi_root_menu_tree.sql
+    sql_file: menu/multi_root_menu_tree.sql
     url: http://localhost:8000/menu/tree
     method: GET
     json: {}
@@ -48,7 +48,7 @@ menu_cases:
         $.data[0].children[2].sort_num: 2
     validate_schema: menu_tree.yaml
   - name: 查询菜单树-三层嵌套
-    sql_file: multi_root_menu_tree.sql
+    sql_file: menu/multi_root_menu_tree.sql
     url: http://localhost:8000/menu/tree
     method: GET
     json: {}
@@ -62,7 +62,7 @@ menu_cases:
         $.data[0].children[2].children[0].parent_id: 4
     validate_schema: menu_tree.yaml
   - name: 查询菜单树-三种类型的字段组合
-    sql_file: normal_menu_tree.sql
+    sql_file: menu/normal_menu_tree.sql
     url: http://localhost:8000/menu/tree
     method: GET
     json: {}
@@ -83,7 +83,7 @@ menu_cases:
         $.data[0].children[2].icon: Link
     validate_schema: menu_tree.yaml
   - name: 查询菜单树-action_id输出与缺省
-    sql_file: menu_tree_with_action.sql
+    sql_file: menu/menu_tree_with_action.sql
     url: http://localhost:8000/menu/tree
     method: GET
     json: {}
@@ -95,7 +95,7 @@ menu_cases:
         $.data[0].children[0].action_id: 1
     validate_schema: menu_tree.yaml
   - name: 查询菜单树-action_id可重复
-    sql_file: menu_tree_with_action.sql
+    sql_file: menu/menu_tree_with_action.sql
     url: http://localhost:8000/menu/tree
     method: GET
     json: {}
@@ -107,7 +107,7 @@ menu_cases:
         $.data[0].children[1].action_id: 1
     validate_schema: menu_tree.yaml
   - name: 查询菜单树-软删除数据不展示
-    sql_file: have_deleted_data_menu_tree.sql
+    sql_file: menu/have_deleted_data_menu_tree.sql
     url: http://localhost:8000/menu/tree
     method: GET
     json: {}
@@ -122,7 +122,7 @@ menu_cases:
         $.data[1].name: 另一保留根
     validate_schema: menu_tree.yaml
   - name: 查询菜单树-父菜单软删除后子菜单不展示
-    sql_file: deleted_parent_menu_tree.sql
+    sql_file: menu/deleted_parent_menu_tree.sql
     url: http://localhost:8000/menu/tree
     method: GET
     json: {}

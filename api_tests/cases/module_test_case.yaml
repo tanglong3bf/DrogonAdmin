@@ -1,7 +1,7 @@
 module_cases:
   # 查询模块树 {{{
   - name: 查询模块树-没有模块
-    sql_file: empty_module_tree.sql
+    sql_file: module/empty_module_tree.sql
     url: http://localhost:8000/module/tree
     method: GET
     json: {}
@@ -12,7 +12,7 @@ module_cases:
         $.data: []
     validate_schema: module_tree.yaml
   - name: 查询模块树-正常查询
-    sql_file: normal_module_tree.sql
+    sql_file: module/normal_module_tree.sql
     url: http://localhost:8000/module/tree
     method: GET
     json: {}
@@ -30,7 +30,7 @@ module_cases:
         $.data[0].children[1].children[1].name: 权限分配
     validate_schema: module_tree.yaml
   - name: 查询模块树-多个根节点
-    sql_file: multi_root_module_tree.sql
+    sql_file: module/multi_root_module_tree.sql
     url: http://localhost:8000/module/tree
     method: GET
     json: {}
@@ -44,7 +44,7 @@ module_cases:
         len:$.data[2].children: 1
     validate_schema: module_tree.yaml
   - name: 查询模块树-软删除数据不应被展示
-    sql_file: have_deleted_data_module_tree.sql
+    sql_file: module/have_deleted_data_module_tree.sql
     url: http://localhost:8000/module/tree
     method: GET
     json: {}
@@ -55,7 +55,7 @@ module_cases:
         len:$.data[0].children: 2 # 三个数据，软删除一个
     validate_schema: module_tree.yaml
   - name: 查询模块树-有关联的功能
-    sql_file: module_tree_with_action.sql
+    sql_file: module/module_tree_with_action.sql
     url: http://localhost:8000/module/tree
     method: GET
     json: {}
@@ -73,7 +73,7 @@ module_cases:
   # }}}
   # 删除模块 {{{
   - name: 删除模块-不存在的数据
-    sql_file: module_to_delete.sql
+    sql_file: module/module_to_delete.sql
     url: http://localhost:8000/module/233
     method: DELETE
     json: {}
@@ -127,7 +127,7 @@ module_cases:
   # }}}
   # 新增模块 {{{
   - name: 新增模块-正常新增
-    sql_file: module_to_create.sql
+    sql_file: module/module_to_create.sql
     url: http://localhost:8000/module
     method: POST
     json:
@@ -200,7 +200,7 @@ module_cases:
   # }}}
   # 更新模块 {{{
   - name: 更新模块-未传递参数
-    sql_file: module_to_update.sql
+    sql_file: module/module_to_update.sql
     url: http://localhost:8000/module/1
     method: PATCH
     json: {}
@@ -260,7 +260,7 @@ module_cases:
   # }}}
   # 排序模块 {{{
   - name: 排序模块-正常排序
-    sql_file: module_to_sort.sql
+    sql_file: module/module_to_sort.sql
     url: http://localhost:8000/module/sort
     method: POST
     json:
@@ -357,7 +357,7 @@ module_cases:
   # }}}
   # 更新功能及其优先级 {{{
   - name: 更新功能-不存在的模块id
-    sql_file: action_to_update.sql
+    sql_file: module/action_to_update.sql
     url: http://localhost:8000/module/233/actions
     method: POST
     json:

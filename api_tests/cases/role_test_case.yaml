@@ -1,7 +1,7 @@
 role_cases:
   # 分页查询角色 {{{
   - name: 分页查询角色-默认参数
-    sql_file: role.sql
+    sql_file: role/role.sql
     url: http://localhost:8000/role
     method: GET
     json: {}
@@ -736,7 +736,7 @@ role_cases:
   # }}}
   # 更新角色 {{{
   - name: 更新角色-正常更新
-    sql_file: role_to_update.sql
+    sql_file: role/role_to_update.sql
     url: http://localhost:8000/role/1
     method: PATCH
     json:
@@ -1790,7 +1790,7 @@ role_cases:
   # }}}
   # 删除角色 {{{
   - name: 删除角色-正常删除
-    sql_file: role_to_delete.sql
+    sql_file: role/role_to_delete.sql
     url: http://localhost:8000/role/1
     method: delete
     json: {}
@@ -1870,7 +1870,7 @@ role_cases:
   # }}}
   # 部门可用角色 {{{
   - name: 部门可用角色-不存在的部门
-    sql_file: role_dept_to_query.sql
+    sql_file: role/role_dept_to_query.sql
     url: http://localhost:8000/role/assignable
     method: get
     json: {}

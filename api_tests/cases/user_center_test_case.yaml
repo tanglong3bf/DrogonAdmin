@@ -1,7 +1,7 @@
 user_center_cases:
   # 修改基础信息 {{{
   - name: 修改基础信息-过长的昵称
-    sql_file: user_center_update_basic.sql
+    sql_file: user_center/user_center_update_basic.sql
     url: http://localhost:8000/user_center/basic_info
     method: PATCH
     json:

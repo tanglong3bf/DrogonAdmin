@@ -1,7 +1,7 @@
 user_cases:
   # 分页查询用户（未充分测试） {{{
   - name: 分页查询用户-默认参数
-    sql_file: user.sql
+    sql_file: user/user.sql
     url: http://localhost:8000/user
     method: GET
     json: {}
@@ -57,7 +57,7 @@ user_cases:
   # }}}
   # 更新用户 {{{
   - name: 更新用户-不存在的用户id
-    sql_file: user_to_update.sql
+    sql_file: user/user_to_update.sql
     url: http://localhost:8000/user/1
     method: PATCH
     json:
@@ -469,7 +469,7 @@ user_cases:
     # 正向用例 {{{
   - name: 新增用户-仅填必填项
     url: http://localhost:8000/user
-    sql_file: user_to_create.sql
+    sql_file: user/user_to_create.sql
     method: POST
     json:
       username: user001
@@ -1033,7 +1033,7 @@ user_cases:
     # }}}
     # 删除用户 {{{
   - name: 删除用户-id为1的用户不可以被删除
-    sql_file: user_to_delete.sql
+    sql_file: user/user_to_delete.sql
     url: http://localhost:8000/user/1?version=0
     method: DELETE
     json: {}
@@ -1044,7 +1044,7 @@ user_cases:
         $.code: lt 0
         $.error: id为1的用户不可以被删除
   - name: 删除用户-不存在的用户id
-    sql_file: user_to_delete.sql
+    sql_file: user/user_to_delete.sql
     url: http://localhost:8000/user/233?version=0
     method: DELETE
     json: {}
