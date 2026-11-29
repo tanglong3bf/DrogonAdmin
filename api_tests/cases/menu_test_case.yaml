@@ -1328,4 +1328,358 @@ menu_cases:
       status_code: 404
   # }}}
   # }}}
+  # 删除菜单 {{{
+  # 删除菜单-version参数 {{{
+  - name: 删除菜单-缺少version参数
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 版本号必须为整数
+  - name: 删除菜单-version为空串
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 版本号必须为整数
+  - name: 删除菜单-version非数字
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: abc
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 版本号必须为整数
+  - name: 删除菜单-version为小数
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: '1.5'
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 版本号必须为整数
+  - name: 删除菜单-version前导0
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: '00'
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 版本号必须为整数
+  - name: 删除菜单-version含空格
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params: 'version=%200'
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 版本号必须为整数
+  # }}}
+  # 删除菜单-乐观锁 {{{
+  - name: 删除菜单-version大于库中值
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: 1
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 删除期间数据发生变化，删除失败
+  - name: 删除菜单-version为负数
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: -1
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 删除期间数据发生变化，删除失败
+  - name: 删除菜单-version小于库中非0值
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/15
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 删除期间数据发生变化，删除失败
+  - name: 删除菜单-version与库中非0值一致
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/15
+    method: DELETE
+    json: {}
+    params:
+      version: 2
+    expect:
+      status_code: 204
+  - name: 查询菜单树-删除version为2的菜单后消失
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 3
+        len:$.data[1].children: 3
+        $.data[1].children[0].name: 官网
+        $.data[1].children[1].name: 部门管理
+        $.data[1].children[2].name: 内容目录
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 删除菜单-路由与目标存在性 {{{
+  - name: 删除菜单-菜单id为0
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/0
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 404
+  - name: 删除菜单-菜单id非数字
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/abc
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 404
+  - name: 删除菜单-菜单id为负数
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/-1
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 404
+  - name: 删除菜单-菜单id不存在
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/999
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 删除菜单-菜单已被软删除
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/11
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  # }}}
+  # 删除菜单-子菜单校验 {{{
+  - name: 删除菜单-根菜单存在子菜单
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/1
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 存在子菜单，无法删除
+  - name: 删除菜单-第二个根菜单存在子菜单
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/2
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 存在子菜单，无法删除
+  - name: 删除菜单-子菜单全部软删除的父菜单
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/13
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 查询菜单树-软删除子菜单的父菜单被删除后消失
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 2
+        $.data[0].name: 系统管理
+        $.data[1].name: 内容管理
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 删除菜单-正常删除 {{{
+  - name: 删除菜单-叶子页面菜单
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 查询菜单树-删除叶子菜单后父菜单子节点减少
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 3
+        $.data[0].children[0].name: 部门管理
+        $.data[0].children[0].sort_num: 0
+        $.data[0].children[1].name: 系统工具
+        $.data[0].children[1].sort_num: 1
+        $.data[0].children[2].name: 用户管理
+        $.data[0].children[2].sort_num: 2
+        $.data[0].version: 0
+    validate_schema: menu_tree.yaml
+  - name: 删除菜单-无子菜单的目录
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/8
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 查询菜单树-删除空目录后兄弟排序不变
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[1].children: 3
+        $.data[1].children[0].name: 官网
+        $.data[1].children[0].sort_num: 0
+        $.data[1].children[1].name: 部门管理
+        $.data[1].children[1].sort_num: 1
+        $.data[1].children[2].name: 待删除页面
+        $.data[1].children[2].sort_num: 3
+    validate_schema: menu_tree.yaml
+  - name: 删除菜单-外链类型
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/7
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 查询菜单树-删除外链后消失
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[1].children: 3
+        $.data[1].children[0].name: 部门管理
+        $.data[1].children[0].sort_num: 1
+    validate_schema: menu_tree.yaml
+  - name: 删除菜单-带action_id的菜单
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/3
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 查询菜单树-删除带action_id的菜单后消失
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 3
+        $.data[0].children[0].name: 系统工具
+        $.data[0].children[0].sort_num: 1
+    validate_schema: menu_tree.yaml
+  # }}}
+  # 删除菜单-幂等 {{{
+  - name: 删除菜单-首次删除
+    sql_file: menu/menu_to_delete.sql
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: 0
+    expect:
+      status_code: 204
+  - name: 删除菜单-重复删除已删除的菜单
+    url: http://localhost:8000/menu/5
+    method: DELETE
+    json: {}
+    params:
+      version: 1
+    expect:
+      status_code: 204
+  - name: 查询菜单树-重复删除后仍不存在
+    url: http://localhost:8000/menu/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].children: 3
+        $.data[0].children[2].name: 用户管理
+    validate_schema: menu_tree.yaml
+  # }}}
+  # }}}
 # vim: set foldmethod=marker foldlevel=0:
