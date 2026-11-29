@@ -159,9 +159,9 @@ inline bool isInteger(const std::string_view &str)
                 if (c == '+' || c == '-')
                 {
                     status = 1;
+                    break;
                 }
-                else
-                    [[fallthrough]];
+                [[fallthrough]];
             case 1:
                 // [+-]?[1-9]
                 if (c >= '1' && c <= '9')
