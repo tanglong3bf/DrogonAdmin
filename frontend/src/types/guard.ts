@@ -33,7 +33,7 @@ const isArrayOrUndefinedField = (data: object, key: string, callback: any) =>
 export function isLoginResponse(data: unknown): data is LoginResponse {
   return (
     isObject(data) &&
-    isNotEmptyStringField(data, 'token') &&
+    isNotEmptyStringField(data, 'access_token') &&
     isArrayField(data, 'menu_list', isMenu)
   )
 }

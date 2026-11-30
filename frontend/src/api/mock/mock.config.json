@@ -1,6 +1,7 @@
 {
   "auth": {
-    "login": true
+    "login": true,
+    "refresh": true
   },
   "user": {
     "get_user_list": true,

@@ -12,6 +12,7 @@
 #include <string>
 #include <cstdint>
 #include <cmath>
+#include <ctime>
 
 using namespace std;
 using namespace drogon;
@@ -93,11 +94,65 @@ Task<LoginResponse> AuthService::login(const LoginRequest &request) const
     // 暂时只存userId，后续会存权限
     Json::Value jwtData;
     jwtData["user_id"] = *user->userId();
-    const auto token = jwtUtil->encode(jwtData);
+    const auto accessToken = jwtUtil->encode(jwtData);
+
+    // 签发refresh token，存入Redis，有效期30天
+    const auto refreshToken = utils::getUuid();
+    co_await authCacheRepo_->saveRefreshToken(refreshToken, *user->userId());
 
     // 暂时返回全部菜单，后续按用户权限过滤
     auto menuList = co_await menuCqrsRepo_->getMenuTree();
-    co_return LoginResponse{token, UserResponse{*user}, std::move(menuList)};
+    co_return LoginResponse{accessToken,
+                            refreshToken,
+                            UserResponse{*user},
+                            std::move(menuList)};
+}
+
+Task<string> AuthService::refresh(const string_view refreshToken) const
+{
+    const auto userIdStr =
+        co_await authCacheRepo_->getRefreshToken(refreshToken);
+    if (!userIdStr)
+    {
+        throw BusinessException{"登录已过期", k401Unauthorized};
+    }
+    const auto userId = std::stoi(*userIdStr);
+    const auto user = co_await userRepository_->getById(userId);
+    if (!user || user->isDisabled())
+    {
+        authCacheRepo_->removeRefreshToken(refreshToken);
+        throw BusinessException{user ? "用户已被禁用" : "登录已过期",
+                                k401Unauthorized};
+    }
+
+    co_await authCacheRepo_->saveRefreshToken(refreshToken, userId);
+
+    static auto *jwtUtil = drogon::app().getPlugin<tl::jwt::JwtUtil>();
+    Json::Value jwtData;
+    jwtData["user_id"] = userId;
+    co_return jwtUtil->encode(jwtData);
+}
+
+Task<> AuthService::logout(const string_view refreshToken,
+                           const string_view jti,
+                           const int64_t expiresAt) const
+{
+    if (!refreshToken.empty())
+    {
+        authCacheRepo_->removeRefreshToken(refreshToken);
+    }
+    if (!jti.empty() && expiresAt > 0)
+    {
+        const auto now = static_cast<int64_t>(time(nullptr));
+        const auto remaining = expiresAt - now;
+        // 已过期的token无需加入黑名单
+        if (remaining > 0)
+        {
+            co_await authCacheRepo_->blacklistAccessToken(
+                jti, static_cast<uint32_t>(remaining));
+        }
+    }
+    co_return;
 }
 
 static int randomInt(int min, int max)

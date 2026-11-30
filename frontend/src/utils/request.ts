@@ -1,7 +1,13 @@
-import axios, { type AxiosResponse, type AxiosError } from 'axios'
+import axios, {
+  type AxiosResponse,
+  type AxiosError,
+  type AxiosRequestConfig,
+  type InternalAxiosRequestConfig
+} from 'axios'
 import { useAuthStore } from '@/stores/auth'
 import { ElMessage } from 'element-plus'
 import { ResponseBody } from '@/types/common'
+import { RefreshResponse } from '@/types/auth'
 import MockAdapter from 'axios-mock-adapter'
 import { API_BASE_URL } from '@/config'
 import router from '@/router'
@@ -46,6 +52,52 @@ instance.interceptors.request.use(
     return Promise.reject(error)
   }
 )
+
+/**
+ * 带重试标记的请求配置
+ */
+interface RetryableConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean
+}
+
+/**
+ * 重新构造的重试请求配置
+ */
+interface RetryRequestConfig extends AxiosRequestConfig {
+  _retry?: boolean
+}
+
+/**
+ * 正在进行的刷新请求
+ *
+ * 并发请求同时收到401时共用同一次刷新，避免重复请求刷新接口
+ */
+let refreshTask: Promise<string> | undefined
+
+/**
+ * 使用HttpOnly Cookie中的refresh token刷新access token
+ */
+const refreshAccessToken = (): Promise<string> => {
+  if (refreshTask === undefined) {
+    refreshTask = (
+      instance.post('/refresh', undefined, {
+        withCredentials: true
+      }) as unknown as Promise<RefreshResponse>
+    )
+      .then(data => {
+        const accessToken = data?.access_token
+        if (typeof accessToken !== 'string' || accessToken === '') {
+          throw new Error('刷新响应缺少access_token')
+        }
+        useAuthStore().setToken(accessToken)
+        return accessToken
+      })
+      .finally(() => {
+        refreshTask = undefined
+      })
+  }
+  return refreshTask
+}
 
 /**
  * 响应拦截器
@@ -101,9 +153,43 @@ instance.interceptors.response.use(
       return data
     }
   },
-  (error: AxiosError<ResponseBody<unknown>>) => {
+  async (error: AxiosError<ResponseBody<unknown>>) => {
     const authStore = useAuthStore()
     const response = error.response
+    const originalConfig = error.config as RetryableConfig | undefined
+
+    // access token过期或无效：先用refresh token刷新，再重试原请求
+    // 刷新接口和登录接口本身返回401时不再重试，走下面的统一处理
+    if (
+      response?.status === 401 &&
+      originalConfig !== undefined &&
+      originalConfig._retry !== true &&
+      originalConfig.url !== '/refresh' &&
+      originalConfig.url !== '/login' &&
+      originalConfig.url !== '/logout'
+    ) {
+      originalConfig._retry = true
+      // 不能直接复用error.config重试：它已被axios处理过，与axios-mock-adapter的
+      // passThrough组合时响应体不会被反序列化（拿到的是JSON字符串），
+      // 所以这里重新构造一份干净的配置，_retry用于防止无限重试
+      const retryConfig: RetryRequestConfig = {
+        method: originalConfig.method,
+        url: originalConfig.url,
+        params: originalConfig.params,
+        data: originalConfig.data,
+        headers: originalConfig.headers,
+        responseType: originalConfig.responseType,
+        _retry: true
+      }
+      // 重试时会重新经过请求拦截器，自动携带最新的access token
+      try {
+        await refreshAccessToken()
+        return await instance.request(retryConfig)
+      } catch {
+        return await Promise.reject(error)
+      }
+    }
+
     // 404
     if (response && response.status === 404) {
       console.error(`${response.request['responseURL']} 路径不存在`)

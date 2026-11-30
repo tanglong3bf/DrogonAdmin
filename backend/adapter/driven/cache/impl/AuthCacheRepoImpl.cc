@@ -88,3 +88,37 @@ Task<> AuthCacheRepoImpl::removeLoginFailCount(std::string_view username) const
                        });
     co_return;
 }
+
+Task<> AuthCacheRepoImpl::saveRefreshToken(string_view token,
+                                           const int32_t userId) const
+{
+    co_await redisWrapper_->set(format("refresh:{}", token),
+                                to_string(userId),
+                                kRefreshTokenExpireSeconds);
+}
+
+Task<optional<string>> AuthCacheRepoImpl::getRefreshToken(
+    string_view token) const
+{
+    co_return co_await redisWrapper_->getOptional(format("refresh:{}", token));
+}
+
+void AuthCacheRepoImpl::removeRefreshToken(string_view token) const
+{
+    redisWrapper_->del(format("refresh:{}", token),
+                       [](const RedisException &e) {
+                           LOG_ERROR << "删除refresh token失败" << e.what();
+                       });
+}
+
+Task<> AuthCacheRepoImpl::blacklistAccessToken(string_view jti,
+                                               const uint32_t ttlSeconds) const
+{
+    co_await redisWrapper_->set(format("blacklist:{}", jti), "1", ttlSeconds);
+    co_return;
+}
+
+Task<bool> AuthCacheRepoImpl::isAccessTokenBlacklisted(string_view jti) const
+{
+    co_return co_await redisWrapper_->exists(format("blacklist:{}", jti));
+}

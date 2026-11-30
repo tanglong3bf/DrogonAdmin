@@ -31,6 +31,36 @@ Task<string> RedisWrapper::get(string_view key) const
     co_return result.asString();
 }
 
+Task<optional<string>> RedisWrapper::getOptional(string_view key) const
+{
+    auto result = co_await redisClient_->execCommandCoro("GET %s", key.data());
+    if (result.isNil())
+    {
+        co_return nullopt;
+    }
+    co_return result.asString();
+}
+
+Task<> RedisWrapper::set(string_view key,
+                         string_view value,
+                         const uint32_t expireTime) const
+{
+    if (expireTime != 0)
+    {
+        co_await redisClient_->execCommandCoro("SET %s %s EX %d",
+                                               key.data(),
+                                               value.data(),
+                                               expireTime);
+    }
+    else
+    {
+        co_await redisClient_->execCommandCoro("SET %s %s",
+                                               key.data(),
+                                               value.data());
+    }
+    co_return;
+}
+
 void RedisWrapper::del(string_view key, RedisExceptionCallback &&callback) const
 {
     redisClient_->execCommandAsync([](const RedisResult & /*ignore*/) {},
