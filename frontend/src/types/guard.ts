@@ -174,7 +174,7 @@ export function isModule(data: unknown): data is Module {
     isNumberField(data, 'sort_num') &&
     isNumberOrUndefinedField(data, 'parent_id') &&
     isArrayOrUndefinedField(data, 'children', isModule) &&
-    isArrayOrUndefinedField(data, 'action_priority', isActionPriority)
+    isArrayOrUndefinedField(data, 'priorities', isActionPriority)
   )
 }
 

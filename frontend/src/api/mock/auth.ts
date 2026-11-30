@@ -6,15 +6,6 @@ import mockConfig from './mock.config.json'
 import type { AxiosRequestConfig } from 'axios'
 
 /**
- * 刷新access token接口mock
- */
-if (mockConfig.auth.refresh) {
-  mock.onPost('/refresh').reply(200, {
-    data: { access_token: 'refreshed-abcdefghijklmn' } as RefreshResponse
-  })
-}
-
-/**
  * 登录接口mock
  */
 if (mockConfig.auth.login) {
@@ -165,4 +156,20 @@ if (mockConfig.auth.login) {
         ]
       }
     )
+}
+
+/**
+ * 刷新access token接口mock
+ */
+if (mockConfig.auth.refresh) {
+  mock.onPost('/refresh').reply(200, {
+    data: { access_token: 'refreshed-abcdefghijklmn' } as RefreshResponse
+  })
+}
+
+/**
+ * 退出登录接口mock
+ */
+if (mockConfig.auth.logout) {
+  mock.onPost('/logout').reply(204)
 }
