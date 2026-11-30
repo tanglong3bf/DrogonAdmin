@@ -177,7 +177,7 @@ user_center_cases:
         $.data.user_info.user_id: 1
     validate_schema: login_response.yaml
     extract:
-      token: $.data.token
+      access_token: $.data.access_token
   - name: 修改密码-缺少旧密码
     url: http://localhost:8000/user_center/change_password
     method: PATCH
@@ -242,6 +242,6 @@ user_center_cases:
         $.data.user_info.user_id: 1
     validate_schema: login_response.yaml
     extract:
-      token: $.data.token
+      access_token: $.data.access_token
   #}}}
 # vim: set foldmethod=marker foldlevel=0:

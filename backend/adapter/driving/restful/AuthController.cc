@@ -11,6 +11,29 @@ namespace
 {
 constexpr char kRefreshCookieName[] = "refresh_token";
 constexpr char kRefreshCookiePath[] = "/refresh";
+
+// JwtUtil::decode 校验通过后会从 payload 中移除 exp，
+// 这里自行解析 JWT 第二段取回 exp
+int64_t parseExpFromToken(const string &token)
+{
+    const auto parts = utils::splitString(token, ".");
+    if (parts.size() != 3)
+    {
+        return 0;
+    }
+    const auto payloadStr = utils::base64Decode(parts[1]);
+    Json::Value payload;
+    Json::CharReaderBuilder builder;
+    unique_ptr<Json::CharReader> reader(builder.newCharReader());
+    if (!reader->parse(payloadStr.data(),
+                       payloadStr.data() + payloadStr.size(),
+                       &payload,
+                       nullptr))
+    {
+        return 0;
+    }
+    return payload.get("exp", 0).asInt64();
+}
 }  // namespace
 
 Task<HttpResponsePtr> AuthController::login(const HttpRequestPtr,
@@ -78,13 +101,14 @@ Task<HttpResponsePtr> AuthController::logout(const HttpRequestPtr req) const
     const auto authorization = req->getHeader("Authorization");
     if (authorization.starts_with("Bearer "))
     {
+        const auto token = authorization.substr(7);
         static auto *jwtUtil = app().getPlugin<tl::jwt::JwtUtil>();
-        const auto result = jwtUtil->decode(authorization.substr(7));
+        const auto result = jwtUtil->decode(token);
         if (result.first == tl::jwt::Result::Ok)
         {
             const auto &payload = *result.second;
             jti = payload.get("jti", "").asString();
-            expiresAt = payload.get("exp", 0).asInt64();
+            expiresAt = parseExpFromToken(token);
         }
     }
 

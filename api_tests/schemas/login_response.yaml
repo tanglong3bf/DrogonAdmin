@@ -29,11 +29,11 @@ components:
     LoginResponse:
       type: object
       required:
-        - token
+        - access_token
         - menu_list
         - user_info
       properties:
-        token:
+        access_token:
           type: string
         menu_list:
           type: array
