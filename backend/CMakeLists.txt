@@ -29,7 +29,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE Drogon::Drogon Freetype::Freetype)
 
 message(STATUS "use c++20")
 
-aux_source_directory(adapter/driven/persistence REPO_SRC)
+aux_source_directory(adapter/driven/persistence/iam REPO_IAM_SRC)
+aux_source_directory(adapter/driven/persistence/org REPO_ORG_SRC)
 aux_source_directory(adapter/driven/storage STORAGE_SRC)
 aux_source_directory(adapter/driven/cache CACHE_SRC)
 aux_source_directory(adapter/driven/cache/impl CACHE_IMPL_SRC)
@@ -62,7 +63,8 @@ include_directories("./common/util/third_party")
 target_sources(
   ${PROJECT_NAME}
   PRIVATE ${SRC_DIR}
-          ${REPO_SRC}
+          ${REPO_IAM_SRC}
+          ${REPO_ORG_SRC}
           ${STORAGE_SRC}
           ${CACHE_SRC}
           ${CACHE_IMPL_SRC}
