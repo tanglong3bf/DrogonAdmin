@@ -425,6 +425,133 @@ menu_cases:
         $.data[3].sort_num: 6
     validate_schema: menu_tree.yaml
   # }}}
+  # 新增菜单-参数长度边界 {{{
+  - name: 新增菜单-name长度为下限2
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 一二
+      type: 0
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-name长度为下限1（过短）
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 一
+      type: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: name参数长度过短
+  - name: 新增菜单-name长度为上限20
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 一二三四五六七八九十一二三四五六七八九十
+      type: 0
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-name长度为21（过长）
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 一二三四五六七八九十一二三四五六七八九十一
+      type: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: name参数长度过长
+  - name: 新增菜单-path长度为上限50
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 路径边界
+      type: 1
+      path: /a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a
+      component: /sys/Boundary
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-path长度为51（过长）
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 路径过长
+      type: 1
+      path: /a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/ax
+      component: /sys/Boundary
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: path参数长度过长
+  - name: 新增菜单-component长度为上限50
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 组件边界
+      type: 1
+      path: /boundary
+      component: /sys/abcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcde
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-component长度为51（过长）
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 组件过长
+      type: 1
+      path: /boundary
+      component: /sys/abcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdex
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: component参数长度过长
+  - name: 新增菜单-icon长度为上限50
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 图标边界
+      type: 0
+      icon: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-icon长度为51（过长）
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 图标过长
+      type: 0
+      icon: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: icon参数长度过长
+  # }}}
   # 新增菜单-类型与功能 {{{
   - name: 新增菜单-目录类型忽略path与component
     sql_file: menu/menu_to_create.sql
@@ -1232,6 +1359,29 @@ menu_cases:
       assert_jsonpath:
         $.code: lt 0
         $.error: type的值超出期望范围
+  - name: 更新菜单-icon长度为上限50
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      icon: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      version: 0
+    params: ''
+    expect:
+      status_code: 200
+  - name: 更新菜单-icon长度为51（过长）
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      icon: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: icon参数长度过长
   - name: 更新菜单-外链清空访问路径
     sql_file: menu/menu_to_update.sql
     url: http://localhost:8000/menu/7
@@ -1310,6 +1460,85 @@ menu_cases:
       assert_jsonpath:
         $.code: lt 0
         $.error: path参数长度过短
+  - name: 更新菜单-name长度为下限2
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      name: 一二
+      version: 0
+    params: ''
+    expect:
+      status_code: 200
+  - name: 更新菜单-name长度为上限20
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      name: 一二三四五六七八九十一二三四五六七八九十
+      version: 0
+    params: ''
+    expect:
+      status_code: 200
+  - name: 更新菜单-path长度为上限50
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      path: /a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a
+      version: 0
+    params: ''
+    expect:
+      status_code: 200
+  - name: 更新菜单-path长度为51（过长）
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      path: /a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/ax
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: path参数长度过长
+  - name: 更新菜单-component为空字符串
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      component: ''
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: component参数长度过短
+  - name: 更新菜单-component长度为上限50
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      component: /sys/abcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcde
+      version: 0
+    params: ''
+    expect:
+      status_code: 200
+  - name: 更新菜单-component长度为51（过长）
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      component: /sys/abcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdex
+      version: 0
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: component参数长度过长
   - name: 更新菜单-菜单id为0
     url: http://localhost:8000/menu/0
     method: PATCH

@@ -24,9 +24,9 @@ MenuUpdateRequest fromRequest(const HttpRequest &req)
 MenuUpdateRequest::MenuUpdateRequest(const Json::Value &json)
 {
     name_ = getParam<string>(json, "name", {2, 20});
-    icon_ = getParam<string, false, true>(json, "icon", {1, -1});
-    path_ = getParam<string, false, true>(json, "path", {1, -1});
-    component_ = getParam<string, false, true>(json, "component", {1, -1});
+    icon_ = getParam<string, false, true>(json, "icon", {1, 50});
+    path_ = getParam<string, false, true>(json, "path", {1, 50});
+    component_ = getParam<string, false, true>(json, "component", {1, 50});
 
     const auto typeInt = getParam<int16_t>(json, "type", {0, 2});
     if (typeInt)
