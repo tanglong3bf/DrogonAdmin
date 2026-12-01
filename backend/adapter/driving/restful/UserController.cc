@@ -64,7 +64,16 @@ Task<HttpResponsePtr> UserController::deleteUser(
         LOG_WARN << "删除用户参数校验失败：version 不是整数，userId=" << userId;
         throw BusinessException("版本号必须为整数");
     }
-    const int32_t version = stoi(versionStr);
+    int32_t version;
+    try
+    {
+        version = stoi(versionStr);
+    }
+    catch (const std::out_of_range &)
+    {
+        LOG_WARN << "删除用户参数校验失败：version 超出整数范围，userId=" << userId;
+        throw BusinessException("版本号超出整数范围");
+    }
 
     co_await userService_->deleteUser(userId, version, deletedBy);
     co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);
