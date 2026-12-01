@@ -23,6 +23,10 @@ Task<> DeptService::createDept(const DeptCreateRequest &request,
 {
     auto dept = co_await deptAssembler_->fromCreateRequest(request, createdBy);
     co_await deptRepository_->save(dept);
+    LOG_INFO << "部门创建成功：deptId=" << dept.deptId().value_or(0)
+             << ", name=" << request.name() << ", parentId="
+             << (request.parentId() ? to_string(*request.parentId()) : "(null)")
+             << ", createdBy=" << createdBy;
 }
 
 Task<> DeptService::updateDept(const std::int32_t deptId,
@@ -32,6 +36,7 @@ Task<> DeptService::updateDept(const std::int32_t deptId,
     auto dept = co_await deptRepository_->getById(deptId);
     if (!dept)
     {
+        LOG_WARN << "部门更新失败：不存在的 deptId=" << deptId;
         throw BusinessException{"指定的部门id不存在"};
     }
     co_await deptHandler_->updateDept(*dept,
@@ -39,6 +44,8 @@ Task<> DeptService::updateDept(const std::int32_t deptId,
                                       request.version(),
                                       updatedBy);
     co_await deptRepository_->save(*dept);
+    LOG_INFO << "部门更新成功：deptId=" << deptId
+             << ", updatedBy=" << updatedBy;
 }
 
 Task<> DeptService::deleteDept(const std::int32_t deptId,
@@ -49,6 +56,7 @@ Task<> DeptService::deleteDept(const std::int32_t deptId,
     if (!dept)
     {
         // 没有数据，无需操作
+        LOG_WARN << "部门删除：幂等跳过，deptId=" << deptId << " 不存在";
         co_return;
     }
 
@@ -60,6 +68,8 @@ Task<> DeptService::deleteDept(const std::int32_t deptId,
         co_await deptRepository_->save(*dept, trans);
         // 跨聚合删除关联数据
         co_await roleService_->deleteExcludingDept(deptId, trans);
+        LOG_INFO << "部门删除成功：deptId=" << deptId
+                 << ", deletedBy=" << deletedBy;
     }
     catch (const drogon::orm::DrogonDbException &e)
     {
@@ -100,9 +110,15 @@ Task<> DeptService::sortDept(const DeptSortRequest &request,
     {
         if (versions[i] != sortResult[i].version())
         {
+            LOG_WARN << "部门排序乐观锁冲突：parentId="
+                     << (request.parentId() ? to_string(*request.parentId())
+                                            : "(null)");
             throw BusinessException("更新期间数据发生变化，更新失败");
         }
     }
 
     co_await deptRepository_->multiSave(sortResult, versions);
+    LOG_INFO << "部门排序成功：parentId="
+             << (request.parentId() ? to_string(*request.parentId()) : "(null)")
+             << ", count=" << sortResult.size();
 }

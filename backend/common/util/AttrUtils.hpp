@@ -5,6 +5,7 @@
 inline void addWarning(const drogon::AttributesPtr &attr,
                        const std::string &warning)
 {
+    LOG_WARN << "响应警告：" << warning;
     if (!attr->find("warning"))
     {
         attr->insert("warning", std::vector<std::string>{warning});

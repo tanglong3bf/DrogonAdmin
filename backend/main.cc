@@ -1,4 +1,5 @@
 #include "common/exception/BusinessException.h"
+#include "common/util/JwtPayload.hpp"
 #include "DrogonJwtUtil/src/JwtUtil.h"
 #include <drogon/drogon.h>
 #include <drogon/nosql/RedisException.h>
@@ -43,7 +44,7 @@ int main()
             {
                 return nullptr;
             }
-            LOG_TRACE << "为" << req->getPath() << "处理OPTIONS请求";
+            LOG_DEBUG << "为" << req->getPath() << "处理OPTIONS请求";
 
             static const auto &allowOrigin = getAllowOrigin();
             if (allowOrigin.count(req->getHeader("origin")) == 0)
@@ -89,12 +90,21 @@ int main()
             {
                 ss << "?" << req->getQuery();
             }
-            ss << "(" << req->getMethodString() << ") 时抛出了一个异常： "
+            ss << " (" << req->getMethodString() << ") 时抛出了一个异常： "
                << e.what();
-            LOG_ERROR << ss.str();
 
             const auto *businessException =
                 dynamic_cast<const BusinessException *>(&e);
+            if (businessException != nullptr &&
+                static_cast<int>(businessException->getCode()) < 500)
+            {
+                LOG_WARN << ss.str();
+            }
+            else
+            {
+                LOG_ERROR << ss.str();
+            }
+
             if (businessException == nullptr)
             {
                 Json::Value json;
@@ -196,6 +206,7 @@ int main()
                     [req, ac, acc, userId](const nosql::RedisResult &res) {
                         if (res.asInteger() == 1)
                         {
+                            LOG_WARN << "黑名单命中：userId=" << userId;
                             Json::Value json;
                             json["code"] = -1;
                             json["error"] = "登录已过期";
@@ -209,7 +220,7 @@ int main()
                     },
                     [req, acc, userId](const nosql::RedisException &e) {
                         // Redis异常时放行，避免缓存故障导致整个系统无法访问
-                        LOG_ERROR << "查询token黑名单失败：" << e.what();
+                        LOG_WARN << "查询token黑名单失败：" << e.what();
                         req->getAttributes()->insert("userId", userId);
                         acc();
                     },
@@ -219,6 +230,12 @@ int main()
             }
             else if (result.first == tl::jwt::Result::ExpiredToken)
             {
+                int userId = -1;
+                if (const auto payload = parseJwtPayload(token))
+                {
+                    userId = payload->get("user_id", 0).asInt();
+                }
+                LOG_WARN << "token 过期：userId=" << userId;
                 // token过期
                 Json::Value json;
                 json["code"] = -1;
@@ -230,6 +247,11 @@ int main()
             }
         }
         // 格式错误
+        if (req->method() != Options)
+        {
+            LOG_WARN << "未登录：Authorization 缺失或格式错误，"
+                     << req->getMethodString() << " " << req->getPath();
+        }
         Json::Value json;
         json["code"] = -1;
         json["error"] = "未登录";

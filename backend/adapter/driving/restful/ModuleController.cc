@@ -37,6 +37,8 @@ Task<HttpResponsePtr> ModuleController::deleteModule(
     const auto versionStr = req->getParameter("version");
     if (!isInteger(versionStr))
     {
+        LOG_WARN << "删除模块参数校验失败：version 不是整数，moduleId="
+                 << moduleId;
         throw BusinessException("版本号必须为整数");
     }
     const int32_t version = stoi(versionStr);

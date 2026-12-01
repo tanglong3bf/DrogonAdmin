@@ -14,6 +14,8 @@ Task<> RoleService::deleteExcludingDept(const std::int32_t deptId,
         roleDept.markDeleted();
     }
     co_await roleRepository_->saveRoleDepts(roleDepts, dbClient);
+    LOG_INFO << "删除部门关联：清理角色-部门关联，deptId=" << deptId
+             << ", 清理数量=" << roleDepts.size();
 }
 
 Task<PaginatedResponse<RoleResponse>> RoleService::getRoleList(
@@ -47,20 +49,28 @@ Task<> RoleService::createRole(const RoleCreateRequest &request,
 {
     auto role = co_await roleAssembler_->fromCreateRequest(request, createdBy);
     co_await roleRepository_->save(role);
+    LOG_INFO << "角色创建成功：roleId="
+             << (role.roleId() ? to_string(*role.roleId()) : "(null)")
+             << ", name=" << request.name()
+             << ", code=" << request.code()
+             << ", createdBy=" << createdBy;
 }
 
 Task<> RoleService::updateRole(const std::int32_t roleId,
                                const RoleUpdateRequest request,
                                const std::int32_t updatedBy) const
 {
-    LOG_TRACE << "更新角色，roleId=" << roleId << ", updatedBy=" << updatedBy;
+    LOG_DEBUG << "更新角色，roleId=" << roleId << ", updatedBy=" << updatedBy;
     auto role = co_await roleRepository_->getById(roleId);
     if (!role)
     {
+        LOG_WARN << "角色更新失败：不存在的 roleId=" << roleId;
         throw BusinessException{"指定的角色id不存在"};
     }
     co_await roleUpdater_->updateRole(*role, request, updatedBy);
     co_await roleRepository_->save(*role);
+    LOG_INFO << "角色更新成功：roleId=" << roleId
+             << ", updatedBy=" << updatedBy;
 }
 
 Task<> RoleService::deleteRole(const std::int32_t roleId,
@@ -71,10 +81,13 @@ Task<> RoleService::deleteRole(const std::int32_t roleId,
     if (!role)
     {
         // 没有数据，无需操作
+        LOG_WARN << "角色删除：幂等跳过，roleId=" << roleId << " 不存在";
         co_return;
     }
     co_await roleHandler_->deleteRole(*role, version, deletedBy);
     co_await roleRepository_->save(*role);
+    LOG_INFO << "角色删除成功：roleId=" << roleId
+             << ", deletedBy=" << deletedBy;
 }
 
 Task<vector<AssignableRoleResponse>> RoleService::getAssignableRoles(

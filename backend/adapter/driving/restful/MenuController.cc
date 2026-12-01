@@ -41,6 +41,7 @@ Task<HttpResponsePtr> MenuController::deleteMenu(
     const auto versionStr = req->getParameter("version");
     if (!isInteger(versionStr))
     {
+        LOG_WARN << "删除菜单参数校验失败：version 不是整数，menuId=" << menuId;
         throw BusinessException("版本号必须为整数");
     }
     const int32_t version = std::stoi(versionStr);

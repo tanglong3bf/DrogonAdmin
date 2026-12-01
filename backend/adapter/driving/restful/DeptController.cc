@@ -38,6 +38,7 @@ Task<HttpResponsePtr> DeptController::deleteDept(const HttpRequestPtr req,
     const auto versionStr = req->getParameter("version");
     if (!isInteger(versionStr))
     {
+        LOG_WARN << "删除部门参数校验失败：version 不是整数，deptId=" << deptId;
         throw BusinessException("版本号必须为整数");
     }
     const int32_t version = stoi(versionStr);

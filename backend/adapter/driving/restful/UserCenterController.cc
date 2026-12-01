@@ -29,6 +29,7 @@ Task<HttpResponsePtr> UserCenterController::uploadAvatar(
     const auto versionStr = req->getParameter("version");
     if (!isInteger(versionStr))
     {
+        LOG_WARN << "上传头像参数校验失败：version 不是整数，userId=" << userId;
         throw BusinessException("版本号必须为整数");
     }
     const int32_t version = stoi(versionStr);
@@ -39,6 +40,7 @@ Task<HttpResponsePtr> UserCenterController::uploadAvatar(
 
     if (!files.contains("avatar"))
     {
+        LOG_WARN << "上传头像参数校验失败：缺少 avatar 文件，userId=" << userId;
         throw BusinessException("缺少头像文件");
     }
 
@@ -48,11 +50,15 @@ Task<HttpResponsePtr> UserCenterController::uploadAvatar(
     string_view extension = avatarFile.getFileExtension();
     if (content.size() > 5 * 1024 * 1024)
     {
+        LOG_WARN << "上传头像参数校验失败：文件过大，userId=" << userId
+                 << ", size=" << content.size();
         throw BusinessException("头像文件过大");
     }
 
     if (extension != "jpg" && extension != "jpeg" && extension != "png")
     {
+        LOG_WARN << "上传头像参数校验失败：不支持的格式，userId=" << userId
+                 << ", extension=" << extension;
         throw BusinessException("不支持的图片格式，请改用jpg/jpeg/png");
     }
 

@@ -12,6 +12,9 @@ Task<> RoleVerifier::verifyNoRolesBelongToDept(const int32_t deptId) const
     const auto count = co_await roleRepository_->countBelongDept(deptId);
     if (count > 0)
     {
+        LOG_WARN
+            << "角色校验失败：指定部门包含在角色的白名单中，无法删除，deptId="
+            << deptId;
         throw BusinessException("指定部门包含在角色的白名单中，无法删除");
     }
 }
@@ -21,6 +24,7 @@ Task<> RoleVerifier::verifyRoleNameNotDuplicated(string_view name) const
     const auto count = co_await roleRepository_->countByName(name);
     if (count > 0)
     {
+        LOG_WARN << "角色校验失败：指定角色名称已被使用，name=" << string(name);
         throw BusinessException("指定角色名称已被使用");
     }
 }
@@ -30,6 +34,7 @@ Task<> RoleVerifier::verifyRoleCodeNotDuplicated(string_view code) const
     const auto count = co_await roleRepository_->countByCode(code);
     if (count > 0)
     {
+        LOG_WARN << "角色校验失败：指定角色代码已被使用，code=" << string(code);
         throw BusinessException("指定角色代码已被使用");
     }
 }
@@ -39,6 +44,8 @@ Task<> RoleVerifier::verifyRolesExists(const vector<int32_t> &roleIds) const
     const auto count = co_await roleRepository_->countByIds(roleIds);
     if (count != roleIds.size())
     {
+        LOG_WARN << "角色校验失败：部分角色不存在，请求数量=" << roleIds.size()
+                 << ", 实际查到=" << count;
         throw BusinessException("部分角色不存在");
     }
 }
@@ -74,6 +81,8 @@ Task<> RoleVerifier::verifyRolesBelongToDept(
                               ranges_utils::to<vector>();
         if (find(deptIds.begin(), deptIds.end(), deptId) == deptIds.end())
         {
+            LOG_WARN << "角色校验失败：指定部门不在角色的白名单中，deptId="
+                     << deptId << ", roleId=" << *role.roleId();
             throw BusinessException("指定部门不在角色的白名单中");
         }
     }
@@ -87,6 +96,8 @@ Task<> RoleVerifier::verifyRolesBelongToDept(
                               ranges_utils::to<vector>();
         if (std::find(deptIds.begin(), deptIds.end(), deptId) != deptIds.end())
         {
+            LOG_WARN << "角色校验失败：指定部门在角色的黑名单中，deptId="
+                     << deptId << ", roleId=" << *role.roleId();
             throw BusinessException("指定部门在角色的黑名单中");
         }
     }
@@ -121,6 +132,9 @@ Task<> RoleVerifier::verifyDeptRolesAllowedForNewUser(
                                            : 0;
         if (userCountInRole + 1 > *role.userQuota())
         {
+            LOG_WARN << "角色校验失败：使用当前角色的用户数量已达限制，roleId="
+                     << *role.roleId() << ", deptId=" << newDeptId
+                     << ", quota=" << *role.userQuota();
             throw BusinessException("使用当前角色的用户数量已达限制");
         }
     }
@@ -140,6 +154,8 @@ Task<> RoleVerifier::verifyDeptRolesAllowedForNewUser(
         // 检查所有使用当前角色的用户数量是否超过限制
         if (totalLimitUserCount[*role.roleId()] + 1 > *role.userQuota())
         {
+            LOG_WARN << "角色校验失败：使用当前角色的用户数量已达限制，roleId="
+                     << *role.roleId() << ", quota=" << *role.userQuota();
             throw BusinessException("使用当前角色的用户数量已达限制");
         }
     }
@@ -171,6 +187,9 @@ Task<> RoleVerifier::checkQuota(const Role &role,
             co_await userRepository_->countByRole(*role.roleId());
         if (count > *role.userQuota())
         {
+            LOG_WARN << "角色校验失败：使用当前角色的用户数量已达限制，roleId="
+                     << *role.roleId() << ", 已使用=" << count
+                     << ", quota=" << *role.userQuota();
             throw BusinessException("使用当前角色的用户数量已达限制");
         }
     }
@@ -184,6 +203,11 @@ Task<> RoleVerifier::checkQuota(const Role &role,
         {
             if (deptCount > *role.userQuota())
             {
+                LOG_WARN
+                    << "角色校验失败：使用当前角色的用户数量已达限制，roleId="
+                    << *role.roleId() << ", deptId=" << deptId
+                    << ", 已使用=" << deptCount
+                    << ", quota=" << *role.userQuota();
                 throw BusinessException("使用当前角色的用户数量已达限制");
             }
         }
@@ -198,6 +222,9 @@ Task<> RoleVerifier::checkQuota(const Role &role,
         {
             if (find(deptIds.begin(), deptIds.end(), deptId) == deptIds.end())
             {
+                LOG_WARN << "角色校验失败：使用当前角色的用户不在白名单部门中，"
+                            "roleId="
+                         << *role.roleId() << ", deptId=" << deptId;
                 throw BusinessException("使用当前角色的用户不在白名单部门中");
             }
         }
@@ -209,6 +236,9 @@ Task<> RoleVerifier::checkQuota(const Role &role,
         {
             if (find(deptIds.begin(), deptIds.end(), deptId) != deptIds.end())
             {
+                LOG_WARN
+                    << "角色校验失败：使用当前角色的用户在黑名单部门中，roleId="
+                    << *role.roleId() << ", deptId=" << deptId;
                 throw BusinessException("使用当前角色的用户在黑名单部门中");
             }
         }
@@ -221,6 +251,8 @@ Task<> RoleVerifier::verifyActionNotUsed(const vector<int32_t> &actionIds) const
         co_await roleRepository_->countPermissionByActionIds(actionIds);
     if (count > 0)
     {
+        LOG_WARN << "角色校验失败：功能已被使用，actionIds 数量="
+                 << actionIds.size();
         throw BusinessException("功能已被使用");
     }
 }

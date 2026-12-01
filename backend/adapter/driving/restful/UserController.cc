@@ -48,8 +48,6 @@ Task<HttpResponsePtr> UserController::updateUser(
     const UserUpdateRequest request) const
 {
     const auto updatedBy = req->getAttributes()->get<int32_t>("userId");
-    LOG_TRACE << "/user/" << userId << "(PUT)";
-    LOG_TRACE << "更新用户，userId=" << userId << ", updatedBy=" << updatedBy;
     co_await userService_->updateUser(userId, request, updatedBy);
     co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);
 }
@@ -63,6 +61,7 @@ Task<HttpResponsePtr> UserController::deleteUser(
     const auto versionStr = req->getParameter("version");
     if (!isInteger(versionStr))
     {
+        LOG_WARN << "删除用户参数校验失败：version 不是整数，userId=" << userId;
         throw BusinessException("版本号必须为整数");
     }
     const int32_t version = stoi(versionStr);

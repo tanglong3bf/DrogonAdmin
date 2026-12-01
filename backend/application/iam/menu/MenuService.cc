@@ -18,6 +18,12 @@ Task<> MenuService::createMenu(const MenuCreateRequest &request,
 {
     auto menu = co_await menuAssembler_->fromCreateRequest(request, createdBy);
     co_await menuRepository_->save(menu);
+    LOG_INFO << "菜单创建成功：menuId="
+             << (menu.menuId() ? to_string(*menu.menuId()) : "(null)")
+             << ", name=" << request.name()
+             << ", parentId="
+             << (request.parentId() ? to_string(*request.parentId()) : "(null)")
+             << ", createdBy=" << createdBy;
 }
 
 Task<> MenuService::updateMenu(const std::int32_t menuId,
@@ -27,10 +33,13 @@ Task<> MenuService::updateMenu(const std::int32_t menuId,
     auto menu = co_await menuRepository_->getById(menuId);
     if (!menu)
     {
+        LOG_WARN << "菜单更新失败：不存在的 menuId=" << menuId;
         throw BusinessException{"指定的菜单id不存在"};
     }
     co_await menuUpdater_->updateMenu(*menu, request, updatedBy);
     co_await menuRepository_->save(*menu);
+    LOG_INFO << "菜单更新成功：menuId=" << menuId
+             << ", updatedBy=" << updatedBy;
 }
 
 Task<> MenuService::deleteMenu(const std::int32_t menuId,
@@ -41,11 +50,14 @@ Task<> MenuService::deleteMenu(const std::int32_t menuId,
     if (!menu)
     {
         // 没有数据，无需操作
+        LOG_WARN << "菜单删除：幂等跳过，menuId=" << menuId << " 不存在";
         co_return;
     }
 
     co_await menuHandler_->deleteMenu(*menu, version, deletedBy);
     co_await menuRepository_->save(*menu);
+    LOG_INFO << "菜单删除成功：menuId=" << menuId
+             << ", deletedBy=" << deletedBy;
 }
 
 Task<> MenuService::sortMenu(const MenuSortRequest &request,
@@ -58,6 +70,9 @@ Task<> MenuService::sortMenu(const MenuSortRequest &request,
 
     if (sortResult.size() == 0)
     {
+        LOG_DEBUG << "菜单排序：无可变更数据，parentId="
+                  << (request.parentId() ? to_string(*request.parentId())
+                                          : "(null)");
         co_return;
     }
 
@@ -76,9 +91,15 @@ Task<> MenuService::sortMenu(const MenuSortRequest &request,
     {
         if (versions[i] != sortResult[i].version())
         {
+            LOG_WARN << "菜单排序乐观锁冲突：parentId="
+                     << (request.parentId() ? to_string(*request.parentId())
+                                             : "(null)");
             throw BusinessException("更新期间数据发生变化，更新失败");
         }
     }
 
     co_await menuRepository_->multiSave(sortResult, versions);
+    LOG_INFO << "菜单排序成功：parentId="
+             << (request.parentId() ? to_string(*request.parentId()) : "(null)")
+             << ", count=" << sortResult.size();
 }

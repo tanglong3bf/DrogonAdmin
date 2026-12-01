@@ -2,6 +2,7 @@
 
 #include "DrogonJwtUtil/src/JwtUtil.h"
 #include "common/exception/BusinessException.h"
+#include "common/util/JwtPayload.hpp"
 #include <drogon/utils/Utilities.h>
 
 using namespace std;
@@ -11,29 +12,6 @@ namespace
 {
 constexpr char kRefreshCookieName[] = "refresh_token";
 constexpr char kRefreshCookiePath[] = "/refresh";
-
-// JwtUtil::decode 校验通过后会从 payload 中移除 exp，
-// 这里自行解析 JWT 第二段取回 exp
-int64_t parseExpFromToken(const string &token)
-{
-    const auto parts = utils::splitString(token, ".");
-    if (parts.size() != 3)
-    {
-        return 0;
-    }
-    const auto payloadStr = utils::base64Decode(parts[1]);
-    Json::Value payload;
-    Json::CharReaderBuilder builder;
-    unique_ptr<Json::CharReader> reader(builder.newCharReader());
-    if (!reader->parse(payloadStr.data(),
-                       payloadStr.data() + payloadStr.size(),
-                       &payload,
-                       nullptr))
-    {
-        return 0;
-    }
-    return payload.get("exp", 0).asInt64();
-}
 }  // namespace
 
 Task<HttpResponsePtr> AuthController::login(const HttpRequestPtr,
@@ -50,6 +28,7 @@ Task<HttpResponsePtr> AuthController::refresh(const HttpRequestPtr req) const
     const auto &refreshToken = req->getCookie(kRefreshCookieName);
     if (refreshToken.empty())
     {
+        LOG_WARN << "refresh 失败：请求未携带 refresh_token cookie";
         throw BusinessException{"未登录", k401Unauthorized};
     }
     const auto accessToken = co_await authService_->refresh(refreshToken);
@@ -79,6 +58,7 @@ Task<HttpResponsePtr> AuthController::getCaptcha(
 
     if (!captchaResponse.imageBlob() || captchaResponse.size() == 0)
     {
+        LOG_ERROR << "生成验证码失败：图片渲染结果为空，fontPath=" << fontPath;
         throw BusinessException("生成验证码失败");
     }
 
@@ -108,7 +88,10 @@ Task<HttpResponsePtr> AuthController::logout(const HttpRequestPtr req) const
         {
             const auto &payload = *result.second;
             jti = payload.get("jti", "").asString();
-            expiresAt = parseExpFromToken(token);
+            if (const auto fullPayload = parseJwtPayload(token))
+            {
+                expiresAt = fullPayload->get("exp", 0).asInt64();
+            }
         }
     }
 

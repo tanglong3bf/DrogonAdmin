@@ -3,10 +3,13 @@
 #include "DrogonJwtUtil/src/JwtUtil.h"
 #include "common/exception/BusinessException.h"
 #include <drogon/utils/Utilities.h>
+
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb/stb_image_write.h>
+
 #include <ft2build.h>
 #include FT_FREETYPE_H
+
 #include <random>
 #include <memory>
 #include <string>
@@ -47,6 +50,7 @@ Task<LoginResponse> AuthService::login(const LoginRequest &request) const
         co_await authCacheRepo_->getCaptcha(request.captchaId());
     if (!captchaMatches(captchaInCache, request.captcha()))
     {
+        LOG_WARN << "登录失败：验证码错误，username=" << request.username();
         throw BusinessException{"验证码错误"};
     }
     // 一次性验证码，删除
@@ -57,6 +61,7 @@ Task<LoginResponse> AuthService::login(const LoginRequest &request) const
         co_await userRepository_->getByUsername(request.username(), true);
     if (!user)
     {
+        LOG_WARN << "登录失败：用户名不存在，username=" << request.username();
         // 符合BCrypt格式的密文，但内容完全随机，防止提前退出
         static std::string mask =
             "$2a$10$hgMj5.a9cN//2CBRAbLGXe06p9q4S4jRv9ffpzOjAolmxQn6r9U6a";
@@ -67,6 +72,7 @@ Task<LoginResponse> AuthService::login(const LoginRequest &request) const
     // 密码
     if (!matches(request.password(), user->password()))
     {
+        LOG_WARN << "登录失败：密码错误，username=" << user->username();
         authCacheRepo_->addLoginFailCountOrLock(user->username());
         throw BusinessException{"用户名或密码错误，登录失败"};
     }
@@ -74,6 +80,7 @@ Task<LoginResponse> AuthService::login(const LoginRequest &request) const
     // 禁用状态检查
     if (user->isDisabled())
     {
+        LOG_WARN << "登录失败：用户已禁用，userId=" << *user->userId();
         throw BusinessException{"用户已被禁用"};
     }
 
@@ -82,6 +89,7 @@ Task<LoginResponse> AuthService::login(const LoginRequest &request) const
         co_await authCacheRepo_->checkUserIsLocked(user->username());
     if (isLocked)
     {
+        LOG_WARN << "登录失败：用户已锁定，username=" << user->username();
         throw BusinessException{"用户已被锁定，请于15分钟后重试"};
     }
     else
@@ -102,6 +110,9 @@ Task<LoginResponse> AuthService::login(const LoginRequest &request) const
 
     // 暂时返回全部菜单，后续按用户权限过滤
     auto menuList = co_await menuCqrsRepo_->getMenuTree();
+
+    LOG_INFO << "登录成功：userId=" << *user->userId()
+             << ", username=" << user->username();
     co_return LoginResponse{accessToken,
                             refreshToken,
                             UserResponse{*user},
@@ -114,6 +125,7 @@ Task<string> AuthService::refresh(const string_view refreshToken) const
         co_await authCacheRepo_->getRefreshToken(refreshToken);
     if (!userIdStr)
     {
+        LOG_WARN << "refresh 失败：refresh token 不存在或已过期";
         throw BusinessException{"登录已过期", k401Unauthorized};
     }
     const auto userId = std::stoi(*userIdStr);
@@ -121,6 +133,7 @@ Task<string> AuthService::refresh(const string_view refreshToken) const
     if (!user || user->isDisabled())
     {
         authCacheRepo_->removeRefreshToken(refreshToken);
+        LOG_WARN << "refresh 失败：用户不可用，userId=" << userId;
         throw BusinessException{user ? "用户已被禁用" : "登录已过期",
                                 k401Unauthorized};
     }
@@ -130,6 +143,8 @@ Task<string> AuthService::refresh(const string_view refreshToken) const
     static auto *jwtUtil = drogon::app().getPlugin<tl::jwt::JwtUtil>();
     Json::Value jwtData;
     jwtData["user_id"] = userId;
+
+    LOG_INFO << "refresh 成功：userId=" << userId;
     co_return jwtUtil->encode(jwtData);
 }
 
@@ -148,9 +163,25 @@ Task<> AuthService::logout(const string_view refreshToken,
         // 已过期的token无需加入黑名单
         if (remaining > 0)
         {
-            co_await authCacheRepo_->blacklistAccessToken(
-                jti, static_cast<uint32_t>(remaining));
+            co_await authCacheRepo_->blacklistAccessToken(jti,
+                                                          static_cast<uint32_t>(
+                                                              remaining));
+            LOG_INFO << "登出：jti=" << jti
+                     << ", access_token 已加入黑名单（剩余" << remaining
+                     << "s）, refreshToken="
+                     << (refreshToken.empty() ? "无" : "已清除");
         }
+        else
+        {
+            LOG_INFO << "登出：jti=" << jti
+                     << ", access_token 已过期，未加入黑名单, refreshToken="
+                     << (refreshToken.empty() ? "无" : "已清除");
+        }
+    }
+    else
+    {
+        LOG_WARN << "登出：jti=" << jti << ", refreshToken="
+                 << (refreshToken.empty() ? "无" : "已清除");
     }
     co_return;
 }
@@ -225,11 +256,15 @@ CaptchaResponse AuthService::renderCaptchaPng(int width,
     const string text = genCaptchaText(4);
     FT_Library ft{};
     if (FT_Init_FreeType(&ft) != 0)
+    {
+        LOG_ERROR << "初始化 FreeType 失败";
         return {};
+    }
 
     FT_Face face{};
     if (FT_New_Face(ft, font_path.c_str(), 0, &face) != 0)
     {
+        LOG_ERROR << "加载验证码字体失败，fontPath=" << font_path;
         FT_Done_FreeType(ft);
         return {};
     }
@@ -335,6 +370,8 @@ CaptchaResponse AuthService::renderCaptchaPng(int width,
 
     if (!png_mem || png_len <= 0)
     {
+        LOG_ERROR << "验证码 PNG 编码失败，width=" << width
+                  << ", height=" << height;
         return {};
     }
 

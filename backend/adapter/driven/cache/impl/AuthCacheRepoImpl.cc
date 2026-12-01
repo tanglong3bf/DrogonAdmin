@@ -38,7 +38,7 @@ Task<string> AuthCacheRepoImpl::getCaptcha(string_view key) const
 void AuthCacheRepoImpl::removeCaptcha(string_view key) const
 {
     redisWrapper_->del(format("captcha:{}", key), [](const RedisException &e) {
-        LOG_ERROR << "存储验证码失败" << e.what();
+        LOG_ERROR << "删除验证码失败" << e.what();
     });
 }
 

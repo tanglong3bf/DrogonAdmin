@@ -18,12 +18,14 @@ string AvatarStorage::saveAvatar(string_view content,
     ofstream outStream{fullFilePath, ios::binary | ios::trunc};
     if (!outStream.is_open())
     {
+        LOG_ERROR << "创建头像文件失败：" << fullFilePath;
         throw BusinessException{"无法创建头像文件: " + fullFilePath};
     }
 
     outStream.write(content.data(), static_cast<streamsize>(content.size()));
     if (!outStream)
     {
+        LOG_ERROR << "写入头像文件失败：" << fullFilePath;
         throw BusinessException{"头像文件写入失败: " + fullFilePath};
     }
 
