@@ -1,5 +1,37 @@
 ﻿# ChangeLog
 
+## [0.7.0] - 2026-12-02
+
+### 新增
+
+- 后端
+  - 双 token 认证与登出接口：登录返回 access token 与 refresh token，登出时将 token 加入 Redis 黑名单
+  - 后端日志体系按规范分级输出（INFO/WARN/ERROR），关键路径补全日志
+  - `init.sql` 补充资源管理模块（模块管理、菜单管理）的功能、优先级、菜单基础数据
+- 前端
+  - 登录按钮增加 loading 态，防止重复点击
+  - axios 拦截器支持 token 刷新（401 时用 refresh token 重新获取 access token）
+  - 登出按钮接入后端登出接口
+- 测试
+  - api 测试 runner 支持 cookie 会话，补充登出用例
+  - 既有测试用例（部门、用户、角色、模块、菜单）同步适配新状态码分层与参数校验规则
+
+### 变更
+
+- 后端
+  - 接口状态码语义分层：400（请求体格式错误/id 不存在）、422（参数校验失败）、409（资源状态冲突）、401（登录失败）
+  - 持久化目录按限界上下文拆分：`adapter/driven/persistence/iam/` 与 `adapter/driven/persistence/org/`
+  - `Config.json` SQL 模板中菜单更新改为参数化传参
+- 前端
+  - `src/config/index.ts` 改为读取 `import.meta.env.VITE_API_BASE_URL`，不再硬编码；新增 `.env.development` 与 `.env.production` 环境变量文件
+
+### 修复
+
+- 后端
+  - 捕获 `stoi` 越界异常，返回友好错误提示（422）
+  - 菜单参数字段长度校验对齐并补充边界测试
+  - 排序接口 `parent_id` 严格校验类型，非整数返回 422
+
 ## [0.6.1] - 2026-11-29
 
 ### 新增
