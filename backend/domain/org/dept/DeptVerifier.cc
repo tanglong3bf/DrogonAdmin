@@ -1,4 +1,5 @@
 #include "DeptVerifier.h"
+#include <drogon/HttpTypes.h>
 
 #include "common/exception/BusinessException.h"
 
@@ -24,10 +25,9 @@ Task<> DeptVerifier::verifyDeptNameNotDuplicated(
         co_await deptRepository_->countNameByParentId(name, parentId);
     if (count > 0)
     {
-        LOG_WARN << "部门校验失败：部门名称冲突，name=" << name
-                 << ", parentId="
+        LOG_WARN << "部门校验失败：部门名称冲突，name=" << name << ", parentId="
                  << (parentId ? to_string(parentId.value()) : "(null)");
-        throw BusinessException("部门名称冲突");
+        throw BusinessException("部门名称冲突", drogon::k409Conflict);
     }
 }
 
@@ -37,7 +37,7 @@ Task<> DeptVerifier::verifyNoSubDept(const int32_t deptId) const
     if (count > 0)
     {
         LOG_WARN << "部门校验失败：指定部门包含子部门，deptId=" << deptId;
-        throw BusinessException("指定部门包含子部门");
+        throw BusinessException("指定部门包含子部门", drogon::k409Conflict);
     }
 }
 

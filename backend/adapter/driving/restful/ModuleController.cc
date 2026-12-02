@@ -39,7 +39,8 @@ Task<HttpResponsePtr> ModuleController::deleteModule(
     {
         LOG_WARN << "删除模块参数校验失败：version 不是整数，moduleId="
                  << moduleId;
-        throw BusinessException("版本号必须为整数");
+        throw BusinessException("版本号必须为整数",
+                                drogon::k422UnprocessableEntity);
     }
     int32_t version;
     try
@@ -50,7 +51,8 @@ Task<HttpResponsePtr> ModuleController::deleteModule(
     {
         LOG_WARN << "删除模块参数校验失败：version 超出整数范围，moduleId="
                  << moduleId;
-        throw BusinessException("版本号超出整数范围");
+        throw BusinessException("版本号超出整数范围",
+                                drogon::k422UnprocessableEntity);
     }
 
     co_await moduleService_->deleteModule(moduleId, version, deletedBy);

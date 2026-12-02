@@ -9,7 +9,7 @@ auth_cases:
       password: '123456'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：username
@@ -21,7 +21,7 @@ auth_cases:
       username: admin123
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：password
@@ -34,7 +34,7 @@ auth_cases:
       password: '123456'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: username参数长度过短
@@ -47,7 +47,7 @@ auth_cases:
       password: '123456'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: username参数长度过长
@@ -60,7 +60,7 @@ auth_cases:
       password: '12345'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: password参数长度过短
@@ -73,7 +73,7 @@ auth_cases:
       password: abcdefghijklmnopqrstu
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: password参数长度过长
@@ -86,7 +86,7 @@ auth_cases:
       password: '123456'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：captchaId
@@ -102,7 +102,7 @@ auth_cases:
       captchaId: ${captcha_id}
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：captcha

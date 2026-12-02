@@ -30,7 +30,8 @@ Task<HttpResponsePtr> UserCenterController::uploadAvatar(
     if (!isInteger(versionStr))
     {
         LOG_WARN << "上传头像参数校验失败：version 不是整数，userId=" << userId;
-        throw BusinessException("版本号必须为整数");
+        throw BusinessException("版本号必须为整数",
+                                drogon::k422UnprocessableEntity);
     }
     int32_t version;
     try
@@ -39,8 +40,10 @@ Task<HttpResponsePtr> UserCenterController::uploadAvatar(
     }
     catch (const std::out_of_range &)
     {
-        LOG_WARN << "上传头像参数校验失败：version 超出整数范围，userId=" << userId;
-        throw BusinessException("版本号超出整数范围");
+        LOG_WARN << "上传头像参数校验失败：version 超出整数范围，userId="
+                 << userId;
+        throw BusinessException("版本号超出整数范围",
+                                drogon::k422UnprocessableEntity);
     }
 
     MultiPartParser parser;

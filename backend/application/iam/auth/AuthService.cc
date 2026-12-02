@@ -67,21 +67,23 @@ Task<LoginResponse> AuthService::login(const LoginRequest &request) const
             "$2a$10$hgMj5.a9cN//2CBRAbLGXe06p9q4S4jRv9ffpzOjAolmxQn6r9U6a";
         // 模拟校验密码，防止恶意攻击者通过响应时间判断出账号是否存在
         matches(request.password(), mask);
-        throw BusinessException{"用户名或密码错误，登录失败"};
+        throw BusinessException{"用户名或密码错误，登录失败",
+                                drogon::k401Unauthorized};
     }
     // 密码
     if (!matches(request.password(), user->password()))
     {
         LOG_WARN << "登录失败：密码错误，username=" << user->username();
         authCacheRepo_->addLoginFailCountOrLock(user->username());
-        throw BusinessException{"用户名或密码错误，登录失败"};
+        throw BusinessException{"用户名或密码错误，登录失败",
+                                drogon::k401Unauthorized};
     }
 
     // 禁用状态检查
     if (user->isDisabled())
     {
         LOG_WARN << "登录失败：用户已禁用，userId=" << *user->userId();
-        throw BusinessException{"用户已被禁用"};
+        throw BusinessException{"用户已被禁用", drogon::k409Conflict};
     }
 
     // 锁定状态检查
@@ -90,7 +92,8 @@ Task<LoginResponse> AuthService::login(const LoginRequest &request) const
     if (isLocked)
     {
         LOG_WARN << "登录失败：用户已锁定，username=" << user->username();
-        throw BusinessException{"用户已被锁定，请于15分钟后重试"};
+        throw BusinessException{"用户已被锁定，请于15分钟后重试",
+                                drogon::k409Conflict};
     }
     else
     {

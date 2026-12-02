@@ -40,7 +40,8 @@ DeptSortRequest::DeptSortRequest(const Json::Value &json)
     }
     if (depts_.size() == 0)
     {
-        throw BusinessException("缺少必备参数：depts");
+        throw BusinessException("缺少必备参数：depts",
+                                drogon::k422UnprocessableEntity);
     }
 }
 

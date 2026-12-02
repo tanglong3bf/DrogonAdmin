@@ -11,7 +11,7 @@ Task<> ModuleVerifier::verifyNoSubmodule(const int32_t moduleId) const
     if (count > 0)
     {
         LOG_WARN << "模块校验失败：指定模块包含子模块，moduleId=" << moduleId;
-        throw BusinessException("指定模块包含子模块");
+        throw BusinessException("指定模块包含子模块", drogon::k409Conflict);
     }
 }
 
@@ -35,7 +35,7 @@ Task<> ModuleVerifier::verifyModuleNameNotDuplicated(
     {
         LOG_WARN << "模块校验失败：模块名称冲突，name=" << name << ", parentId="
                  << (parentId ? to_string(parentId.value()) : "(null)");
-        throw BusinessException("模块名称冲突");
+        throw BusinessException("模块名称冲突", drogon::k409Conflict);
     }
 }
 
@@ -85,6 +85,6 @@ drogon::Task<> ModuleVerifier::verifyActionCodesNotDuplicated(
     {
         LOG_WARN << "模块校验失败：功能代码冲突，传入 codes 数量="
                  << codes.size() << ", 数据库冲突数量=" << count;
-        throw BusinessException("功能代码冲突");
+        throw BusinessException("功能代码冲突", drogon::k409Conflict);
     }
 }

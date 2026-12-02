@@ -28,7 +28,7 @@ ChangePasswordRequest::ChangePasswordRequest(const Json::Value &json)
     newPassword_ = getParam<string, true>(json, "new_password", {6, 20});
     if (oldPassword_ == newPassword_)
     {
-        throw BusinessException("新旧密码不能相同");
+        throw BusinessException("新旧密码不能相同", drogon::k422UnprocessableEntity);
     }
     version_ = getParam<int32_t, true>(json, "version", {0, -1});
 }

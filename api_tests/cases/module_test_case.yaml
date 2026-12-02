@@ -93,7 +93,7 @@ module_cases:
     json: {}
     params: version=0
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定模块包含子模块
@@ -110,7 +110,7 @@ module_cases:
     json: {}
     params: version=0
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 功能已被使用
@@ -120,7 +120,7 @@ module_cases:
     json: {}
     params: version=0
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 功能已被使用
@@ -169,7 +169,7 @@ module_cases:
       name: 模块-1
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 模块名称冲突
@@ -339,7 +339,7 @@ module_cases:
           version: 1
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 部分模块不是指定模块的子模块

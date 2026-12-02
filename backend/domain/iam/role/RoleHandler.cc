@@ -8,7 +8,7 @@ Task<> RoleHandler::deleteRole(Role &role,
 {
     if (version != role.version())
     {
-        throw BusinessException("删除期间数据发生变化，删除失败");
+        throw BusinessException("删除期间数据发生变化，删除失败", drogon::k409Conflict);
     }
     co_await userVerifier_->verifyRoleNotUsed(*role.roleId());
     role.remove(deletedBy);

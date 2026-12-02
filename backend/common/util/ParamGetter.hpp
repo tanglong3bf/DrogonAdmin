@@ -274,7 +274,7 @@ class ParamGetter
         {
             if constexpr (is_necessary)
             {
-                throw BusinessException{"缺少必备参数：" + key};
+                throw BusinessException{"缺少必备参数：" + key, drogon::k422UnprocessableEntity};
             }
             else
             {
@@ -302,7 +302,7 @@ class ParamGetter
                 // 不允许 null，视为类型错误
                 if constexpr (is_necessary)
                 {
-                    throw BusinessException{"参数" + key + "不允许为null"};
+                    throw BusinessException{"参数" + key + "不允许为null", drogon::k422UnprocessableEntity};
                 }
                 else
                 {
@@ -321,7 +321,7 @@ class ParamGetter
             const auto err = validator(*result);
             if (err.length() > 0)
             {
-                throw BusinessException{err};
+                throw BusinessException{err, drogon::k422UnprocessableEntity};
             }
         }
 
@@ -334,7 +334,7 @@ class ParamGetter
                 if (!result)
                 {
                     throw BusinessException{"必备参数" + key +
-                                            "存在，但是类型错误或值非法"};
+                                            "存在，但是类型错误或值非法", drogon::k422UnprocessableEntity};
                 }
                 return NullableValue<T>::value(std::move(*result));
             }
@@ -363,7 +363,7 @@ class ParamGetter
                 if (!result)
                 {
                     throw BusinessException{"必备参数" + key +
-                                            "存在，但是类型错误或值非法"};
+                                            "存在，但是类型错误或值非法", drogon::k422UnprocessableEntity};
                 }
                 return *result;
             }
@@ -383,7 +383,7 @@ class ParamGetter
         {
             if constexpr (is_necessary)
             {
-                throw BusinessException{key + "必须是一个字符串"};
+                throw BusinessException{key + "必须是一个字符串", drogon::k422UnprocessableEntity};
             }
             else
             {
@@ -403,11 +403,11 @@ class ParamGetter
             static_cast<int32_t>(utf8Length(value)) > length_range.second;
         if (isTooShort)
         {
-            throw BusinessException{key + "参数长度过短"};
+            throw BusinessException{key + "参数长度过短", drogon::k422UnprocessableEntity};
         }
         else if (isTooLong)
         {
-            throw BusinessException{key + "参数长度过长"};
+            throw BusinessException{key + "参数长度过长", drogon::k422UnprocessableEntity};
         }
         return value;
     }
@@ -424,7 +424,7 @@ class ParamGetter
         {
             if constexpr (is_necessary)
             {
-                throw BusinessException{key + "必须是一个布尔值"};
+                throw BusinessException{key + "必须是一个布尔值", drogon::k422UnprocessableEntity};
             }
             else
             {
@@ -452,7 +452,7 @@ class ParamGetter
         {
             if constexpr (is_necessary)
             {
-                throw BusinessException{key + "必须是一个整数"};
+                throw BusinessException{key + "必须是一个整数", drogon::k422UnprocessableEntity};
             }
             else
             {
@@ -468,7 +468,7 @@ class ParamGetter
         {
             if (jsonValue < 0)
             {
-                throw BusinessException{key + "必须是一个非负整数"};
+                throw BusinessException{key + "必须是一个非负整数", drogon::k422UnprocessableEntity};
             }
         }
 
@@ -485,11 +485,11 @@ class ParamGetter
             value_range.second >= 0 && jsonValue > value_range.second;
         if (isOutOfRange)
         {
-            throw BusinessException{key + "的值超出了指定类型的表示范围"};
+            throw BusinessException{key + "的值超出了指定类型的表示范围", drogon::k422UnprocessableEntity};
         }
         else if (isTooLow || isTooHigh)
         {
-            throw BusinessException{key + "的值超出期望范围"};
+            throw BusinessException{key + "的值超出期望范围", drogon::k422UnprocessableEntity};
         }
         return static_cast<D>(jsonValue);
     }
@@ -505,7 +505,7 @@ class ParamGetter
         {
             if constexpr (is_necessary)
             {
-                throw BusinessException{key + "必须是一个数组"};
+                throw BusinessException{key + "必须是一个数组", drogon::k422UnprocessableEntity};
             }
             else
             {
@@ -526,7 +526,7 @@ class ParamGetter
         {
             if (!element.isInt64())
             {
-                throw BusinessException{"数组" + key + "的元素必须是整数"};
+                throw BusinessException{"数组" + key + "的元素必须是整数", drogon::k422UnprocessableEntity};
             }
         }
 
@@ -544,7 +544,7 @@ class ParamGetter
             }
             if (hasNegative)
             {
-                throw BusinessException{key + "必须是一个非负整数数组"};
+                throw BusinessException{key + "必须是一个非负整数数组", drogon::k422UnprocessableEntity};
             }
         }
 
@@ -583,11 +583,11 @@ class ParamGetter
             if (hasOutOfRange)
             {
                 throw BusinessException{key +
-                                        "的部分值超出了指定类型的表示范围"};
+                                        "的部分值超出了指定类型的表示范围", drogon::k422UnprocessableEntity};
             }
             else if (hasTooLow || hasTooHigh)
             {
-                throw BusinessException{key + "的部分值超出期望范围"};
+                throw BusinessException{key + "的部分值超出期望范围", drogon::k422UnprocessableEntity};
             }
         }
         else if (hasOutOfRange)

@@ -39,7 +39,8 @@ Task<HttpResponsePtr> DeptController::deleteDept(const HttpRequestPtr req,
     if (!isInteger(versionStr))
     {
         LOG_WARN << "删除部门参数校验失败：version 不是整数，deptId=" << deptId;
-        throw BusinessException("版本号必须为整数");
+        throw BusinessException("版本号必须为整数",
+                                drogon::k422UnprocessableEntity);
     }
     int32_t version;
     try
@@ -48,8 +49,10 @@ Task<HttpResponsePtr> DeptController::deleteDept(const HttpRequestPtr req,
     }
     catch (const std::out_of_range &)
     {
-        LOG_WARN << "删除部门参数校验失败：version 超出整数范围，deptId=" << deptId;
-        throw BusinessException("版本号超出整数范围");
+        LOG_WARN << "删除部门参数校验失败：version 超出整数范围，deptId="
+                 << deptId;
+        throw BusinessException("版本号超出整数范围",
+                                drogon::k422UnprocessableEntity);
     }
 
     co_await deptService_->deleteDept(deptId, version, deletedBy);

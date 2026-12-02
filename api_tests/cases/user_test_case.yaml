@@ -211,7 +211,7 @@ user_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定部门不在角色的白名单中
@@ -232,7 +232,7 @@ user_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定部门在角色的黑名单中
@@ -253,7 +253,7 @@ user_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -318,7 +318,7 @@ user_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定部门不在角色的白名单中
@@ -330,7 +330,7 @@ user_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定部门在角色的黑名单中
@@ -342,7 +342,7 @@ user_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -354,7 +354,7 @@ user_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -379,7 +379,7 @@ user_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -402,7 +402,7 @@ user_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定部门在角色的黑名单中
@@ -425,7 +425,7 @@ user_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -448,7 +448,7 @@ user_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定部门在角色的黑名单中
@@ -609,7 +609,7 @@ user_cases:
       status: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：username
@@ -623,7 +623,7 @@ user_cases:
       status: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：nickname
@@ -637,7 +637,7 @@ user_cases:
       status: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：sex
@@ -651,7 +651,7 @@ user_cases:
       status: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：dept_id
@@ -665,7 +665,7 @@ user_cases:
       dept_id: 1
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：status
@@ -680,7 +680,7 @@ user_cases:
       status: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: username参数长度过短
@@ -695,7 +695,7 @@ user_cases:
       status: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: username参数长度过长
@@ -710,7 +710,7 @@ user_cases:
       status: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 用户名只支持字母、数字和下划线
@@ -725,7 +725,7 @@ user_cases:
       status: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: nickname参数长度过长
@@ -740,7 +740,7 @@ user_cases:
       status: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: sex的值超出期望范围
@@ -755,7 +755,7 @@ user_cases:
       status: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: sex的值超出期望范围
@@ -770,7 +770,7 @@ user_cases:
       status: -1
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: status的值超出期望范围
@@ -785,7 +785,7 @@ user_cases:
       status: 2
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: status的值超出期望范围
@@ -831,7 +831,7 @@ user_cases:
       status: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定用户名已被使用
@@ -847,7 +847,7 @@ user_cases:
       phone_number: '1234567890'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: phone_number参数长度过短
@@ -863,7 +863,7 @@ user_cases:
       phone_number: 1234567890a
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 手机号只支持数字
@@ -879,7 +879,7 @@ user_cases:
       email: testemail.com
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 邮箱格式错误
@@ -895,7 +895,7 @@ user_cases:
       email: test@
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 邮箱格式错误
@@ -913,7 +913,7 @@ user_cases:
       role_ids: [3]
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -929,7 +929,7 @@ user_cases:
       role_ids: [4]
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -945,7 +945,7 @@ user_cases:
       role_ids: [5]
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定部门不在角色的白名单中
@@ -961,7 +961,7 @@ user_cases:
       role_ids: [6]
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -977,7 +977,7 @@ user_cases:
       role_ids: [7]
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -993,7 +993,7 @@ user_cases:
       role_ids: [8]
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定部门在角色的黑名单中
@@ -1009,7 +1009,7 @@ user_cases:
       role_ids: [9]
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -1025,7 +1025,7 @@ user_cases:
       role_ids: [10]
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制

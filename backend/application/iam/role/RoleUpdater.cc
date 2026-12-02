@@ -13,7 +13,7 @@ Task<> RoleUpdater::updateRole(Role &role,
 {
     if (role.version() != request.version())
     {
-        throw BusinessException{"更新期间数据发生变化，更新失败"};
+        throw BusinessException{"更新期间数据发生变化，更新失败", drogon::k409Conflict};
     }
     const Role oldData = role;
 
