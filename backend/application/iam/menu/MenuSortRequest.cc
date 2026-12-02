@@ -30,7 +30,8 @@ MenuSortRequest::MenuSortRequest(const Json::Value &json)
     // parent_id 可以不传（排根菜单），但传了就必须是合法整数
     if (json.isMember("parent_id") && !json["parent_id"].isInt64())
     {
-        throw BusinessException{"parent_id必须是一个整数"};
+        throw BusinessException{"parent_id必须是一个整数",
+                                drogon::k422UnprocessableEntity};
     }
     parentId_ = getParam<int32_t>(json, "parent_id", {1, -1});
     if (json.isMember("menus") && json["menus"].isArray())
@@ -45,7 +46,8 @@ MenuSortRequest::MenuSortRequest(const Json::Value &json)
     }
     if (menus_.size() == 0)
     {
-        throw BusinessException("缺少必备参数：menus");
+        throw BusinessException("缺少必备参数：menus",
+                                drogon::k422UnprocessableEntity);
     }
 }
 

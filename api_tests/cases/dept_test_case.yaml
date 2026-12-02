@@ -338,6 +338,34 @@ dept_cases:
       assert_jsonpath:
         $.code: lt 0
         $.error: 更新期间数据发生变化，更新失败
+  - name: 排序部门-parent_id为字符串
+    url: http://localhost:8000/dept/sort
+    method: POST
+    json:
+      parent_id: '1'
+      depts:
+        - dept_id: 2
+          version: 0
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: parent_id必须是一个整数
+  - name: 排序部门-parent_id为null
+    url: http://localhost:8000/dept/sort
+    method: POST
+    json:
+      parent_id: null
+      depts:
+        - dept_id: 2
+          version: 0
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: parent_id必须是一个整数
   # }}}
   # 删除部门 {{{
   - name: 删除部门-正常删除

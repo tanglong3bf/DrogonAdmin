@@ -1931,7 +1931,7 @@ menu_cases:
     json: {}
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：menus
@@ -1943,7 +1943,7 @@ menu_cases:
       menus: []
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：menus
@@ -1955,7 +1955,7 @@ menu_cases:
       menus: {}
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：menus
@@ -2077,7 +2077,7 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: parent_id必须是一个整数
@@ -2096,7 +2096,7 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: parent_id必须是一个整数
