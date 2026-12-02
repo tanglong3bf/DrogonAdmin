@@ -332,6 +332,9 @@ INSERT INTO public.sys_module VALUES (4, '用户管理', null, 1, 2, 0, 1, '2026
 INSERT INTO public.sys_module VALUES (5, '权限管理', null, 1, 1, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
 INSERT INTO public.sys_module VALUES (6, '角色管理', null, 0, 5, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
 INSERT INTO public.sys_module VALUES (7, '权限分配', null, 1, 5, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_module VALUES (8, '资源管理', null, 2, 1, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_module VALUES (9, '模块管理', null, 0, 8, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_module VALUES (10, '菜单管理', null, 1, 8, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
 
 -- 功能表数据
 INSERT INTO public.sys_action VALUES (1, '浏览部门管理页面', 'dept:view', null, 0, false, 3, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
@@ -350,6 +353,21 @@ INSERT INTO public.sys_action VALUES (13, '查询角色', 'role:query', null, 1,
 INSERT INTO public.sys_action VALUES (14, '新增角色', 'role:create', null, 2, false, 6, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
 INSERT INTO public.sys_action VALUES (15, '更新角色', 'role:update', null, 3, false, 6, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
 INSERT INTO public.sys_action VALUES (16, '删除角色', 'role:delete', null, 4, false, 6, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+-- 模块管理（module_id=9）
+INSERT INTO public.sys_action VALUES (17, '浏览模块管理页面', 'module:view', null, 0, false, 9, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_action VALUES (18, '查询模块树', 'module:query', null, 1, false, 9, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_action VALUES (19, '新增模块', 'module:create', null, 2, false, 9, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_action VALUES (20, '排序模块', 'module:sort', null, 3, false, 9, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_action VALUES (21, '更新模块', 'module:update', null, 4, false, 9, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_action VALUES (22, '删除模块', 'module:delete', null, 5, false, 9, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_action VALUES (23, '分配功能权限', 'module:assign_actions', null, 6, false, 9, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+-- 菜单管理（module_id=10）
+INSERT INTO public.sys_action VALUES (24, '浏览菜单管理页面', 'menu:view', null, 0, false, 10, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_action VALUES (25, '查询菜单树', 'menu:query', null, 1, false, 10, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_action VALUES (26, '新增菜单', 'menu:create', null, 2, false, 10, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_action VALUES (27, '排序菜单', 'menu:sort', null, 3, false, 10, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_action VALUES (28, '更新菜单', 'menu:update', null, 4, false, 10, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
+INSERT INTO public.sys_action VALUES (29, '删除菜单', 'menu:delete', null, 5, false, 10, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', null, null);
 
 --- 优先级表数据
 INSERT INTO public.sys_action_priority VALUES (2, 3, 3, 1, '2026-07-22 15:32:58.000000');
@@ -364,6 +382,17 @@ INSERT INTO public.sys_action_priority VALUES (12, 13, 6, 1, '2026-07-22 15:32:5
 INSERT INTO public.sys_action_priority VALUES (13, 14, 6, 1, '2026-07-22 15:32:58.000000');
 INSERT INTO public.sys_action_priority VALUES (13, 15, 6, 1, '2026-07-22 15:32:58.000000');
 INSERT INTO public.sys_action_priority VALUES (15, 16, 6, 1, '2026-07-22 15:32:58.000000');
+-- 模块管理优先级（module_id=9）
+INSERT INTO public.sys_action_priority VALUES (18, 19, 9, 1, '2026-07-22 15:32:58.000000');
+INSERT INTO public.sys_action_priority VALUES (18, 20, 9, 1, '2026-07-22 15:32:58.000000');
+INSERT INTO public.sys_action_priority VALUES (18, 21, 9, 1, '2026-07-22 15:32:58.000000');
+INSERT INTO public.sys_action_priority VALUES (21, 22, 9, 1, '2026-07-22 15:32:58.000000');
+INSERT INTO public.sys_action_priority VALUES (18, 23, 9, 1, '2026-07-22 15:32:58.000000');
+-- 菜单管理优先级（module_id=10）
+INSERT INTO public.sys_action_priority VALUES (25, 26, 10, 1, '2026-07-22 15:32:58.000000');
+INSERT INTO public.sys_action_priority VALUES (25, 27, 10, 1, '2026-07-22 15:32:58.000000');
+INSERT INTO public.sys_action_priority VALUES (25, 28, 10, 1, '2026-07-22 15:32:58.000000');
+INSERT INTO public.sys_action_priority VALUES (28, 29, 10, 1, '2026-07-22 15:32:58.000000');
 
 --- 菜单表数据
 INSERT INTO public.sys_menu (menu_id, action_id, parent_id, path, icon, name, sort_num, component, type, version, created_by, created_time, updated_by, updated_time, deleted_by, deleted_time) VALUES (1, null, null, null, 'ion:settings-sharp', '系统管理', 0, null, 0, 0, 1, '2026-11-10 14:28:53.000000', 1, '2026-11-10 11:57:29.000000', null, null);
@@ -374,8 +403,8 @@ INSERT INTO public.sys_menu (menu_id, action_id, parent_id, path, icon, name, so
 INSERT INTO public.sys_menu (menu_id, action_id, parent_id, path, icon, name, sort_num, component, type, version, created_by, created_time, updated_by, updated_time, deleted_by, deleted_time) VALUES (6, 7, 2, '/sys/org/user', 'ri:user-fill', '用户管理', 1, '/sys/org/User', 1, 0, 1, '2026-11-10 14:34:56.000000', 1, '2026-11-10 14:34:57.000000', null, null);
 INSERT INTO public.sys_menu (menu_id, action_id, parent_id, path, icon, name, sort_num, component, type, version, created_by, created_time, updated_by, updated_time, deleted_by, deleted_time) VALUES (7, 12, 3, '/sys/authorization/role', 'fa6-solid:user-gear', '角色管理', 0, '/sys/authorization/Role', 1, 0, 1, '2026-11-10 14:36:32.000000', 1, '2026-11-10 14:36:35.000000', null, null);
 INSERT INTO public.sys_menu (menu_id, action_id, parent_id, path, icon, name, sort_num, component, type, version, created_by, created_time, updated_by, updated_time, deleted_by, deleted_time) VALUES (8, null, 3, '/sys/authorization/permission', 'ix:user-key', '权限分配', 1, '/sys/authorization/Permission', 1, 0, 1, '2026-11-10 14:38:39.000000', 1, '2026-11-10 14:38:41.000000', null, null);
-INSERT INTO public.sys_menu (menu_id, action_id, parent_id, path, icon, name, sort_num, component, type, version, created_by, created_time, updated_by, updated_time, deleted_by, deleted_time) VALUES (9, null, 4, '/sys/resources/module', 'tdesign:module-filled', '模块管理', 0, '/sys/resources/Module', 1, 0, 1, '2026-11-10 15:19:49.000000', 1, '2026-11-10 15:19:52.000000', null, null);
-INSERT INTO public.sys_menu (menu_id, action_id, parent_id, path, icon, name, sort_num, component, type, version, created_by, created_time, updated_by, updated_time, deleted_by, deleted_time) VALUES (10, null, 4, '/sys/resources/menu', 'fluent-mdl2:context-menu', '菜单管理', 1, '/sys/resources/Menu', 1, 0, 1, '2026-11-10 15:20:39.000000', 1, '2026-11-10 15:20:41.000000', null, null);
+INSERT INTO public.sys_menu (menu_id, action_id, parent_id, path, icon, name, sort_num, component, type, version, created_by, created_time, updated_by, updated_time, deleted_by, deleted_time) VALUES (9, 17, 4, '/sys/resources/module', 'tdesign:module-filled', '模块管理', 0, '/sys/resources/Module', 1, 0, 1, '2026-11-10 15:19:49.000000', 1, '2026-11-10 15:19:52.000000', null, null);
+INSERT INTO public.sys_menu (menu_id, action_id, parent_id, path, icon, name, sort_num, component, type, version, created_by, created_time, updated_by, updated_time, deleted_by, deleted_time) VALUES (10, 24, 4, '/sys/resources/menu', 'fluent-mdl2:context-menu', '菜单管理', 1, '/sys/resources/Menu', 1, 0, 1, '2026-11-10 15:20:39.000000', 1, '2026-11-10 15:20:41.000000', null, null);
 INSERT INTO public.sys_menu (menu_id, action_id, parent_id, path, icon, name, sort_num, component, type, version, created_by, created_time, updated_by, updated_time, deleted_by, deleted_time) VALUES (11, null, null, 'https://github.com/tanglong3bf/DrogonAdmin', 'octicon:mark-github-24', '源码地址', 1, null, 2, 0, 1, '2026-11-11 16:00:39.000000', 1, '2026-11-11 16:00:41.000000', null, null);
 
 ALTER SEQUENCE "public"."sys_dept_dept_id_seq"
@@ -389,10 +418,10 @@ OWNED BY "public"."sys_user"."user_id";
 SELECT setval('"public"."sys_user_user_id_seq"', 1, true);
 ALTER SEQUENCE "public"."sys_module_module_id_seq"
 OWNED BY "public"."sys_module"."module_id";
-SELECT setval('"public"."sys_module_module_id_seq"', 7, true);
+SELECT setval('"public"."sys_module_module_id_seq"', 10, true);
 ALTER SEQUENCE "public"."sys_action_action_id_seq"
 OWNED BY "public"."sys_action"."action_id";
-SELECT setval('"public"."sys_action_action_id_seq"', 16, true);
+SELECT setval('"public"."sys_action_action_id_seq"', 29, true);
 ALTER SEQUENCE "public"."sys_menu_menu_id_seq"
 OWNED BY "public"."sys_menu"."menu_id";
 SELECT setval('"public"."sys_menu_menu_id_seq"', 11, true);

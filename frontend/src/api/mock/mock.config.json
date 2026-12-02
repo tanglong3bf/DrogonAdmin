@@ -1,6 +1,8 @@
 {
   "auth": {
-    "login": true
+    "login": true,
+    "refresh": true,
+    "logout": true
   },
   "user": {
     "get_user_list": true,
@@ -33,8 +35,7 @@
     "update_module": true,
     "delete_module": true,
     "sort_module": true,
-    "assign_actions": true,
-    "get_action_priority": true
+    "assign_actions": true
   },
   "menu": {
     "get_menu_tree": true,

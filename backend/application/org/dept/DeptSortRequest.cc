@@ -27,6 +27,12 @@ DeptSortRequest fromRequest(const HttpRequest &req)
 
 DeptSortRequest::DeptSortRequest(const Json::Value &json)
 {
+    // parent_id 可以不传（排根部门），但传了就必须是合法整数
+    if (json.isMember("parent_id") && !json["parent_id"].isInt64())
+    {
+        throw BusinessException{"parent_id必须是一个整数",
+                                drogon::k422UnprocessableEntity};
+    }
     parentId_ = getParam<int32_t, false>(json, "parent_id", {1, -1});
     if (json.isMember("depts") && json["depts"].isArray())
     {
@@ -40,7 +46,8 @@ DeptSortRequest::DeptSortRequest(const Json::Value &json)
     }
     if (depts_.size() == 0)
     {
-        throw BusinessException("缺少必备参数：depts");
+        throw BusinessException("缺少必备参数：depts",
+                                drogon::k422UnprocessableEntity);
     }
 }
 

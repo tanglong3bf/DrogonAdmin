@@ -1,7 +1,7 @@
 import { mock } from '@/utils/request'
 import { Random } from 'mockjs'
 import type { ResponseBody } from '@/types/common'
-import type { LoginResponse } from '@/types/auth'
+import type { LoginResponse, RefreshResponse } from '@/types/auth'
 import mockConfig from './mock.config.json'
 import type { AxiosRequestConfig } from 'axios'
 
@@ -26,7 +26,7 @@ if (mockConfig.auth.login) {
           {
             data: {
               // 前端处理只在乎有没有token，不在意token内容
-              token: 'abcdefghijklmn',
+              access_token: 'abcdefghijklmn',
               user_info: {
                 user_id: 1,
                 username: 'admin123',
@@ -156,4 +156,20 @@ if (mockConfig.auth.login) {
         ]
       }
     )
+}
+
+/**
+ * 刷新access token接口mock
+ */
+if (mockConfig.auth.refresh) {
+  mock.onPost('/refresh').reply(200, {
+    data: { access_token: 'refreshed-abcdefghijklmn' } as RefreshResponse
+  })
+}
+
+/**
+ * 退出登录接口mock
+ */
+if (mockConfig.auth.logout) {
+  mock.onPost('/logout').reply(204)
 }

@@ -9,7 +9,7 @@ user_center_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: nickname参数长度过长
@@ -21,7 +21,7 @@ user_center_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: sex的值超出期望范围
@@ -33,7 +33,7 @@ user_center_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: sex的值超出期望范围
@@ -45,7 +45,7 @@ user_center_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: phone_number参数长度过短
@@ -57,7 +57,7 @@ user_center_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: phone_number参数长度过长
@@ -69,7 +69,7 @@ user_center_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 手机号只支持数字
@@ -81,7 +81,7 @@ user_center_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 邮箱格式错误
@@ -93,7 +93,7 @@ user_center_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 邮箱格式错误
@@ -177,7 +177,7 @@ user_center_cases:
         $.data.user_info.user_id: 1
     validate_schema: login_response.yaml
     extract:
-      token: $.data.token
+      access_token: $.data.access_token
   - name: 修改密码-缺少旧密码
     url: http://localhost:8000/user_center/change_password
     method: PATCH
@@ -186,7 +186,7 @@ user_center_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：old_password
@@ -198,7 +198,7 @@ user_center_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：new_password
@@ -211,7 +211,7 @@ user_center_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 新旧密码不能相同
@@ -242,6 +242,6 @@ user_center_cases:
         $.data.user_info.user_id: 1
     validate_schema: login_response.yaml
     extract:
-      token: $.data.token
+      access_token: $.data.access_token
   #}}}
 # vim: set foldmethod=marker foldlevel=0:

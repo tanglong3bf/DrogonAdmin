@@ -38,7 +38,7 @@ Task<string> AuthCacheRepoImpl::getCaptcha(string_view key) const
 void AuthCacheRepoImpl::removeCaptcha(string_view key) const
 {
     redisWrapper_->del(format("captcha:{}", key), [](const RedisException &e) {
-        LOG_ERROR << "存储验证码失败" << e.what();
+        LOG_ERROR << "删除验证码失败" << e.what();
     });
 }
 
@@ -87,4 +87,38 @@ Task<> AuthCacheRepoImpl::removeLoginFailCount(std::string_view username) const
                            LOG_ERROR << "删除登录失败次数失败" << e.what();
                        });
     co_return;
+}
+
+Task<> AuthCacheRepoImpl::saveRefreshToken(string_view token,
+                                           const int32_t userId) const
+{
+    co_await redisWrapper_->set(format("refresh:{}", token),
+                                to_string(userId),
+                                kRefreshTokenExpireSeconds);
+}
+
+Task<optional<string>> AuthCacheRepoImpl::getRefreshToken(
+    string_view token) const
+{
+    co_return co_await redisWrapper_->getOptional(format("refresh:{}", token));
+}
+
+void AuthCacheRepoImpl::removeRefreshToken(string_view token) const
+{
+    redisWrapper_->del(format("refresh:{}", token),
+                       [](const RedisException &e) {
+                           LOG_ERROR << "删除refresh token失败" << e.what();
+                       });
+}
+
+Task<> AuthCacheRepoImpl::blacklistAccessToken(string_view jti,
+                                               const uint32_t ttlSeconds) const
+{
+    co_await redisWrapper_->set(format("blacklist:{}", jti), "1", ttlSeconds);
+    co_return;
+}
+
+Task<bool> AuthCacheRepoImpl::isAccessTokenBlacklisted(string_view jti) const
+{
+    co_return co_await redisWrapper_->exists(format("blacklist:{}", jti));
 }

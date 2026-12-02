@@ -48,8 +48,6 @@ Task<HttpResponsePtr> UserController::updateUser(
     const UserUpdateRequest request) const
 {
     const auto updatedBy = req->getAttributes()->get<int32_t>("userId");
-    LOG_TRACE << "/user/" << userId << "(PUT)";
-    LOG_TRACE << "更新用户，userId=" << userId << ", updatedBy=" << updatedBy;
     co_await userService_->updateUser(userId, request, updatedBy);
     co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);
 }
@@ -63,9 +61,22 @@ Task<HttpResponsePtr> UserController::deleteUser(
     const auto versionStr = req->getParameter("version");
     if (!isInteger(versionStr))
     {
-        throw BusinessException("版本号必须为整数");
+        LOG_WARN << "删除用户参数校验失败：version 不是整数，userId=" << userId;
+        throw BusinessException("版本号必须为整数",
+                                drogon::k422UnprocessableEntity);
     }
-    const int32_t version = stoi(versionStr);
+    int32_t version;
+    try
+    {
+        version = stoi(versionStr);
+    }
+    catch (const std::out_of_range &)
+    {
+        LOG_WARN << "删除用户参数校验失败：version 超出整数范围，userId="
+                 << userId;
+        throw BusinessException("版本号超出整数范围",
+                                drogon::k422UnprocessableEntity);
+    }
 
     co_await userService_->deleteUser(userId, version, deletedBy);
     co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);

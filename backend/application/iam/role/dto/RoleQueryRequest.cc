@@ -34,12 +34,14 @@ RoleQueryRequest::RoleQueryRequest(const std::string &name,
             }
             else
             {
-                throw BusinessException("部门id范围错误");
+                throw BusinessException("部门id范围错误",
+                                        drogon::k422UnprocessableEntity);
             }
         }
         catch (const std::invalid_argument &)
         {
-            throw BusinessException("部门id格式错误");
+            throw BusinessException("部门id格式错误",
+                                    drogon::k422UnprocessableEntity);
         }
     }
     if (page.size() > 0)

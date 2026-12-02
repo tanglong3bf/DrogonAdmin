@@ -15,7 +15,8 @@ Task<> DeptHandler::updateDept(Dept &dept,
     // 验证
     if (version != dept.version())
     {
-        throw BusinessException{"更新期间数据发生变化，更新失败"};
+        throw BusinessException{"更新期间数据发生变化，更新失败",
+                                drogon::k409Conflict};
     }
     if (dept.name() == newName)
     {
@@ -36,7 +37,8 @@ Task<> DeptHandler::deleteDept(Dept &dept,
     // 校验
     if (version != dept.version())
     {
-        throw BusinessException{"删除期间数据发生变化，删除失败"};
+        throw BusinessException{"删除期间数据发生变化，删除失败",
+                                drogon::k409Conflict};
     }
     co_await deptVerifier_->verifyNoSubDept(*dept.deptId());
     co_await userVerifier_->verifyNoUserInDept(*dept.deptId());

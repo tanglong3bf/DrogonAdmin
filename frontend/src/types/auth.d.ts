@@ -25,9 +25,16 @@ export interface LoginRequest {
  * 登录响应
  */
 export interface LoginResponse {
-  token: string
+  access_token: string
   user_info: UserInfo
   menu_list: MenuResponse[]
+}
+
+/**
+ * 刷新access token响应
+ */
+export interface RefreshResponse {
+  access_token: string
 }
 
 /**

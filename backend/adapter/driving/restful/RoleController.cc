@@ -36,7 +36,6 @@ Task<HttpResponsePtr> RoleController::updateRole(
     const RoleUpdateRequest request) const
 {
     const auto updatedBy = req->getAttributes()->get<int32_t>("userId");
-    LOG_TRACE << "更新角色，roleId=" << roleId << ", updatedBy=" << updatedBy;
     co_await roleService_->updateRole(roleId, request, updatedBy);
     co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);
 }
@@ -50,9 +49,22 @@ Task<HttpResponsePtr> RoleController::deleteRole(
     const auto versionStr = req->getParameter("version");
     if (!isInteger(versionStr))
     {
-        throw BusinessException("版本号必须为整数");
+        LOG_WARN << "删除角色参数校验失败：version 不是整数，roleId=" << roleId;
+        throw BusinessException("版本号必须为整数",
+                                drogon::k422UnprocessableEntity);
     }
-    const int32_t version = stoi(versionStr);
+    int32_t version;
+    try
+    {
+        version = stoi(versionStr);
+    }
+    catch (const std::out_of_range &)
+    {
+        LOG_WARN << "删除角色参数校验失败：version 超出整数范围，roleId="
+                 << roleId;
+        throw BusinessException("版本号超出整数范围",
+                                drogon::k422UnprocessableEntity);
+    }
 
     co_await roleService_->deleteRole(roleId, version, deletedBy);
     co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);

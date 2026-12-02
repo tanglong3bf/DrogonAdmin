@@ -15,17 +15,30 @@
 class LoginResponse
 {
   public:
-    LoginResponse(std::string_view token,
+    LoginResponse(std::string_view accessToken,
+                  std::string_view refreshToken,
                   const UserResponse &user,
                   std::vector<MenuResponse> menuList)
-        : token_{token}, user_{user}, menuList_{std::move(menuList)}
+        : accessToken_{accessToken},
+          refreshToken_{refreshToken},
+          user_{user},
+          menuList_{std::move(menuList)}
     {
     }
 
     Json::Value toJson() const;
 
+    /**
+     * @brief 刷新令牌，仅用于写入HttpOnly Cookie，不出现在响应体中
+     */
+    const std::string &refreshToken() const
+    {
+        return refreshToken_;
+    }
+
   private:
-    std::string token_;                   ///< token
+    std::string accessToken_;             ///< 访问令牌
+    std::string refreshToken_;            ///< 刷新令牌
     UserResponse user_;                   ///< 用户
     std::vector<MenuResponse> menuList_;  ///< 可访问的菜单树
 };

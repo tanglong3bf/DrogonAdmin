@@ -267,7 +267,7 @@ menu_cases:
       component: /sys/Invalid
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定的菜单不是目录
@@ -281,7 +281,7 @@ menu_cases:
       parent_id: 6
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定的菜单不是目录
@@ -324,7 +324,7 @@ menu_cases:
       type: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 同级下已存在同名菜单
@@ -340,7 +340,7 @@ menu_cases:
       component: /sys/org/DeptCopy
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 同级下已存在同名菜单
@@ -424,6 +424,133 @@ menu_cases:
         $.data[3].parent_id: []
         $.data[3].sort_num: 6
     validate_schema: menu_tree.yaml
+  # }}}
+  # 新增菜单-参数长度边界 {{{
+  - name: 新增菜单-name长度为下限2
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 一二
+      type: 0
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-name长度为下限1（过短）
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 一
+      type: 0
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: name参数长度过短
+  - name: 新增菜单-name长度为上限20
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 一二三四五六七八九十一二三四五六七八九十
+      type: 0
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-name长度为21（过长）
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 一二三四五六七八九十一二三四五六七八九十一
+      type: 0
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: name参数长度过长
+  - name: 新增菜单-path长度为上限50
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 路径边界
+      type: 1
+      path: /a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a
+      component: /sys/Boundary
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-path长度为51（过长）
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 路径过长
+      type: 1
+      path: /a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/ax
+      component: /sys/Boundary
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: path参数长度过长
+  - name: 新增菜单-component长度为上限50
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 组件边界
+      type: 1
+      path: /boundary
+      component: /sys/abcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcde
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-component长度为51（过长）
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 组件过长
+      type: 1
+      path: /boundary
+      component: /sys/abcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdex
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: component参数长度过长
+  - name: 新增菜单-icon长度为上限50
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 图标边界
+      type: 0
+      icon: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    params: ''
+    expect:
+      status_code: 201
+  - name: 新增菜单-icon长度为51（过长）
+    sql_file: menu/menu_to_create.sql
+    url: http://localhost:8000/menu
+    method: POST
+    json:
+      name: 图标过长
+      type: 0
+      icon: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: icon参数长度过长
   # }}}
   # 新增菜单-类型与功能 {{{
   - name: 新增菜单-目录类型忽略path与component
@@ -591,7 +718,7 @@ menu_cases:
     json: {}
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：version
@@ -736,7 +863,7 @@ menu_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 同级下已存在同名菜单
@@ -791,7 +918,7 @@ menu_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 同级下已存在同名菜单
@@ -875,7 +1002,7 @@ menu_cases:
       version: null
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 参数version不允许为null
@@ -887,7 +1014,7 @@ menu_cases:
       version: -1
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: version的值超出期望范围
@@ -899,7 +1026,7 @@ menu_cases:
       version: '0'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: version必须是一个整数
@@ -999,7 +1126,7 @@ menu_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定的菜单不是目录
@@ -1025,7 +1152,7 @@ menu_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 不能将菜单移动到自身或其子菜单下
@@ -1038,7 +1165,7 @@ menu_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 不能将菜单移动到自身或其子菜单下
@@ -1051,7 +1178,7 @@ menu_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: parent_id的值超出期望范围
@@ -1228,10 +1355,33 @@ menu_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: type的值超出期望范围
+  - name: 更新菜单-icon长度为上限50
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      icon: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 更新菜单-icon长度为51（过长）
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      icon: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      version: 0
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: icon参数长度过长
   - name: 更新菜单-外链清空访问路径
     sql_file: menu/menu_to_update.sql
     url: http://localhost:8000/menu/7
@@ -1280,7 +1430,7 @@ menu_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: name参数长度过短
@@ -1293,7 +1443,7 @@ menu_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: name参数长度过长
@@ -1306,10 +1456,89 @@ menu_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: path参数长度过短
+  - name: 更新菜单-name长度为下限2
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      name: 一二
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 更新菜单-name长度为上限20
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      name: 一二三四五六七八九十一二三四五六七八九十
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 更新菜单-path长度为上限50
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      path: /a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 更新菜单-path长度为51（过长）
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      path: /a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/ax
+      version: 0
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: path参数长度过长
+  - name: 更新菜单-component为空字符串
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      component: ''
+      version: 0
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: component参数长度过短
+  - name: 更新菜单-component长度为上限50
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      component: /sys/abcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcde
+      version: 0
+    params: ''
+    expect:
+      status_code: 204
+  - name: 更新菜单-component长度为51（过长）
+    sql_file: menu/menu_to_update.sql
+    url: http://localhost:8000/menu/3
+    method: PATCH
+    json:
+      component: /sys/abcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdex
+      version: 0
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: component参数长度过长
   - name: 更新菜单-菜单id为0
     url: http://localhost:8000/menu/0
     method: PATCH
@@ -1337,7 +1566,7 @@ menu_cases:
     json: {}
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 版本号必须为整数
@@ -1349,7 +1578,7 @@ menu_cases:
     params:
       version: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 版本号必须为整数
@@ -1361,7 +1590,7 @@ menu_cases:
     params:
       version: abc
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 版本号必须为整数
@@ -1373,7 +1602,7 @@ menu_cases:
     params:
       version: '1.5'
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 版本号必须为整数
@@ -1385,7 +1614,7 @@ menu_cases:
     params:
       version: '00'
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 版本号必须为整数
@@ -1396,7 +1625,7 @@ menu_cases:
     json: {}
     params: 'version=%200'
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 版本号必须为整数
@@ -1410,7 +1639,7 @@ menu_cases:
     params:
       version: 1
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 删除期间数据发生变化，删除失败
@@ -1422,7 +1651,7 @@ menu_cases:
     params:
       version: -1
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 删除期间数据发生变化，删除失败
@@ -1434,7 +1663,7 @@ menu_cases:
     params:
       version: 0
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 删除期间数据发生变化，删除失败
@@ -1518,7 +1747,7 @@ menu_cases:
     params:
       version: 0
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 存在子菜单，无法删除
@@ -1530,7 +1759,7 @@ menu_cases:
     params:
       version: 0
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 存在子菜单，无法删除
@@ -1702,7 +1931,7 @@ menu_cases:
     json: {}
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：menus
@@ -1714,7 +1943,7 @@ menu_cases:
       menus: []
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：menus
@@ -1726,7 +1955,7 @@ menu_cases:
       menus: {}
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：menus
@@ -1740,7 +1969,7 @@ menu_cases:
         - version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：menu_id
@@ -1754,7 +1983,7 @@ menu_cases:
         - menu_id: 3
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：version
@@ -1769,7 +1998,7 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: menu_id必须是一个整数
@@ -1784,7 +2013,7 @@ menu_cases:
           version: '0'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: version必须是一个整数
@@ -1799,7 +2028,7 @@ menu_cases:
           version: 2147483648
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: version的值超出了指定类型的表示范围
@@ -1814,7 +2043,7 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: parent_id的值超出期望范围
@@ -1829,7 +2058,7 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: parent_id的值超出期望范围
@@ -1848,7 +2077,7 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: parent_id必须是一个整数
@@ -1867,7 +2096,7 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: parent_id必须是一个整数
@@ -1935,7 +2164,7 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 部分菜单不是指定菜单的子菜单
@@ -1950,7 +2179,7 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 部分菜单不是指定菜单的子菜单
@@ -1975,7 +2204,7 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 部分菜单不是指定菜单的子菜单
@@ -1996,7 +2225,7 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 部分菜单不是指定菜单的子菜单
@@ -2017,7 +2246,7 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 部分菜单不是指定菜单的子菜单
@@ -2032,7 +2261,7 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 部分菜单不是指定菜单的子菜单

@@ -286,7 +286,7 @@ role_cases:
     json: {}
     params: page=1&page_size=10&name=关联测试数据&dept_id=abc
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: 部门id格式错误
     validate_schema: role_paginated.yaml
@@ -364,7 +364,7 @@ role_cases:
       relation_type: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: 缺少必备参数：name
         $.code: lt 0
@@ -378,7 +378,7 @@ role_cases:
       relation_type: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: name参数长度过短
         $.code: lt 0
@@ -391,7 +391,7 @@ role_cases:
       relation_type: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: 缺少必备参数：code
         $.code: lt 0
@@ -405,7 +405,7 @@ role_cases:
       relation_type: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: code参数长度过短
         $.code: lt 0
@@ -444,7 +444,7 @@ role_cases:
       relation_type: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: quota_type的值超出期望范围
         $.code: lt 0
@@ -470,7 +470,7 @@ role_cases:
       relation_type: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: 缺少必备参数：user_quota
         $.code: lt 0
@@ -485,7 +485,7 @@ role_cases:
       relation_type: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: user_quota的值超出期望范围
         $.code: lt 0
@@ -511,7 +511,7 @@ role_cases:
       relation_type: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: 缺少必备参数：user_quota
         $.code: lt 0
@@ -526,7 +526,7 @@ role_cases:
       relation_type: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: user_quota的值超出期望范围
         $.code: lt 0
@@ -541,7 +541,7 @@ role_cases:
       relation_type: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: quota_type的值超出期望范围
         $.code: lt 0
@@ -555,7 +555,7 @@ role_cases:
       relation_type: -1
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: relation_type的值超出期望范围
         $.code: lt 0
@@ -596,7 +596,7 @@ role_cases:
       relation_type: 1
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: 缺少必备参数：dept_ids
         $.code: lt 0
@@ -611,7 +611,7 @@ role_cases:
       dept_ids: 'abc'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: dept_ids必须是一个数组
         $.code: lt 0
@@ -626,7 +626,7 @@ role_cases:
       dept_ids: [1, 'abc']
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: 数组dept_ids的元素必须是整数
         $.code: lt 0
@@ -667,7 +667,7 @@ role_cases:
       relation_type: 2
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: 缺少必备参数：dept_ids
         $.code: lt 0
@@ -682,7 +682,7 @@ role_cases:
       dept_ids: 'abc'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: dept_ids必须是一个数组
         $.code: lt 0
@@ -697,7 +697,7 @@ role_cases:
       dept_ids: [1, 'abc']
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: 数组dept_ids的元素必须是整数
         $.code: lt 0
@@ -711,7 +711,7 @@ role_cases:
       relation_type: 3
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.error: relation_type的值超出期望范围
         $.code: lt 0
@@ -790,7 +790,7 @@ role_cases:
       code: s
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: name参数长度过短
@@ -814,7 +814,7 @@ role_cases:
       code: this_is_a_very_long_role_code_exceeding_the_maximum_length_limit
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: name参数长度过长
@@ -913,7 +913,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -987,7 +987,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -1036,7 +1036,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -1133,7 +1133,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 使用当前角色的用户数量已达限制
@@ -1195,7 +1195,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
   - name: 更新角色-检查数据21
     url: http://localhost:8000/role
     method: get
@@ -1233,7 +1233,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
   - name: 更新角色-检查数据23
     url: http://localhost:8000/role
     method: get
@@ -1273,7 +1273,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
   - name: 更新角色-检查数据25
     url: http://localhost:8000/role
     method: get
@@ -1331,7 +1331,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
   - name: 更新角色-检查数据28
     url: http://localhost:8000/role
     method: get
@@ -1371,7 +1371,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
   - name: 更新角色-检查数据30
     url: http://localhost:8000/role
     method: get
@@ -1415,7 +1415,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 数组dept_ids的元素必须是整数
@@ -1481,7 +1481,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 存在分配了指定角色但不属于指定部门的用户
@@ -1526,7 +1526,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 数组dept_ids的元素必须是整数
@@ -1592,7 +1592,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 存在分配了指定角色但属于指定部门的用户
@@ -1633,7 +1633,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 存在分配了指定角色但属于指定部门的用户
@@ -1676,7 +1676,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 存在分配了指定角色但属于指定部门的用户
@@ -1717,7 +1717,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 存在分配了指定角色但不属于指定部门的用户
@@ -1760,7 +1760,7 @@ role_cases:
       version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 存在分配了指定角色但不属于指定部门的用户
@@ -1783,7 +1783,7 @@ role_cases:
       version: 233
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 更新期间数据发生变化，更新失败
@@ -1828,7 +1828,7 @@ role_cases:
     json: {}
     params: version=0
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定角色被用户使用
@@ -1863,7 +1863,7 @@ role_cases:
     json: {}
     params: version=233
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 删除期间数据发生变化，删除失败

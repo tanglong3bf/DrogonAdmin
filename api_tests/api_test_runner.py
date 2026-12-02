@@ -137,6 +137,19 @@ def fetch_captcha():
     var_pool["captcha_text"] = captcha_text
 
 
+def parse_set_cookie(header_value: str) -> Dict[str, str]:
+    """
+    从 Set-Cookie 响应头中提取 cookie 名和值
+    """
+    cookies = {}
+    for part in header_value.split(","):
+        segments = [seg.strip() for seg in part.split(";")]
+        if segments and "=" in segments[0]:
+            name, _, value = segments[0].partition("=")
+            cookies[name.strip()] = value.strip()
+    return cookies
+
+
 # 变量占位符正则：匹配 ${变量名} 格式
 _VAR_PATTERN = re.compile(r"\$\{(\w+)\}")
 
@@ -217,7 +230,15 @@ def test_dept_cases(case_item):
     headers = {}
     # 如果没有标记「不需要auth」，则添加token（默认需要token）
     if need_token:
-        headers['Authorization'] = 'Bearer ' + var_pool['token']
+        headers['Authorization'] = 'Bearer ' + var_pool['access_token']
+
+    # 可选：附带 refresh_token cookie（用于 logout 等接口）
+    if case_item.get("with_cookie_refresh"):
+        rt = var_pool.get("refresh_token")
+        if not rt:
+            raise RuntimeError(
+                "请求需要 refresh_token cookie，但变量池中不存在，请确保前置登录用例已提取")
+        headers['Cookie'] = f"refresh_token={rt}"
 
     params = replace_vars(case_item.get("params", {}), var_pool)
     req_json = replace_vars(case_item.get("json", {}), var_pool)
@@ -312,3 +333,13 @@ def test_dept_cases(case_item):
                 raise RuntimeError(f"提取变量 [{var_name}] 失败，路径 {
                                    json_path} 未匹配到数据")
             var_pool[var_name] = matches[0]
+
+    # 9. 可选：从 Set-Cookie 响应头提取 cookie 存入变量池
+    if "extract_cookie" in case_item:
+        cookie_header = resp.headers.get("Set-Cookie", "")
+        parsed_cookies = parse_set_cookie(cookie_header)
+        for cookie_name in case_item["extract_cookie"]:
+            if cookie_name not in parsed_cookies:
+                raise RuntimeError(
+                    f"提取 cookie [{cookie_name}] 失败：响应头中不存在")
+            var_pool[cookie_name] = parsed_cookies[cookie_name]

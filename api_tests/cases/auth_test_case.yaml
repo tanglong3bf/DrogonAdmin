@@ -9,7 +9,7 @@ auth_cases:
       password: '123456'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：username
@@ -21,7 +21,7 @@ auth_cases:
       username: admin123
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：password
@@ -34,7 +34,7 @@ auth_cases:
       password: '123456'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: username参数长度过短
@@ -47,7 +47,7 @@ auth_cases:
       password: '123456'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: username参数长度过长
@@ -60,7 +60,7 @@ auth_cases:
       password: '12345'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: password参数长度过短
@@ -73,7 +73,7 @@ auth_cases:
       password: abcdefghijklmnopqrstu
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: password参数长度过长
@@ -86,7 +86,7 @@ auth_cases:
       password: '123456'
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：captchaId
@@ -102,7 +102,7 @@ auth_cases:
       captchaId: ${captcha_id}
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：captcha
@@ -124,7 +124,9 @@ auth_cases:
         $.data.user_info.user_id: 1
     validate_schema: login_response.yaml
     extract:
-      token: $.data.token
+      access_token: $.data.access_token
+    extract_cookie:
+      - refresh_token
   - name: 登录接口-已经被使用的验证码
     url: http://localhost:8000/login
     method: POST
@@ -140,6 +142,71 @@ auth_cases:
       assert_jsonpath:
         $.code: lt 0
         $.error: 验证码已失效
-    validate_schema: login_response.yaml
+  # }}}
+
+  # 登出相关（必须最后，否则会让 var_pool 里的 access_token 失效影响后续用例） {{{
+  - name: 登出前置-重新登录
+    sql_file: auth/auth_to_login.sql
+    url: http://localhost:8000/login
+    method: POST
+    need_token: False
+    need_captcha: True
+    json:
+      username: admin123
+      password: '123456'
+      captchaId: ${captcha_id}
+      captcha: ${captcha_text}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data.user_info.user_id: 1
+    extract:
+      access_token: $.data.access_token
+    extract_cookie:
+      - refresh_token
+
+  - name: 登出接口-正常登出
+    url: http://localhost:8000/logout
+    method: POST
+    need_token: True
+    with_cookie_refresh: True
+    json: {}
+    params: ''
+    expect:
+      status_code: 204
+
+  - name: 登出后原access_token应失效
+    url: http://localhost:8000/user
+    method: GET
+    need_token: True
+    json: {}
+    params: ''
+    expect:
+      status_code: 401
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 登录已过期
+
+  - name: 登出后恢复登录（为后续模块准备有效token）
+    sql_file: auth/auth_to_login.sql
+    url: http://localhost:8000/login
+    method: POST
+    need_token: False
+    need_captcha: True
+    json:
+      username: admin123
+      password: '123456'
+      captchaId: ${captcha_id}
+      captcha: ${captcha_text}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data.user_info.user_id: 1
+    extract:
+      access_token: $.data.access_token
+    extract_cookie:
+      - refresh_token
   # }}}
 # vim: set foldmethod=marker foldlevel=0:

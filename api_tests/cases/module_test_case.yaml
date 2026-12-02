@@ -93,7 +93,7 @@ module_cases:
     json: {}
     params: version=0
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定模块包含子模块
@@ -110,7 +110,7 @@ module_cases:
     json: {}
     params: version=0
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 功能已被使用
@@ -120,7 +120,7 @@ module_cases:
     json: {}
     params: version=0
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 功能已被使用
@@ -169,7 +169,7 @@ module_cases:
       name: 模块-1
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 模块名称冲突
@@ -339,7 +339,7 @@ module_cases:
           version: 1
     params: ''
     expect:
-      status_code: 400
+      status_code: 409
       assert_jsonpath:
         $.code: lt 0
         $.error: 部分模块不是指定模块的子模块
@@ -350,10 +350,38 @@ module_cases:
       parent_id: 1
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
         $.error: 缺少必备参数：modules
+  - name: 排序模块-parent_id为字符串
+    url: http://localhost:8000/module/sort
+    method: POST
+    json:
+      parent_id: '1'
+      modules:
+        - module_id: 2
+          version: 0
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: parent_id必须是一个整数
+  - name: 排序模块-parent_id为null
+    url: http://localhost:8000/module/sort
+    method: POST
+    json:
+      parent_id: null
+      modules:
+        - module_id: 2
+          version: 0
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: parent_id必须是一个整数
   # }}}
   # 更新功能及其优先级 {{{
   - name: 更新功能-不存在的模块id

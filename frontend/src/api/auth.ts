@@ -7,7 +7,14 @@ import { isLoginResponse } from '@/types/guard'
  */
 export const login = (loginRequest: LoginRequest) => {
   return validateResponse<LoginResponse>(
-    request.post('/login', loginRequest),
+    request.post('/login', loginRequest, { withCredentials: true }),
     isLoginResponse
   )
+}
+
+/**
+ * 退出登录接口
+ */
+export const logout = () => {
+  return request.post('/logout', undefined, { withCredentials: true })
 }

@@ -33,7 +33,7 @@ const isArrayOrUndefinedField = (data: object, key: string, callback: any) =>
 export function isLoginResponse(data: unknown): data is LoginResponse {
   return (
     isObject(data) &&
-    isNotEmptyStringField(data, 'token') &&
+    isNotEmptyStringField(data, 'access_token') &&
     isArrayField(data, 'menu_list', isMenu)
   )
 }
@@ -174,7 +174,7 @@ export function isModule(data: unknown): data is Module {
     isNumberField(data, 'sort_num') &&
     isNumberOrUndefinedField(data, 'parent_id') &&
     isArrayOrUndefinedField(data, 'children', isModule) &&
-    isArrayOrUndefinedField(data, 'action_priority', isActionPriority)
+    isArrayOrUndefinedField(data, 'priorities', isActionPriority)
   )
 }
 

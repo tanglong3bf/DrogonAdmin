@@ -18,6 +18,11 @@ Task<> ModuleService::createModule(const ModuleCreateRequest &request,
     auto module =
         co_await moduleAssembler_->fromCreateRequest(request, createdBy);
     co_await moduleRepository_->save(module);
+    LOG_INFO << "模块创建成功：moduleId="
+             << (module.moduleId() ? to_string(*module.moduleId()) : "(null)")
+             << ", name=" << request.name() << ", parentId="
+             << (request.parentId() ? to_string(*request.parentId()) : "(null)")
+             << ", createdBy=" << createdBy;
 }
 
 Task<> ModuleService::updateModule(const std::int32_t deptId,
@@ -27,10 +32,13 @@ Task<> ModuleService::updateModule(const std::int32_t deptId,
     auto module = co_await moduleRepository_->getById(deptId);
     if (!module)
     {
+        LOG_WARN << "模块更新失败：不存在的 moduleId=" << deptId;
         throw BusinessException{"指定的模块id不存在"};
     }
     co_await moduleUpdater_->updateModule(*module, request, updatedBy);
     co_await moduleRepository_->save(*module);
+    LOG_INFO << "模块更新成功：moduleId=" << deptId
+             << ", updatedBy=" << updatedBy;
 }
 
 Task<> ModuleService::deleteModule(const int32_t moduleId,
@@ -41,10 +49,13 @@ Task<> ModuleService::deleteModule(const int32_t moduleId,
     if (!module)
     {
         // 没有数据，无需操作
+        LOG_WARN << "模块删除：幂等跳过，moduleId=" << moduleId << " 不存在";
         co_return;
     }
     co_await moduleHandler_->deleteModule(*module, version, deletedBy);
     co_await moduleRepository_->save(*module);
+    LOG_INFO << "模块删除成功：moduleId=" << moduleId
+             << ", deletedBy=" << deletedBy;
 }
 
 Task<> ModuleService::sortModule(const ModuleSortRequest &request,
@@ -57,6 +68,9 @@ Task<> ModuleService::sortModule(const ModuleSortRequest &request,
 
     if (sortResult.size() == 0)
     {
+        LOG_DEBUG << "模块排序：无可变更数据，parentId="
+                  << (request.parentId() ? to_string(*request.parentId())
+                                         : "(null)");
         co_return;
     }
 
@@ -80,11 +94,17 @@ Task<> ModuleService::sortModule(const ModuleSortRequest &request,
     {
         if (versions[i] != sortResult[i].version())
         {
+            LOG_WARN << "模块排序乐观锁冲突：parentId="
+                     << (request.parentId() ? to_string(*request.parentId())
+                                            : "(null)");
             throw BusinessException("更新期间数据发生变化，更新失败");
         }
     }
 
     co_await moduleRepository_->multiSave(sortResult, versions);
+    LOG_INFO << "模块排序成功：parentId="
+             << (request.parentId() ? to_string(*request.parentId()) : "(null)")
+             << ", count=" << sortResult.size();
 }
 
 Task<> ModuleService::updateActions(const std::int32_t moduleId,
@@ -94,9 +114,12 @@ Task<> ModuleService::updateActions(const std::int32_t moduleId,
     auto module = co_await moduleRepository_->getById(moduleId, true);
     if (!module)
     {
+        LOG_WARN << "功能更新失败：不存在的 moduleId=" << moduleId;
         throw BusinessException{"指定的模块id不存在"};
     }
 
     co_await moduleUpdater_->updateActions(*module, request, updatedBy);
     co_await moduleRepository_->save(*module);
+    LOG_INFO << "功能更新成功：moduleId=" << moduleId
+             << ", updatedBy=" << updatedBy;
 }

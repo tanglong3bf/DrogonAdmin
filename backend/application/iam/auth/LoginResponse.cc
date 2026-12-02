@@ -16,7 +16,7 @@ HttpResponsePtr toResponse(const LoginResponse &response)
 Json::Value LoginResponse::toJson() const
 {
     Json::Value json;
-    json["token"] = token_;
+    json["access_token"] = accessToken_;
     json["menu_list"] = toJsonArray(menuList_);
     json["user_info"] = user_.toJson();
     return json;

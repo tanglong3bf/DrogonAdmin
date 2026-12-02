@@ -27,6 +27,12 @@ ModuleSortRequest fromRequest(const HttpRequest &req)
 
 ModuleSortRequest::ModuleSortRequest(const Json::Value &json)
 {
+    // parent_id 可以不传（排根模块），但传了就必须是合法整数
+    if (json.isMember("parent_id") && !json["parent_id"].isInt64())
+    {
+        throw BusinessException{"parent_id必须是一个整数",
+                                drogon::k422UnprocessableEntity};
+    }
     parentId_ = getParam<int32_t, false>(json, "parent_id", {1, -1});
     if (json.isMember("modules") && json["modules"].isArray())
     {
@@ -40,7 +46,8 @@ ModuleSortRequest::ModuleSortRequest(const Json::Value &json)
     }
     if (modules_.size() == 0)
     {
-        throw BusinessException("缺少必备参数：modules");
+        throw BusinessException("缺少必备参数：modules",
+                                drogon::k422UnprocessableEntity);
     }
 }
 

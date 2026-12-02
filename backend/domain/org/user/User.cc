@@ -129,7 +129,7 @@ void User::updatePassword(string_view oldPassword, string_view newPassword)
 {
     if (!matches(oldPassword, password_))
     {
-        throw BusinessException("旧密码不正确");
+        throw BusinessException("旧密码不正确", drogon::k409Conflict);
     }
 
     const auto salt = BCrypt::GenerateSalt();
@@ -190,7 +190,7 @@ void User::remove(const int32_t deletedBy)
 {
     if (changingStatus() == ChangingStatus::DELETED)
     {
-        throw BusinessException("用户已删除");
+        throw BusinessException("用户已删除", drogon::k409Conflict);
     }
     markDeletedBy(deletedBy);
     markDeleted();

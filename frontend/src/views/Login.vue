@@ -22,6 +22,11 @@ const router = useRouter()
 const formRef = ref<FormInstance>()
 
 /**
+ * 登录按钮 loading 态，防止重复点击
+ */
+const loading = ref(false)
+
+/**
  * 登录表单绑定的数据
  */
 const formData = reactive<LoginFormData>({
@@ -90,6 +95,7 @@ const rules = reactive<FormRules<LoginFormData>>({
  * @param formEl 登录表单实例
  */
 const onLogin = async (formEl?: FormInstance) => {
+  if (loading.value) return
   const isValid = await formEl?.validate()
   if (isValid) {
     // TODO: rememberMe
@@ -99,6 +105,7 @@ const onLogin = async (formEl?: FormInstance) => {
       captchaId: formData.captchaId,
       captcha: formData.captcha
     }
+    loading.value = true
     try {
       const result = await login(request)
 
@@ -133,13 +140,15 @@ const onLogin = async (formEl?: FormInstance) => {
       }
 
       authStore.setUserInfo(result.user_info)
-      authStore.setToken(result.token)
+      authStore.setToken(result.access_token)
       commonStore.setMenuList(toSidebarMenu(result.menu_list))
       ElMessage({ message: '登录成功', type: 'success' })
       router.push('/home')
     } catch (err) {
       console.error(err)
       await refreshCaptcha()
+    } finally {
+      loading.value = false
     }
   }
 }
@@ -198,6 +207,7 @@ const onLogin = async (formEl?: FormInstance) => {
               type="primary"
               size="large"
               id="loginBtn"
+              :loading="loading"
               @click="onLogin(formRef)"
             >
               登录

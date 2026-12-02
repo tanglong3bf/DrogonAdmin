@@ -43,6 +43,35 @@ class AuthCacheRepoImpl : public AuthCacheRepo<AuthCacheRepoImpl>
     virtual drogon::Task<> removeLoginFailCount(
         std::string_view username) const override;
 
+    /**
+     * @brief 保存refresh token，值为用户id，同时重置过期时间
+     */
+    drogon::Task<> saveRefreshToken(std::string_view token,
+                                    std::int32_t userId) const override;
+
+    /**
+     * @brief 获取refresh token对应的用户id，不存在时返回std::nullopt
+     */
+    drogon::Task<std::optional<std::string>> getRefreshToken(
+        std::string_view token) const override;
+
+    /**
+     * @brief 删除refresh token
+     */
+    void removeRefreshToken(std::string_view token) const override;
+
+    /**
+     * @brief 将access token的jti加入黑名单，ttl为剩余有效期（秒）
+     */
+    drogon::Task<> blacklistAccessToken(std::string_view jti,
+                                        std::uint32_t ttlSeconds) const override;
+
+    /**
+     * @brief 检查access token的jti是否在黑名单中
+     */
+    drogon::Task<bool> isAccessTokenBlacklisted(
+        std::string_view jti) const override;
+
   private:
     RedisWrapperPtr redisWrapper_{
         drogon::DrClassMap::getSingleInstance<RedisWrapper>()};

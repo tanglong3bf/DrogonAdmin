@@ -309,7 +309,7 @@
         "payload": {
           // exp: expired time in seconds, if it is negative, means always
           // not expired. 1800 by default.
-          "exp": 86400,
+          "exp": 900,
           // jti: JWT ID, if it is false, means not set this field to
           // payload. If it is true, the UUID will be used to generate the
           // jti field. False by default.
@@ -669,7 +669,15 @@
   "custom_config": {
     // 允许跨域的白名单，默认值：["http:\/\/localhost:5173"]
     "allowOrigin": ["http:\/\/localhost:5173"],
-    "login_check_white_list": ["/login", "/uploads", "/captcha"],
+    "login_check_white_list": [
+      "/login",
+      "/uploads",
+      "/captcha",
+      "/refresh",
+      "/logout"
+    ],
+    // refresh token Cookie是否设置Secure属性，生产环境开启HTTPS后应设为true
+    "refresh_cookie_secure": false,
     // 图片存储好后，前端获取图片时需要的路径前缀，完整路径：${img_prefix}/${file_MD5}.(jpg|jpeg|png)
     // 此配置项仅决定响应给前端的图片路径，实际存储路径由 app.upload_path 配置决定
     // 默认值："/uploads"

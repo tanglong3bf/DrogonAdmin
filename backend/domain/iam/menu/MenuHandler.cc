@@ -74,7 +74,7 @@ Task<> MenuHandler::deleteMenu(Menu &menu,
     // 校验
     if (version != menu.version())
     {
-        throw BusinessException{"删除期间数据发生变化，删除失败"};
+        throw BusinessException{"删除期间数据发生变化，删除失败", drogon::k409Conflict};
     }
     co_await menuVerifier_->verifyNoSubMenu(*menu.menuId());
 
@@ -94,7 +94,7 @@ void MenuHandler::validateMenuIdsInAllMenus(const vector<int32_t> &menuIds,
     {
         if (allMenuIds.count(menuId) == 0)
         {
-            throw BusinessException{"部分菜单不是指定菜单的子菜单"};
+            throw BusinessException{"部分菜单不是指定菜单的子菜单", drogon::k409Conflict};
         }
     }
 }

@@ -14,7 +14,7 @@ Task<> ModuleHandler::deleteModule(Module &module,
     // 校验
     if (module.version() != version)
     {
-        throw BusinessException("删除期间数据发生变化，删除失败");
+        throw BusinessException("删除期间数据发生变化，删除失败", drogon::k409Conflict);
     }
     // 检查没有子模块
     co_await moduleVerifier_->verifyNoSubmodule(*module.moduleId());
@@ -121,7 +121,7 @@ void ModuleHandler::validateModuleIdsInAllModules(
     {
         if (allModuleIds.count(moduleId) == 0)
         {
-            throw BusinessException{"部分模块不是指定模块的子模块"};
+            throw BusinessException{"部分模块不是指定模块的子模块", drogon::k409Conflict};
         }
     }
 }

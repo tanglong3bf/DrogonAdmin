@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { useAuthStore } from '@/stores/auth'
 import { useCommonStore } from '@/stores/common'
+import { logout as logoutApi } from '@/api/auth'
 import { UserInfo } from '@/types/auth'
 import { Sex } from '@/types/enums'
 import { Icon } from '@iconify/vue'
@@ -19,6 +20,12 @@ const router = useRouter()
  * 退出登录
  */
 const logout = async () => {
+  // 通知后端删除refresh token并让access token失效，失败也不影响本地退出
+  try {
+    await logoutApi()
+  } catch (err) {
+    console.error(err)
+  }
   // 先跳页面后清数据，不会报错
   await router.push('/login')
   authStore.setUserInfo(undefined)

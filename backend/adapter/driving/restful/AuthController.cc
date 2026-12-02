@@ -1,15 +1,42 @@
 #include "AuthController.h"
 
+#include "DrogonJwtUtil/src/JwtUtil.h"
+#include "common/exception/BusinessException.h"
+#include "common/util/JwtPayload.hpp"
 #include <drogon/utils/Utilities.h>
 
 using namespace std;
 using namespace drogon;
 
+namespace
+{
+constexpr char kRefreshCookieName[] = "refresh_token";
+constexpr char kRefreshCookiePath[] = "/refresh";
+}  // namespace
+
 Task<HttpResponsePtr> AuthController::login(const HttpRequestPtr,
                                             const LoginRequest request) const
 {
     const auto response = co_await authService_->login(request);
-    co_return toResponse(response);
+    auto resp = toResponse(response);
+    appendRefreshCookie(resp, response.refreshToken());
+    co_return resp;
+}
+
+Task<HttpResponsePtr> AuthController::refresh(const HttpRequestPtr req) const
+{
+    const auto &refreshToken = req->getCookie(kRefreshCookieName);
+    if (refreshToken.empty())
+    {
+        LOG_WARN << "refresh 失败：请求未携带 refresh_token cookie";
+        throw BusinessException{"未登录", k401Unauthorized};
+    }
+    const auto accessToken = co_await authService_->refresh(refreshToken);
+    Json::Value json;
+    json["data"]["access_token"] = accessToken;
+    auto resp = HttpResponse::newHttpJsonResponse(json);
+    appendRefreshCookie(resp, refreshToken);
+    co_return resp;
 }
 
 Task<HttpResponsePtr> AuthController::getCaptcha(
@@ -31,6 +58,7 @@ Task<HttpResponsePtr> AuthController::getCaptcha(
 
     if (!captchaResponse.imageBlob() || captchaResponse.size() == 0)
     {
+        LOG_ERROR << "生成验证码失败：图片渲染结果为空，fontPath=" << fontPath;
         throw BusinessException("生成验证码失败");
     }
 
@@ -43,4 +71,61 @@ Task<HttpResponsePtr> AuthController::getCaptcha(
     resp->addHeader("x-captcha-id", captchaResponse.captchaId());
 
     co_return resp;
+}
+
+Task<HttpResponsePtr> AuthController::logout(const HttpRequestPtr req) const
+{
+    // access token可能已过期，解析失败时不加入黑名单
+    string jti;
+    int64_t expiresAt = 0;
+    const auto authorization = req->getHeader("Authorization");
+    if (authorization.starts_with("Bearer "))
+    {
+        const auto token = authorization.substr(7);
+        static auto *jwtUtil = app().getPlugin<tl::jwt::JwtUtil>();
+        const auto result = jwtUtil->decode(token);
+        if (result.first == tl::jwt::Result::Ok)
+        {
+            const auto &payload = *result.second;
+            jti = payload.get("jti", "").asString();
+            if (const auto fullPayload = parseJwtPayload(token))
+            {
+                expiresAt = fullPayload->get("exp", 0).asInt64();
+            }
+        }
+    }
+
+    co_await authService_->logout(req->getCookie(kRefreshCookieName),
+                                  jti,
+                                  expiresAt);
+
+    auto resp = HttpResponse::newHttpResponse(k204NoContent, CT_NONE);
+    clearRefreshCookie(resp);
+    co_return resp;
+}
+
+void AuthController::appendRefreshCookie(const HttpResponsePtr &resp,
+                                         const string_view refreshToken) const
+{
+    Cookie cookie{kRefreshCookieName, string(refreshToken)};
+    cookie.setPath(kRefreshCookiePath);
+    cookie.setHttpOnly(true);
+    cookie.setSameSite(Cookie::SameSite::kLax);
+    cookie.setSecure(
+        app().getCustomConfig().get("refresh_cookie_secure", false).asBool());
+    cookie.setMaxAge(static_cast<int>(kRefreshTokenExpireSeconds));
+    resp->addCookie(std::move(cookie));
+}
+
+void AuthController::clearRefreshCookie(const HttpResponsePtr &resp) const
+{
+    Cookie cookie{kRefreshCookieName, ""};
+    cookie.setPath(kRefreshCookiePath);
+    cookie.setHttpOnly(true);
+    cookie.setSameSite(Cookie::SameSite::kLax);
+    cookie.setSecure(
+        app().getCustomConfig().get("refresh_cookie_secure", false).asBool());
+    // Max-Age=0使浏览器立即删除该Cookie
+    cookie.setMaxAge(0);
+    resp->addCookie(std::move(cookie));
 }
