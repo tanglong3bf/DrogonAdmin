@@ -83,3 +83,12 @@ Task<HttpResponsePtr> UserCenterController::uploadAvatar(
                                                   version);
     co_return toResponse(response);
 }
+
+Task<HttpResponsePtr> UserCenterController::getCurrentUser(
+    const HttpRequestPtr req) const
+{
+    const auto userId = req->getAttributes()->get<int32_t>("userId");
+    const auto userResponse = co_await userCenterService_->getCurrentUser(
+        userId);
+    co_return toResponse(userResponse);
+}

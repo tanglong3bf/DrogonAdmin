@@ -81,3 +81,15 @@ Task<UploadAvatarResponse> UserCenterService::uploadAvatar(
              << ", fileName=" << avatarFileName;
     co_return UploadAvatarResponse{imgPrefix + '/' + avatarFileName};
 }
+
+Task<UserResponse> UserCenterService::getCurrentUser(
+    const int32_t userId) const
+{
+    auto user = co_await userRepository_->getById(userId, true);
+    if (!user)
+    {
+        LOG_WARN << "获取当前用户失败：不存在的 userId=" << userId;
+        throw BusinessException("用户不存在");
+    }
+    co_return UserResponse{*user};
+}
