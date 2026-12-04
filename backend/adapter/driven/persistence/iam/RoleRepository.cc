@@ -306,11 +306,9 @@ drogon::Task<std::vector<Role>> RoleRepository::getByIds(
 Task<size_t> RoleRepository::countPermissionByActionIds(
     const vector<int32_t> &actionIds) const
 {
-    Criteria criteria{SysPermission::Cols::_deleted_by,
-                      CompareOperator::IsNull};
-    criteria = criteria && Criteria{SysPermission::Cols::_action_id,
-                                    CompareOperator::In,
-                                    actionIds};
+    Criteria criteria{SysPermission::Cols::_action_id,
+                      CompareOperator::In,
+                      actionIds};
     co_return co_await permissionMapper().count(criteria);
 }
 
