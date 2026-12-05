@@ -1,21 +1,68 @@
 # DrogonAdmin
 
-基于[Drogon框架](https://github.com/drogonframework/drogon)和vue3技术栈搭建的一个通用后台管理项目。
+基于 [Drogon 框架](https://github.com/drogonframework/drogon)和 Vue 3
+技术栈搭建的通用后台管理系统，部门 / 用户 / 角色 / 模块 / 菜单全套 CRUD。
 
-## 部署
+![version](https://img.shields.io/badge/version-0.7.0-blue?logo=semver&logoColor=white)
+![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=c%2B%2B&logoColor=white)
+![Drogon](https://img.shields.io/badge/Drogon-1.9.11-success?logo=https%3A%2F%2Fraw.githubusercontent.com%2Ftanglong3bf%2FDrogonAdmin%2Fmaster%2Flogo.svg)
+![Vue](https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vue.js&logoColor=white)
+![Element Plus](https://img.shields.io/badge/Element%20Plus-2.13-409EFF?logo=element&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-8.6-DC382D?logo=redis&logoColor=white)
+![tests](https://img.shields.io/badge/pytest-568%20passing-2ea44f?logo=pytest&logoColor=white)
+![license](https://img.shields.io/badge/license-MIT-green?logo=opensourceinitiative&logoColor=white)
+![PRs](https://img.shields.io/badge/PRs-welcome-brightgreen)
+
+> **项目状态**：当前处于 **v0.7.0** 阶段，API 与表结构仍在演进中（尚未发布 v1.0）。权限校验逻辑未闭环，尚未达到可用状态。
+
+## 功能特性
+
+- **组织架构**：部门树（树形 CRUD + 排序 + 乐观锁）、用户管理
+- **资源管理**：模块树、菜单树
+- **认证安全**：双 token（access + refresh）、登出黑名单、图形验证码、登录失败 5 次锁 15 分钟、用户名不存在时跑 dummy
+  BCrypt 防时序攻击
+- **接口测试**：pytest 黑盒用例 568 个，按业务模块组织夹具 SQL
+
+## 适用场景
+
+- 🧪 **Drogon C++20 协程实践参考**：全链路 `co_await execSqlCoro` 的完整示例
+- 📚 **DDD 分层示例**：adapter / application / domain 严格分离的 C++ 工程化实践
+
+## 技术栈
 
 ### 后端
+
+- C++20（Drogon 协程全链路）
+- PostgreSQL 18（pipeline mode）
+- Redis 8（登录失败计数 / 双 token 黑名单 / 验证码 TTL）
+- BCrypt（密码哈希）
+- FreeType（图形验证码 PNG 渲染）
+
+### 前端
+
+- Vue 3.5 + TypeScript 5.9 + Vite 7
+- Element Plus 2.13 + Pinia 3 + Vue Router
+- axios-mock-adapter（开发模式 mock）
+
+## 前置依赖
+
+启动后端前，先准备好 PostgreSQL 和 Redis。本地开发推荐用 docker ：
+
+### Drogon 版本
+
+请使用 1.9.11+ 版本。
 
 运行`drogon_ctl --version`，请确保包含以下依赖：
 
 ```bash
 Libraries:
   postgresql: yes  (pipeline mode: yes)
+  ssl/tls backend: OpenSSL # 没有本地可跑通，线上部署最好加上
   hiredis: yes
-  yaml-cpp: yes
 ```
 
-数据库：
+### PostgreSQL
 
 ```bash
 # 我这里挂载了数据卷，可自行修改为其他路径
@@ -28,13 +75,134 @@ docker run --name drogon-admin-pgsql \
       -d postgres:18.1
 ```
 
-redis：
+### Redis
 
 ```bash
 docker run -d --name drogon-admin-redis -p 6379:6379 redis:8.6.1
 ```
 
-其余内容待补充
+## 快速启动
+
+### 后端编译运行
+
+数据库初始化（首次，需在启动后端前完成）：
+
+```bash
+psql -h localhost -U admin -d drogon_admin_db -f ./backend/init.sql
+```
+
+准备数据模型类：
+
+```bash
+cd backend/domain/models/
+drogon_ctl create model .
+```
+
+编译并启动：
+
+```bash
+git submodule update --init
+cd backend
+mkdir -p build && cd build
+cmake ..
+make -j"$(nproc)"
+./DrogonAdminBackend    # 默认监听 0.0.0.0:8000
+```
+
+### 前端开发模式
+
+```bash
+cd frontend
+yarn install
+yarn dev    # 默认 http://localhost:5173
+```
+
+### 接口测试
+
+前置条件：
+
+1. 准备好空的数据库：`da_test_db`；
+2. 后端准备好数据模型类，快速启动部分已经准备好；
+3. 后端配置文件，修改数据库为`da_test_db`；
+4. 启动后端；
+
+详细的测试环境准备见 [api_tests/how_to_test.md](api_tests/how_to_test.md)。
+
+```bash
+psql -h localhost -U admin -d postgres -c "CREATE DATABASE da_test_db"
+```
+
+```bash
+cd api_tests
+python3 -m pytest api_test_runner.py
+```
+
+## 目录结构
+
+```
+DrogonAdmin/
+├── backend/                    # 后端 Drogon 工程
+│   ├── adapter/                # 适配器层（驱动 driving / 被驱动 driven）
+│   │   ├── driving/restful/    #   HTTP Controller
+│   │   └── driven/             #   Repository / Cache / Persistence
+│   ├── application/            # 应用层（Service + DTO，按限界上下文拆分）
+│   │   ├── iam/                #   认证授权域（auth / role / module / menu / permission）
+│   │   └── org/                #   组织域（user / dept）
+│   ├── domain/                 # 领域层（领域模型 / 领域服务）
+│   ├── common/                 # 通用工具（BCrypt / JWT / ParamUtils / 插件）
+│   ├── resources/              # 字体资源
+│   ├── config.json             # Drogon 运行配置（DB / Redis / 日志）
+│   ├── init.sql                # 数据库基线脚本
+│   └── CMakeLists.txt
+├── frontend/                   # 前端 Vue 工程
+│   ├── src/
+│   │   ├── api/                #   axios 封装 + mock
+│   │   ├── views/              #   页面
+│   │   ├── router/             #   动态路由（按后端菜单生成）
+│   │   ├── stores/             #   Pinia
+│   │   └── config/
+│   └── package.json
+├── api_tests/                  # pytest 接口测试（含夹具 SQL）
+└── ChangeLog.md                # 版本变更记录
+```
+
+## 领域模型
+
+本项目采用 DDD 分层架构，按限界上下文划分为 **iam**（身份与访问管理）和 **org**（组织架构）：
+
+![DDD 领域模型](docs/images/ddd-domain-model.jpg)
+
+- **iam**（身份与访问管理）
+  - **Role 聚合**（聚合根：Role）
+  - **Module 聚合**（聚合根：Module）→ 包含 Action（功能）
+  - **Menu 聚合**（聚合根：Menu）→ 树形结构
+- **org**（组织架构）
+  - **User 聚合**（聚合根：User）
+  - **Dept 聚合**（聚合根：Dept）→ 树形结构
+
+## 部署
+
+### 后端
+
+编译完成后，将 `backend/build/` 目录下的以下文件拷贝到目标机器：
+
+- `DrogonAdminBackend`（编译产物）
+- `config.json`（运行配置，需按目标机器修改 DB / Redis 连接信息）
+- `resources/`（字体资源，用于图形验证码）
+
+生产环境建议修改 `config.json` 中 `run_as_daemon` 为 `true`，让 Drogon 以守护进程方式后台运行。
+
+在目标机器上运行：
+
+```bash
+./DrogonAdminBackend
+```
+
+停止 daemon 进程：
+
+```bash
+pkill -f DrogonAdminBackend
+```
 
 ### 前端
 
@@ -112,7 +280,9 @@ cp ./dist/* .../html # 此路径由docker配置
 docker-compose up
 ```
 
-## 前端中使用的默认头像来源
+## 资源引用
+
+前端中使用的默认头像来源：
 
 [https://www.iconfont.cn/illustrations/detail?cid=33878](https://www.iconfont.cn/illustrations/detail?cid=33878)
 
