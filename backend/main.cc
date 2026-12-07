@@ -4,14 +4,57 @@
 #include <drogon/drogon.h>
 #include <drogon/nosql/RedisException.h>
 #include <drogon/nosql/RedisResult.h>
+#include <charconv>
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <system_error>
 #include <unordered_set>
 
 using namespace std;
 using namespace drogon;
 using namespace drogon::utils;
 
-int main()
+namespace
 {
+/// 测试鉴权：开启开关，命令行指定时才启用
+constexpr string_view kTestAuthFlag = "--test-auth";
+/// 测试鉴权：指定凭据的命令行参数前缀
+constexpr string_view kTestTokenOption = "--test-token=";
+/// 测试鉴权：请求头字段名
+constexpr string_view kTestAuthHeader = "X-Test-Token";
+/// 测试鉴权：指定以哪个用户身份放行，不传时使用默认值
+constexpr string_view kTestUserIdHeader = "X-Test-User-Id";
+/// 测试鉴权：默认用户id
+constexpr int32_t kTestUserId = 1;
+
+/// 测试鉴权：本次进程的随机凭据，未启用时为空
+string testAuthToken;
+}  // namespace
+
+int main(int argc, char *argv[])
+{
+    // 命令行解析：测试鉴权仅在显式指定 --test-auth 时启用
+    bool enableTestAuth = false;
+    string configuredTestToken;
+    for (int i = 1; i < argc; ++i)
+    {
+        const string_view arg{argv[i]};
+        if (arg == kTestAuthFlag)
+        {
+            enableTestAuth = true;
+        }
+        else if (arg.starts_with(kTestTokenOption))
+        {
+            configuredTestToken = string{arg.substr(kTestTokenOption.size())};
+        }
+    }
+    if (!enableTestAuth && !configuredTestToken.empty())
+    {
+        LOG_WARN << kTestTokenOption << "未生效：需要同时指定 "
+                 << kTestAuthFlag;
+    }
+
     app().registerBeginningAdvice([] {
         // clang-format off
         LOG_INFO <<
@@ -163,6 +206,19 @@ int main()
         ac(resp);
     });
 
+    // 测试鉴权：启用时确定本次进程的凭据（未指定则随机生成）
+    app().registerBeginningAdvice([enableTestAuth, configuredTestToken] {
+        if (!enableTestAuth)
+        {
+            return;
+        }
+        testAuthToken =
+            configuredTestToken.empty() ? getUuid() : configuredTestToken;
+        LOG_WARN << "[TEST AUTH ENABLED] " << kTestAuthHeader << ": "
+                 << testAuthToken << " -> userId 由请求头 " << kTestUserIdHeader
+                 << " 指定，缺省 " << kTestUserId;
+    });
+
     // 登录检查
     app().registerPreHandlingAdvice([](const HttpRequestPtr &req,
                                        AdviceCallback &&ac,
@@ -179,6 +235,35 @@ int main()
                 acc();
                 return;
             }
+        }
+
+        // 测试鉴权：携带启动时打印的凭据即放行，不走验签与黑名单
+        if (!testAuthToken.empty() &&
+            req->getHeader(string{kTestAuthHeader}) == testAuthToken)
+        {
+            int32_t testUserId = kTestUserId;
+            const auto userIdHeader = req->getHeader(string{kTestUserIdHeader});
+            if (!userIdHeader.empty())
+            {
+                const auto *begin = userIdHeader.data();
+                const auto *end = begin + userIdHeader.size();
+                const auto [ptr, ec] = from_chars(begin, end, testUserId);
+                if (ec != errc{} || ptr != end)
+                {
+                    LOG_WARN << "测试鉴权：非法的 " << kTestUserIdHeader
+                             << " = " << userIdHeader;
+                    Json::Value json;
+                    json["code"] = -1;
+                    json["error"] = string{kTestUserIdHeader} + " 必须是整数";
+                    auto resp = HttpResponse::newHttpJsonResponse(json);
+                    resp->setStatusCode(k400BadRequest);
+                    ac(resp);
+                    return;
+                }
+            }
+            req->getAttributes()->insert("userId", testUserId);
+            acc();
+            return;
         }
 
         const auto authorization = req->getHeader("Authorization");
