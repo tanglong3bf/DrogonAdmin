@@ -2,7 +2,8 @@ import { mock } from '@/utils/request'
 import mockConfig from './mock.config.json'
 import type { AxiosRequestConfig } from 'axios'
 import { PaginatedResponse, ResponseBody } from '@/types/common'
-import { Role } from '@/types/role'
+import type { PermissionConfig, Role } from '@/types/role'
+import { PermissionScope } from '@/types/enums'
 
 /**
  * 获取角色列表mock
@@ -118,4 +119,76 @@ if (mockConfig.role.get_role_option) {
         }
       ]
     })
+}
+
+/**
+ * 获取角色权限配置mock
+ * 按 module_id 返回，未配置的模块返回空列表
+ */
+if (mockConfig.role.get_permission_list) {
+  const permissionMap: Record<number, PermissionConfig[]> = {
+    // 部门管理（module_id = 3）
+    3: [
+      {
+        action_id: 1,
+        name: '浏览部门管理页面',
+        code: 'dept:view',
+        has_data_permission: false,
+        enabled: true,
+        scope: PermissionScope.All
+      },
+      {
+        action_id: 2,
+        name: '查询部门树',
+        code: 'dept:query',
+        has_data_permission: true,
+        enabled: true,
+        scope: PermissionScope.All
+      },
+      {
+        action_id: 3,
+        name: '新增部门',
+        code: 'dept:create',
+        has_data_permission: true,
+        enabled: true,
+        scope: PermissionScope.All
+      },
+      {
+        action_id: 4,
+        name: '排序部门',
+        code: 'dept:sort',
+        has_data_permission: true,
+        enabled: true,
+        scope: PermissionScope.All
+      },
+      {
+        action_id: 5,
+        name: '更新部门',
+        code: 'dept:update',
+        has_data_permission: true,
+        enabled: true,
+        scope: PermissionScope.All
+      },
+      {
+        action_id: 6,
+        name: '删除部门',
+        code: 'dept:delete',
+        has_data_permission: true,
+        enabled: true,
+        scope: PermissionScope.All
+      }
+    ]
+  }
+
+  mock
+    .onGet('/role/permission')
+    .reply(
+      (
+        config: AxiosRequestConfig
+      ): [number, ResponseBody<PermissionConfig[]>] => {
+        console.log(config)
+        const moduleId = Number(config.params?.module_id)
+        return [200, { data: permissionMap[moduleId] ?? [] }]
+      }
+    )
 }

@@ -27,7 +27,8 @@
     "new_role": true,
     "update_role": true,
     "delete_role": true,
-    "get_role_option": true
+    "get_role_option": true,
+    "get_permission_list": true
   },
   "module": {
     "get_module_tree": true,

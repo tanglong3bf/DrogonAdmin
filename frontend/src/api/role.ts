@@ -1,12 +1,17 @@
 import request, { validateResponse } from '@/utils/request'
 import type {
+  PermissionConfig,
   Role,
   RoleFormData,
   RoleOption,
   RoleQueryParams
 } from '@/types/role'
 import { PaginatedResponse } from '@/types/common'
-import { isPaginatedResponse, isRole } from '@/types/guard'
+import {
+  isPaginatedResponse,
+  isPermissionConfigList,
+  isRole
+} from '@/types/guard'
 
 /**
  * 获取角色列表
@@ -52,4 +57,14 @@ export const deleteRole = (role_id: number, version: number) => {
  */
 export const getAssignableRoles = (dept_id?: number): Promise<RoleOption[]> => {
   return request.get('/role/assignable', { params: { dept_id } })
+}
+
+/**
+ * 获取指定角色在指定模块下的功能权限配置
+ */
+export const getPermissionList = (role_id: number, module_id: number) => {
+  return validateResponse<PermissionConfig[]>(
+    request.get('/role/permission', { params: { role_id, module_id } }),
+    isPermissionConfigList
+  )
 }
