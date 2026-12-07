@@ -349,7 +349,7 @@ if (mockConfig.module.sort_module) {
  */
 if (mockConfig.module.assign_actions) {
   mock
-    .onPost(/^\/module\/[1-9]\d*\/actions$/)
+    .onPut(/^\/module\/[1-9]\d*\/actions$/)
     .reply((config: AxiosRequestConfig): [number] => {
       console.log(config)
       return [204]

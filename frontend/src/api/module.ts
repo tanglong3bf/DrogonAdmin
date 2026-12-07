@@ -63,7 +63,7 @@ export const assignAction = (
   actions: Action[],
   priorities: ActionPriority[]
 ) => {
-  return request.post(`/module/${module_id}/actions`, {
+  return request.put(`/module/${module_id}/actions`, {
     version,
     actions,
     priorities

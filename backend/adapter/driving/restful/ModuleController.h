@@ -36,7 +36,7 @@ class ModuleController : public drogon::HttpController<ModuleController>
                   drogon::Options);
     ADD_METHOD_VIA_REGEX(ModuleController::updateActions,
                          "/module/([1-9]\\d*)/actions",
-                         drogon::Post,
+                         drogon::Put,
                          drogon::Options);
     METHOD_LIST_END
 
