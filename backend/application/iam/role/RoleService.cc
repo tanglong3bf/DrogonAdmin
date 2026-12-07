@@ -22,26 +22,7 @@ Task<PaginatedResponse<RoleResponse>> RoleService::getRoleList(
     const RoleQueryRequest &request,
     const AttributesPtr &attr) const
 {
-    const size_t count =
-        co_await roleCqrsRepo_->countByNameAndDeptId(request.name(),
-                                                     request.deptId());
-
-    if (count == 0)
-    {
-        co_return PaginatedResponse<RoleResponse>{1, request.pageSize(), 0, {}};
-    }
-
-    const size_t maxPage =
-        (count + request.pageSize() - 1) / request.pageSize();
-    const auto list =
-        co_await roleCqrsRepo_->getRoleList(request, maxPage, attr);
-
-    co_return PaginatedResponse<RoleResponse>{maxPage < request.page()
-                                                  ? maxPage
-                                                  : request.page(),
-                                              request.pageSize(),
-                                              count,
-                                              list};
+    co_return co_await roleCqrsRepo_->getRolePage(request, attr);
 }
 
 Task<> RoleService::createRole(const RoleCreateRequest &request,

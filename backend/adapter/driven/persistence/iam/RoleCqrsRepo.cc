@@ -33,18 +33,26 @@ Task<size_t> RoleCqrsRepo::countByNameAndDeptId(
     co_return dbResult[0][0].as<size_t>();
 }
 
-Task<vector<RoleResponse>> RoleCqrsRepo::getRoleList(
+Task<PaginatedResponse<RoleResponse>> RoleCqrsRepo::getRolePage(
     const RoleQueryRequest &request,
-    const size_t maxPage,
     const AttributesPtr &attr) const
 {
-    ParamList params;
-    const std::int32_t page =
-        maxPage < request.page() ? maxPage : request.page();
+    const size_t count =
+        co_await countByNameAndDeptId(request.name(), request.deptId());
+    if (count == 0)
+    {
+        co_return PaginatedResponse<RoleResponse>{1, request.pageSize(), 0, {}};
+    }
+
+    const size_t maxPage =
+        (count + request.pageSize() - 1) / request.pageSize();
+    const size_t page = maxPage < request.page() ? maxPage : request.page();
     if (page != request.page())
     {
         addWarning(attr, "查询页码超出范围，已自动调整到最后一页");
     }
+
+    ParamList params;
     params["offset"] =
         static_cast<std::int32_t>(request.pageSize() * (page - 1));
     params["limit"] = static_cast<std::int32_t>(request.pageSize());
@@ -78,7 +86,10 @@ Task<vector<RoleResponse>> RoleCqrsRepo::getRoleList(
                           ranges_utils::to<vector<SysRoleDept>>());
     }
 
-    co_return buildRoleResponseList(roleList);
+    co_return PaginatedResponse<RoleResponse>{page,
+                                              request.pageSize(),
+                                              count,
+                                              buildRoleResponseList(roleList)};
 }
 
 Task<vector<AssignableRoleResponse>> RoleCqrsRepo::getAssignableRoles(

@@ -20,23 +20,28 @@ Task<size_t> UserCqrsRepo::countByQueryReq(
 }
 
 // 可用插件重构？？？
-Task<vector<UserResponse>> UserCqrsRepo::getUserList(
+Task<PaginatedResponse<UserResponse>> UserCqrsRepo::getUserPage(
     const UserQueryRequest &request,
-    const std::int32_t maxPage,
     const AttributesPtr &attr) const
 {
-    Criteria criteria = buildCriteria(request);
+    const size_t count = co_await countByQueryReq(request);
+    if (count == 0)
+    {
+        co_return PaginatedResponse<UserResponse>{1, request.pageSize(), 0, {}};
+    }
 
-    const std::int32_t page =
-        maxPage < request.page() ? maxPage : request.page();
+    const size_t maxPage =
+        (count + request.pageSize() - 1) / request.pageSize();
+    const size_t page = maxPage < request.page() ? maxPage : request.page();
     if (page != request.page())
     {
         addWarning(attr, "查询页码超出范围，已自动调整到最后一页");
     }
+
     const auto sysUserList = co_await userMapper()
                                  .orderBy(SysUser::Cols::_user_id)
                                  .paginate(page, request.pageSize())
-                                 .findBy(criteria);
+                                 .findBy(buildCriteria(request));
     auto userList = buildUserList(sysUserList);
     // 获取用户id列表
     vector<std::int32_t> userIdList{};
@@ -55,7 +60,10 @@ Task<vector<UserResponse>> UserCqrsRepo::getUserList(
                           }) |
                           ranges_utils::to<vector<SysUserRole>>());
     }
-    co_return buildUserResponseList(userList);
+    co_return PaginatedResponse<UserResponse>{page,
+                                              request.pageSize(),
+                                              count,
+                                              buildUserResponseList(userList)};
 }
 
 Criteria UserCqrsRepo::buildCriteria(const UserQueryRequest &request) const

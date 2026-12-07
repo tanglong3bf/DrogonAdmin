@@ -6,6 +6,7 @@
 #include "dto/RoleResponse.h"
 #include "domain/models/SysRole.h"
 #include "common/framework/DrAdminObject.hpp"
+#include "common/util/PaginatedResponse.hpp"
 #include "SqlGenerator/src/SqlGenerator.h"
 #include <drogon/orm/DbClient.h>
 #include <drogon/utils/coroutine.h>
@@ -22,20 +23,10 @@ class RoleCqrsRepo : public DrAdminObject<RoleCqrsRepo>
 
   public:
     /**
-     * @brief 统计指定部门可用的指定名称的角色数量
+     * @brief 带条件分页查询角色列表
      */
-    drogon::Task<std::size_t> countByNameAndDeptId(
-        const std::optional<std::string> &name,
-        const std::optional<std::int32_t> &deptId) const;
-
-    /**
-     * @brief 获取角色列表
-     *
-     * maxPage大于零时，无视request.page
-     */
-    drogon::Task<std::vector<RoleResponse>> getRoleList(
+    drogon::Task<PaginatedResponse<RoleResponse>> getRolePage(
         const RoleQueryRequest &request,
-        const std::size_t maxPage /*很不优雅*/,
         const drogon::AttributesPtr &attr) const;
 
     /**
@@ -65,6 +56,13 @@ class RoleCqrsRepo : public DrAdminObject<RoleCqrsRepo>
         const drogon::orm::Result &dbResult) const;
 
   private:
+    /**
+     * @brief 统计指定部门可用的指定名称的角色数量
+     */
+    drogon::Task<std::size_t> countByNameAndDeptId(
+        const std::optional<std::string> &name,
+        const std::optional<std::int32_t> &deptId) const;
+
     static tl::sql::SqlGenerator *sqlGenerator();
     static drogon::orm::DbClientPtr dbClient();
     static RoleMapper roleMapper();

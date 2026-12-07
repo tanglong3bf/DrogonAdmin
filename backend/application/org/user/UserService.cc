@@ -10,23 +10,7 @@ Task<PaginatedResponse<UserResponse>> UserService::getUserList(
     const UserQueryRequest &request,
     const AttributesPtr &attr) const
 {
-    const size_t count = co_await userCqrsRepo_->countByQueryReq(request);
-    if (count == 0)
-    {
-        co_return PaginatedResponse<UserResponse>{1, request.pageSize(), 0, {}};
-    }
-
-    const size_t maxPage =
-        (count + request.pageSize() - 1) / request.pageSize();
-    const auto list =
-        co_await userCqrsRepo_->getUserList(request, maxPage, attr);
-
-    co_return PaginatedResponse<UserResponse>{maxPage < request.page()
-                                                  ? maxPage
-                                                  : request.page(),
-                                              request.pageSize(),
-                                              count,
-                                              list};
+    co_return co_await userCqrsRepo_->getUserPage(request, attr);
 }
 
 Task<> UserService::createUser(const UserCreateRequest &request,
