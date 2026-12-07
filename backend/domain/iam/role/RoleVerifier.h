@@ -28,6 +28,11 @@ class RoleVerifier : public DrAdminObject<RoleVerifier>
     drogon::Task<> verifyRoleCodeNotDuplicated(std::string_view code) const;
 
     /**
+     * @brief 验证指定角色是否存在
+     */
+    drogon::Task<> verifyRoleExists(std::int32_t roleId) const;
+
+    /**
      * @brief 验证指定角色列表是否全部存在
      */
     drogon::Task<> verifyRolesExists(

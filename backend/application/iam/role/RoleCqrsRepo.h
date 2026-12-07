@@ -3,6 +3,7 @@
 #include "dto/RoleQueryRequest.h"
 #include "dto/AssignableRoleResponse.h"
 #include "dto/RoleResponse.h"
+#include "domain/iam/role/Permission.h"
 #include "domain/models/SysRole.h"
 #include "common/framework/DrAdminObject.hpp"
 #include "SqlGenerator/src/SqlGenerator.h"
@@ -18,6 +19,8 @@ class RoleCqrsRepo : public DrAdminObject<RoleCqrsRepo>
     using RoleMapper = drogon::orm::CoroMapper<SysRole>;
     using SysRoleDept = drogon_model::drogon_admin_db::SysRoleDept;
     using RoleDeptMapper = drogon::orm::CoroMapper<SysRoleDept>;
+    using SysPermission = drogon_model::drogon_admin_db::SysPermission;
+    using PermissionMapper = drogon::orm::CoroMapper<SysPermission>;
 
   public:
     /**
@@ -43,6 +46,16 @@ class RoleCqrsRepo : public DrAdminObject<RoleCqrsRepo>
     drogon::Task<std::vector<AssignableRoleResponse>> getAssignableRoles(
         const std::int32_t deptId) const;
 
+    /**
+     * @brief 查询某角色在指定模块下的权限配置
+     * @param roleId 角色id
+     * @param moduleId 模块id
+     * @return 权限配置列表（未配置的角色返回空）
+     */
+    drogon::Task<std::vector<Permission>> getPermissionsByRoleIdAndModuleId(
+        std::int32_t roleId,
+        std::int32_t moduleId) const;
+
   protected:
     std::vector<Role> buildList(const drogon::orm::Result &dbResult) const;
     std::vector<RoleResponse> buildRoleResponseList(
@@ -55,6 +68,7 @@ class RoleCqrsRepo : public DrAdminObject<RoleCqrsRepo>
     static drogon::orm::DbClientPtr dbClient();
     static RoleMapper roleMapper();
     static RoleDeptMapper roleDeptMapper();
+    static PermissionMapper permissionMapper();
 };
 
 using RoleCqrsRepoPtr = std::shared_ptr<RoleCqrsRepo>;

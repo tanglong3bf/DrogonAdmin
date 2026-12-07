@@ -29,6 +29,10 @@ class RoleController : public drogon::HttpController<RoleController>
                   "/role/assignable?dept_id={}",
                   drogon::Get,
                   drogon::Options);
+    ADD_METHOD_TO(RoleController::getPermissionList,
+                  "/role/permission?role_id={}&module_id={}",
+                  drogon::Get,
+                  drogon::Options);
     METHOD_LIST_END
 
     /**
@@ -78,6 +82,12 @@ class RoleController : public drogon::HttpController<RoleController>
     drogon::Task<drogon::HttpResponsePtr> getAssignableRoles(
         const drogon::HttpRequestPtr req,
         const std::int32_t deptId) const;
+
+    /**
+     * @brief 获取指定角色在指定模块的权限列表
+     */
+    drogon::Task<drogon::HttpResponsePtr> getPermissionList(
+        const drogon::HttpRequestPtr req) const;
 
   private:
     RoleServicePtr roleService_{

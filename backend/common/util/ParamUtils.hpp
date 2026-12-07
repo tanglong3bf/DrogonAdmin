@@ -1,6 +1,13 @@
 #pragma once
 
+#include "common/exception/BusinessException.h"
+#include <drogon/HttpRequest.h>
+#include <drogon/HttpTypes.h>
 #include <string>
+#include <string_view>
+#include <charconv>
+#include <system_error>
+#include <type_traits>
 #include <cstdint>
 
 inline std::string trim(const std::string &s)
@@ -193,4 +200,35 @@ inline bool isInteger(const std::string_view &str)
     // 2: [+-]?[1-9]\d*
     // 3: [+-]?0
     return status == 2 || status == 3;
+}
+
+// 通用默认实现：未特化的类型直接抛异常
+template <typename T>
+T parseQueryParam(const drogon::HttpRequestPtr &req, const std::string &key)
+{
+    throw BusinessException{"参数 " + key + " 的类型不支持",
+                            drogon::k422UnprocessableEntity};
+}
+
+// 整数类型单独实现
+template <typename T>
+    requires std::is_integral_v<T>
+T parseQueryParam(const drogon::HttpRequestPtr &req, const std::string &key)
+{
+    const std::string raw = req->getParameter(key);
+    if (raw.empty() || !isInteger(raw))
+    {
+        return 0;
+    }
+
+    T value{};
+    const auto result =
+        std::from_chars(raw.data(), raw.data() + raw.size(), value);
+
+    if (result.ec == std::errc::result_out_of_range)
+    {
+        throw BusinessException{key + " 的值超出了指定类型的表示范围",
+                                drogon::k422UnprocessableEntity};
+    }
+    return value;
 }

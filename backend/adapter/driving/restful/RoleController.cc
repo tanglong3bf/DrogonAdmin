@@ -76,3 +76,15 @@ Task<HttpResponsePtr> RoleController::getAssignableRoles(
 {
     co_return toResponse(co_await roleService_->getAssignableRoles(deptId));
 }
+
+Task<HttpResponsePtr> RoleController::getPermissionList(
+    const HttpRequestPtr req) const
+{
+    auto roleId = parseQueryParam<int32_t>(req, "role_id");
+    auto moduleId = parseQueryParam<int32_t>(req, "module_id");
+
+    const auto permissions =
+        co_await roleService_->getPermissionList(roleId, moduleId);
+
+    co_return toResponse(permissions);
+}

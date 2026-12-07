@@ -1,0 +1,35 @@
+#pragma once
+
+#include "domain/iam/role/Permission.h"
+#include <drogon/HttpResponse.h>
+#include <json/value.h>
+#include <cstdint>
+#include <string>
+#include <string_view>
+
+/**
+ * @brief 权限配置响应（角色在某模块下的功能权限）
+ */
+struct PermissionResponse
+{
+    /**
+     * @brief 功能字段取自 Action，权限字段取自 Permission
+     */
+    PermissionResponse(const Permission &permission,
+                       std::string_view name,
+                       std::string_view code,
+                       bool hasDataPermission);
+
+    /**
+     * @brief 转json
+     */
+    Json::Value toJson() const;
+
+  private:
+    std::int32_t actionId_;
+    std::string name_;
+    std::string code_;
+    bool hasDataPermission_;
+    bool enabled_;
+    std::int16_t scope_;
+};

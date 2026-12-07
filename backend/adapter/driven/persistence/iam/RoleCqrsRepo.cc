@@ -2,6 +2,7 @@
 
 #include "common/util/AttrUtils.hpp"
 #include "common/util/rangesUtils.hpp"
+#include "domain/models/SysPermission.h"
 #include <drogon/HttpAppFramework.h>
 #include <drogon/orm/Criteria.h>
 #include <ranges>
@@ -129,6 +130,18 @@ vector<AssignableRoleResponse> RoleCqrsRepo::buildAssignableList(
     return result;
 }
 
+Task<vector<Permission>> RoleCqrsRepo::getPermissionsByRoleIdAndModuleId(
+    const int32_t roleId,
+    const int32_t moduleId) const
+{
+    Criteria criteria{SysPermission::Cols::_role_id, roleId};
+    criteria = criteria && Criteria{SysPermission::Cols::_module_id, moduleId};
+
+    co_return co_await permissionMapper().findBy(criteria) |
+        views::transform([](const auto &data) { return Permission{data}; }) |
+        ranges_utils::to<vector>();
+}
+
 SqlGenerator *RoleCqrsRepo::sqlGenerator()
 {
     static auto *plugin = app().getPlugin<SqlGenerator>();
@@ -149,4 +162,9 @@ inline CoroMapper<SysRole> RoleCqrsRepo::roleMapper()
 inline CoroMapper<SysRoleDept> RoleCqrsRepo::roleDeptMapper()
 {
     return CoroMapper<SysRoleDept>{dbClient()};
+}
+
+inline CoroMapper<SysPermission> RoleCqrsRepo::permissionMapper()
+{
+    return CoroMapper<SysPermission>{dbClient()};
 }

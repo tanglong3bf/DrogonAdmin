@@ -40,6 +40,16 @@ Task<> RoleVerifier::verifyRoleCodeNotDuplicated(string_view code) const
     }
 }
 
+Task<> RoleVerifier::verifyRoleExists(const int32_t roleId) const
+{
+    const auto count = co_await roleRepository_->countByIds({roleId});
+    if (count == 0)
+    {
+        LOG_WARN << "角色校验失败：指定的角色id不存在，roleId=" << roleId;
+        throw BusinessException("指定的角色id不存在");
+    }
+}
+
 Task<> RoleVerifier::verifyRolesExists(const vector<int32_t> &roleIds) const
 {
     const auto count = co_await roleRepository_->countByIds(roleIds);
