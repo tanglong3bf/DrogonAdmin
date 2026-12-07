@@ -1,7 +1,5 @@
 #include "RoleService.h"
 
-#include <unordered_map>
-
 using namespace std;
 using namespace drogon;
 using namespace drogon::orm;
@@ -105,34 +103,6 @@ Task<vector<PermissionResponse>> RoleService::getPermissionList(
     co_await roleVerifier_->verifyRoleExists(roleId);
     co_await moduleVerifier_->verifyModuleExists(moduleId);
 
-    // 按 role_id + module_id 查权限配置
-    const auto permissions =
-        co_await roleCqrsRepo_->getPermissionsByRoleIdAndModuleId(roleId,
-                                                                  moduleId);
-    if (permissions.empty())
-    {
-        co_return {};
-    }
-
-    // 按模块查功能点，补齐名称等展示字段
-    const auto actions =
-        co_await moduleRepository_->getActionsByModuleId(moduleId);
-    unordered_map<int32_t, const Action *> actionById;
-    for (const auto &action : actions)
-    {
-        actionById[static_cast<int32_t>(action.actionId())] = &action;
-    }
-
-    // 权限与功能点一一对应
-    vector<PermissionResponse> result;
-    result.reserve(permissions.size());
-    for (const auto &permission : permissions)
-    {
-        const auto &action = *actionById.at(permission.actionId());
-        result.emplace_back(permission,
-                            action.name(),
-                            action.code(),
-                            action.hasDataPermission());
-    }
-    co_return result;
+    co_return co_await roleCqrsRepo_->getPermissionsByRoleIdAndModuleId(
+        roleId, moduleId);
 }

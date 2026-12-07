@@ -9,7 +9,6 @@
 #include "dto/RoleCreateRequest.h"
 #include "dto/RoleUpdateRequest.h"
 #include "dto/PermissionResponse.h"
-#include "domain/iam/module/ModuleRepository.h"
 #include "domain/iam/module/ModuleVerifier.h"
 #include "domain/iam/role/RoleHandler.h"
 #include "domain/iam/role/RoleRepository.h"
@@ -94,9 +93,6 @@ class RoleService : public DrAdminObject<RoleService>
     // 耦合
     ModuleVerifierPtr moduleVerifier_{
         drogon::DrClassMap::getSingleInstance<ModuleVerifier>()};
-    // 耦合
-    ModuleRepositoryPtr moduleRepository_{
-        drogon::DrClassMap::getSingleInstance<ModuleRepository>()};
 };
 
 using RoleServicePtr = std::shared_ptr<RoleService>;

@@ -436,6 +436,7 @@
               "params": { "emm": "$1" }
             }
           },
+          "get_role_permissions": "SELECT p.action_id, a.name, a.code, a.has_data_permission, p.enabled, p.scope FROM public.sys_permission p JOIN public.sys_action a ON a.action_id = p.action_id WHERE p.role_id = $1 AND p.module_id = $2 ORDER BY a.sort_num",
           "count_user_by_dept_and_roles": {
             "main": "SELECT COUNT(*) AS used_count, ur.role_id AS role_id FROM sys_user u @inner_join() @where(dept_id, role_ids) @group_and_order()",
             "inner_join": "INNER JOIN sys_user_role ur ON u.user_id = ur.user_id",

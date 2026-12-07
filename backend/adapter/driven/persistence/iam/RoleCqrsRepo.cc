@@ -130,16 +130,32 @@ vector<AssignableRoleResponse> RoleCqrsRepo::buildAssignableList(
     return result;
 }
 
-Task<vector<Permission>> RoleCqrsRepo::getPermissionsByRoleIdAndModuleId(
-    const int32_t roleId,
-    const int32_t moduleId) const
+Task<vector<PermissionResponse>> RoleCqrsRepo::
+    getPermissionsByRoleIdAndModuleId(const int32_t roleId,
+                                      const int32_t moduleId) const
 {
-    Criteria criteria{SysPermission::Cols::_role_id, roleId};
-    criteria = criteria && Criteria{SysPermission::Cols::_module_id, moduleId};
+    // 一次查询跨权限与功能表，直接得到展示所需的全部字段
+    const auto sql = sqlGenerator()->getSql("get_role_permissions");
+    const auto dbResult =
+        co_await dbClient()->execSqlCoro(sql, roleId, moduleId);
+    co_return buildPermissionList(dbResult);
+}
 
-    co_return co_await permissionMapper().findBy(criteria) |
-        views::transform([](const auto &data) { return Permission{data}; }) |
-        ranges_utils::to<vector>();
+vector<PermissionResponse> RoleCqrsRepo::buildPermissionList(
+    const Result &dbResult) const
+{
+    vector<PermissionResponse> result;
+    result.reserve(dbResult.size());
+    for (const auto &row : dbResult)
+    {
+        result.emplace_back(row["action_id"].as<std::int32_t>(),
+                            row["name"].as<string>(),
+                            row["code"].as<string>(),
+                            row["has_data_permission"].as<bool>(),
+                            row["enabled"].as<std::int16_t>() != 0,
+                            row["scope"].as<std::int16_t>());
+    }
+    return result;
 }
 
 SqlGenerator *RoleCqrsRepo::sqlGenerator()
@@ -162,9 +178,4 @@ inline CoroMapper<SysRole> RoleCqrsRepo::roleMapper()
 inline CoroMapper<SysRoleDept> RoleCqrsRepo::roleDeptMapper()
 {
     return CoroMapper<SysRoleDept>{dbClient()};
-}
-
-inline CoroMapper<SysPermission> RoleCqrsRepo::permissionMapper()
-{
-    return CoroMapper<SysPermission>{dbClient()};
 }

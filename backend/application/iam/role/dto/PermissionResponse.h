@@ -1,6 +1,5 @@
 #pragma once
 
-#include "domain/iam/role/Permission.h"
 #include <drogon/HttpResponse.h>
 #include <json/value.h>
 #include <cstdint>
@@ -15,10 +14,12 @@ struct PermissionResponse
     /**
      * @brief 功能字段取自 Action，权限字段取自 Permission
      */
-    PermissionResponse(const Permission &permission,
+    PermissionResponse(std::int32_t actionId,
                        std::string_view name,
                        std::string_view code,
-                       bool hasDataPermission);
+                       bool hasDataPermission,
+                       bool enabled,
+                       std::int16_t scope);
 
     /**
      * @brief 转json

@@ -17,16 +17,18 @@ HttpResponsePtr toResponse(const vector<PermissionResponse> &response)
 }
 };  // namespace drogon
 
-PermissionResponse::PermissionResponse(const Permission &permission,
-                                       std::string_view name,
-                                       std::string_view code,
-                                       bool hasDataPermission)
-    : actionId_{permission.actionId()},
+PermissionResponse::PermissionResponse(int32_t actionId,
+                                       string_view name,
+                                       string_view code,
+                                       bool hasDataPermission,
+                                       bool enabled,
+                                       int16_t scope)
+    : actionId_{actionId},
       name_{name},
       code_{code},
       hasDataPermission_{hasDataPermission},
-      enabled_{permission.enabled()},
-      scope_{static_cast<std::int16_t>(permission.scope())}
+      enabled_{enabled},
+      scope_{scope}
 {
 }
 
