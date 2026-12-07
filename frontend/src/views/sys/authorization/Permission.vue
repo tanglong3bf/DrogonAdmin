@@ -2,8 +2,12 @@
 import dgCard from '@/components/dg-card.vue'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { onMounted, ref, computed, watch, nextTick } from 'vue'
-import { getRoleList, getPermissionList } from '@/api/role'
+import { onMounted, onBeforeUnmount, ref, computed, watch, nextTick } from 'vue'
+import {
+  getRoleList,
+  getPermissionList,
+  updatePermissionList
+} from '@/api/role'
 import { getModuleTree } from '@/api/module'
 import { PermissionScope } from '@/types/enums'
 import type { Module, ActionPriority } from '@/types/module'
@@ -140,6 +144,27 @@ const scopeOptions: ScopeOption[] = [
 ]
 
 const permissionLoading = ref(false)
+const permissionSaving = ref(false)
+
+/**
+ * 保存当前角色在当前模块下的权限配置
+ */
+const handleSavePermission = async () => {
+  if (!selectedRoleId.value || !selectedModule.value) {
+    return
+  }
+  permissionSaving.value = true
+  try {
+    await updatePermissionList(
+      selectedRoleId.value,
+      selectedModule.value.module_id,
+      permissionList.value
+    )
+    ElMessage.success('更新成功')
+  } finally {
+    permissionSaving.value = false
+  }
+}
 
 /**
  * 切换角色或模块时加载权限配置
@@ -289,22 +314,35 @@ const priorityLines = ref<string[]>([])
 const priorityDots = ref<Array<{ id: number; x: number; y: number }>>([])
 const svgSize = ref({ width: 0, height: 0 })
 
-const computePriorityLines = async () => {
+const computePriorityLines = async (attempt = 0) => {
   await nextTick()
   const listEl = actionListRef.value
   if (!listEl) return
-  // el-table 的 tr 不是 SVG 容器的直接子节点，用相对容器的坐标换算行中心
   const listRect = listEl.getBoundingClientRect()
   const centerMap = new Map<number, number>()
-  listEl.querySelectorAll<HTMLElement>('[data-action-id]').forEach(el => {
-    const rowEl = el.closest('tr')
-    if (!rowEl) return
+  // el-table 的行顺序与 permissionList 一致，用行下标对应 action_id
+  const rows = Array.from(
+    listEl.querySelectorAll<HTMLElement>('.el-table__body tr')
+  )
+  rows.forEach((rowEl, index) => {
+    const row = permissionList.value[index]
     const rowRect = rowEl.getBoundingClientRect()
+    if (!row || rowRect.height === 0) return
     centerMap.set(
-      Number(el.dataset.actionId),
+      row.action_id,
       rowRect.top - listRect.top + rowRect.height / 2
     )
   })
+
+  // 表格行可能分帧渲染，行数未对齐时下一帧重试
+  if (
+    permissionList.value.length > 0 &&
+    centerMap.size < permissionList.value.length &&
+    attempt < 20
+  ) {
+    requestAnimationFrame(() => computePriorityLines(attempt + 1))
+    return
+  }
 
   const lines: string[] = []
   const dots: Array<{ id: number; x: number; y: number }> = []
@@ -354,8 +392,27 @@ const computePriorityLines = async () => {
 }
 
 watch(permissionList, () => computePriorityLines(), {
-  immediate: true
+  immediate: true,
+  flush: 'post'
 })
+
+/**
+ * 表格容器尺寸变化后重新计算连线
+ */
+let priorityResizeObserver: ResizeObserver | undefined
+
+watch(
+  actionListRef,
+  el => {
+    priorityResizeObserver?.disconnect()
+    if (!el) return
+    priorityResizeObserver = new ResizeObserver(() => computePriorityLines())
+    priorityResizeObserver.observe(el)
+  },
+  { flush: 'post' }
+)
+
+onBeforeUnmount(() => priorityResizeObserver?.disconnect())
 
 /**
  * 判断模块是否可选（有 actions）
@@ -514,9 +571,7 @@ onMounted(() => {
             >
               <el-table-column label="功能名称" min-width="120">
                 <template #default="{ row }">
-                  <span :data-action-id="row.action_id">
-                    {{ row.name }}
-                  </span>
+                  {{ row.name }}
                 </template>
               </el-table-column>
               <el-table-column prop="code" label="功能代码" min-width="110" />
@@ -581,6 +636,15 @@ onMounted(() => {
             </svg>
           </div>
         </el-scrollbar>
+        <div class="panel-toolbar" v-if="permissionList.length > 0">
+          <el-button
+            type="primary"
+            :loading="permissionSaving"
+            @click="handleSavePermission"
+          >
+            更新
+          </el-button>
+        </div>
       </dg-card>
     </el-col>
   </el-row>
@@ -599,6 +663,12 @@ onMounted(() => {
   font-size: 12px;
   font-weight: 400;
   color: var(--el-text-color-secondary);
+}
+
+.panel-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 
 .filter-input {

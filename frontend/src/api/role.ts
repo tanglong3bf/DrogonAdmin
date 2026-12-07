@@ -68,3 +68,22 @@ export const getPermissionList = (role_id: number, module_id: number) => {
     isPermissionConfigList
   )
 }
+
+/**
+ * 保存指定角色在指定模块下的功能权限配置
+ */
+export const updatePermissionList = (
+  role_id: number,
+  module_id: number,
+  permissions: PermissionConfig[]
+) => {
+  return request.put('/role/permission', {
+    role_id,
+    module_id,
+    permissions: permissions.map(({ action_id, enabled, scope }) => ({
+      action_id,
+      enabled,
+      scope
+    }))
+  })
+}
