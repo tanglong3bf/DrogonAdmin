@@ -51,6 +51,7 @@ aux_source_directory(domain/iam/menu MENU_DOMAIN_SRC)
 aux_source_directory(domain/org/dept DEPT_DOMAIN_SRC)
 aux_source_directory(domain/org/user USER_DOMAIN_SRC)
 aux_source_directory(common/exception EXCEPTION_SRC)
+aux_source_directory(common/filter FILTER_SRC)
 aux_source_directory(common/framework/domain COMMON_DOMAIN_SRC)
 aux_source_directory(common/util/plugins/DrogonJwtUtil/src JWT_SRC)
 aux_source_directory(common/util/plugins/SqlGenerator/src SQL_GENERATOR_SRC)
@@ -85,6 +86,7 @@ target_sources(
           ${DEPT_DOMAIN_SRC}
           ${USER_DOMAIN_SRC}
           ${EXCEPTION_SRC}
+          ${FILTER_SRC}
           ${COMMON_DOMAIN_SRC}
           ${JWT_SRC}
           ${SQL_GENERATOR_SRC}
