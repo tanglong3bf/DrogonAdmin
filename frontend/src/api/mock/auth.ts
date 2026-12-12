@@ -6,6 +6,59 @@ import mockConfig from './mock.config.json'
 import type { AxiosRequestConfig } from 'axios'
 
 /**
+ * 构造mock JWT：按钮级权限过滤需解码payload中的permissions，
+ * 签名部分仅为占位（前端不验签）
+ */
+const mockAccessToken = (() => {
+  const encode = (obj: object) =>
+    btoa(JSON.stringify(obj))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '')
+  return [
+    encode({ alg: 'HS256', typ: 'JWT' }),
+    encode({
+      user_id: 1,
+      roles: ['admin'],
+      permissions: {
+        '0': [
+          'dept:view',
+          'dept:query',
+          'dept:create',
+          'dept:sort',
+          'dept:update',
+          'dept:delete',
+          'user:view',
+          'user:query',
+          'user:create',
+          'user:update',
+          'user:delete',
+          'role:view',
+          'role:query',
+          'role:create',
+          'role:update',
+          'role:delete',
+          'module:view',
+          'module:query',
+          'module:create',
+          'module:sort',
+          'module:update',
+          'module:delete',
+          'module:assign_actions',
+          'menu:view',
+          'menu:query',
+          'menu:create',
+          'menu:sort',
+          'menu:update',
+          'menu:delete'
+        ]
+      }
+    }),
+    'mock-signature'
+  ].join('.')
+})()
+
+/**
  * 登录接口mock
  */
 if (mockConfig.auth.login) {
@@ -25,8 +78,7 @@ if (mockConfig.auth.login) {
           200,
           {
             data: {
-              // 前端处理只在乎有没有token，不在意token内容
-              access_token: 'abcdefghijklmn',
+              access_token: mockAccessToken,
               user_info: {
                 user_id: 1,
                 username: 'admin123',
@@ -163,7 +215,7 @@ if (mockConfig.auth.login) {
  */
 if (mockConfig.auth.refresh) {
   mock.onPost('/refresh').reply(200, {
-    data: { access_token: 'refreshed-abcdefghijklmn' } as RefreshResponse
+    data: { access_token: mockAccessToken } as RefreshResponse
   })
 }
 

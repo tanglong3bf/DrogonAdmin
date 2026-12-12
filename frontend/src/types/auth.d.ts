@@ -73,3 +73,15 @@ export interface MenuResponse {
   component?: string
   children?: MenuResponse[]
 }
+
+/**
+ * JWT载荷
+ */
+export interface JwtPayload {
+  user_id: number
+  roles: string[]
+  permissions: Record<string, string[]>
+  exp?: number
+  iat?: number
+  jti?: string
+}

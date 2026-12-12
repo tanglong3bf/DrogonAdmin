@@ -28,6 +28,17 @@ import { VueDraggable } from 'vue-draggable-plus'
 import dgCard from '@/components/dg-card.vue'
 import { MenuType } from '@/types/enums'
 import { Icon } from '@iconify/vue'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
+
+/**
+ * 行操作按钮对应的功能代码，按有无子菜单区分
+ */
+const operationCodes = (row: Menu) =>
+  (row.child_count ?? 0) > 0
+    ? ['menu:update', 'menu:sort']
+    : ['menu:update', 'menu:delete']
 import IconPicker from './components/IconPicker.vue'
 import { useCommonStore } from '@/stores/common'
 
@@ -724,8 +735,11 @@ const deleteMenuBtn = async (menuId: number) => {
     <!-- 按钮 -->
     <el-row :gutter="10">
       <el-col :span="1.5">
-        <el-button @click="newMenuBtn">新增菜单</el-button>
+        <el-button v-permission="'menu:create'" @click="newMenuBtn"
+          >新增菜单</el-button
+        >
         <el-button
+          v-permission="'menu:sort'"
           :disabled="menuTree.length <= 1"
           @click="sortSubMenuBtn(undefined)"
           >排序</el-button
@@ -778,11 +792,21 @@ const deleteMenuBtn = async (menuId: number) => {
       </el-table-column>
       <el-table-column fixed="right" label="操作" width="240">
         <template v-slot="{ row }">
-          <el-button plain type="primary" @click="updateMenuBtn(row)"
+          <span
+            v-if="!operationCodes(row).some(authStore.hasPermission)"
+            style="color: #909399; font-size: 12px"
+            >无操作权限</span
+          >
+          <el-button
+            v-permission="'menu:update'"
+            plain
+            type="primary"
+            @click="updateMenuBtn(row)"
             >更新</el-button
           >
           <el-button
             v-if="row.child_count > 0"
+            v-permission="'menu:sort'"
             plain
             type="primary"
             :disabled="row.child_count === 1"
@@ -791,6 +815,7 @@ const deleteMenuBtn = async (menuId: number) => {
           >
           <el-button
             v-else
+            v-permission="'menu:delete'"
             plain
             type="danger"
             @click="deleteMenuBtn(row.menu_id)"

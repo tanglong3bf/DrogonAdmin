@@ -17,6 +17,17 @@ import {
 } from '@/api/department'
 import { VueDraggable } from 'vue-draggable-plus'
 import dgCard from '@/components/dg-card.vue'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
+
+/**
+ * 行操作按钮对应的功能代码，按有无子部门区分
+ */
+const operationCodes = (row: Department) =>
+  (row.child_count ?? 0) > 0
+    ? ['dept:update', 'dept:sort']
+    : ['dept:update', 'dept:delete']
 
 /**
  * 从后端返回的真实数据
@@ -436,8 +447,11 @@ const deleteDeptBtn = async (deptId: number) => {
     <!-- 按钮 -->
     <el-row :gutter="10">
       <el-col :span="1.5">
-        <el-button @click="newDepartmentBtn">新增部门</el-button>
+        <el-button v-permission="'dept:create'" @click="newDepartmentBtn"
+          >新增部门</el-button
+        >
         <el-button
+          v-permission="'dept:sort'"
           :disabled="deptTree.length <= 1"
           @click="sortSubDeptBtn(undefined)"
           >排序</el-button
@@ -449,11 +463,21 @@ const deleteDeptBtn = async (deptId: number) => {
       <el-table-column prop="name" label="部门名称" min-width="120px" />
       <el-table-column fixed="right" label="操作">
         <template v-slot="{ row }">
-          <el-button plain type="primary" @click="updateDeptBtn(row)"
+          <span
+            v-if="!operationCodes(row).some(authStore.hasPermission)"
+            style="color: #909399; font-size: 12px"
+            >无操作权限</span
+          >
+          <el-button
+            v-permission="'dept:update'"
+            plain
+            type="primary"
+            @click="updateDeptBtn(row)"
             >更新</el-button
           >
           <el-button
             v-if="row.child_count > 0"
+            v-permission="'dept:sort'"
             plain
             type="primary"
             :disabled="row.child_count === 1"
@@ -462,6 +486,7 @@ const deleteDeptBtn = async (deptId: number) => {
           >
           <el-button
             v-else
+            v-permission="'dept:delete'"
             plain
             type="danger"
             @click="deleteDeptBtn(row.dept_id)"

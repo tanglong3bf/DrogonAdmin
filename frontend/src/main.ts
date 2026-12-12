@@ -10,6 +10,9 @@ import router from './router'
 // 注册本地图标集合，避免运行时访问远程图标服务
 import './plugins/iconify'
 
+// 按钮级权限指令
+import { permission } from './plugins/permission'
+
 // 引入element-plus的图标
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 
@@ -25,6 +28,9 @@ const pinia = createPinia()
 // pinia持久化存储
 pinia.use(piniaPluginPersistedstate)
 app.use(pinia)
+
+// 按钮级权限指令（内部用到pinia）
+app.directive('permission', permission)
 
 // 内部用到pinia
 import '@/api/mock'

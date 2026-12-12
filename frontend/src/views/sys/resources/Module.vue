@@ -24,6 +24,17 @@ import {
 } from '@/api/module'
 import { VueDraggable } from 'vue-draggable-plus'
 import PermissionPriorityTopology from './components/PermissionPriorityTopology.vue'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
+
+/**
+ * 行操作按钮对应的功能代码，按有无子模块区分
+ */
+const operationCodes = (row: Module) =>
+  (row.child_count ?? 0) > 0
+    ? ['module:update', 'module:assign_actions', 'module:sort']
+    : ['module:update', 'module:assign_actions', 'module:delete']
 
 /**
  * 从后端返回的真实数据
@@ -733,8 +744,11 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
     <!-- 按钮 -->
     <el-row :gutter="10">
       <el-col :span="1.5">
-        <el-button @click="newModuleBtn">新增模块</el-button>
+        <el-button v-permission="'module:create'" @click="newModuleBtn"
+          >新增模块</el-button
+        >
         <el-button
+          v-permission="'module:sort'"
           :disabled="moduleTree.length <= 1"
           @click="sortSubModuleBtn(undefined)"
           >排序</el-button
@@ -746,10 +760,20 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
       <el-table-column prop="name" label="模块名称" min-width="120px" />
       <el-table-column fixed="right" label="操作">
         <template v-slot="{ row }">
-          <el-button plain type="primary" @click="updateModuleBtn(row)"
+          <span
+            v-if="!operationCodes(row).some(authStore.hasPermission)"
+            style="color: #909399; font-size: 12px"
+            >无操作权限</span
+          >
+          <el-button
+            v-permission="'module:update'"
+            plain
+            type="primary"
+            @click="updateModuleBtn(row)"
             >更新</el-button
           >
           <el-button
+            v-permission="'module:assign_actions'"
             plain
             type="warning"
             @click="assignActionBtn(row.module_id)"
@@ -757,6 +781,7 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
           >
           <el-button
             v-if="row.child_count > 0"
+            v-permission="'module:sort'"
             plain
             type="primary"
             :disabled="row.child_count === 1"
@@ -765,6 +790,7 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
           >
           <el-button
             v-else
+            v-permission="'module:delete'"
             plain
             type="danger"
             @click="deleteModuleBtn(row.module_id)"

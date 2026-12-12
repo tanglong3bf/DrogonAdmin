@@ -3,7 +3,7 @@ import { deleteUser, getUserList, newUser, updateUser } from '@/api/user'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import { Pagination } from '@/types/common'
 import type { User, UserFormData, UserQueryParams } from '@/types/user'
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Department } from '@/types/department'
 import { getDeptTree } from '@/api/department'
 import {
@@ -15,6 +15,16 @@ import {
 import { DialogType, Sex, Status } from '@/types/enums'
 import { getAssignableRoles } from '@/api/role'
 import { RoleOption } from '@/types/role'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
+
+/**
+ * 是否拥有任一用户操作权限
+ */
+const hasOperationPermission = computed(() =>
+  ['user:update', 'user:delete'].some(authStore.hasPermission)
+)
 
 /**
  * 用户列表
@@ -428,7 +438,9 @@ const deleteUserBtn = async (userId: number) => {
     <!-- 按钮 -->
     <el-row :gutter="10">
       <el-col :span="1.5">
-        <el-button @click="newUserBtn">新增用户</el-button>
+        <el-button v-permission="'user:create'" @click="newUserBtn"
+          >新增用户</el-button
+        >
       </el-col>
     </el-row>
     <!-- 表格 -->
@@ -452,10 +464,23 @@ const deleteUserBtn = async (userId: number) => {
       <!-- 操作列 -->
       <el-table-column fixed="right" label="操作" min-width="256px">
         <template v-slot="{ row }">
-          <el-button plain type="primary" @click="updateUserBtn(row)"
+          <span
+            v-if="!hasOperationPermission"
+            style="color: #909399; font-size: 12px"
+            >无操作权限</span
+          >
+          <el-button
+            v-permission="'user:update'"
+            plain
+            type="primary"
+            @click="updateUserBtn(row)"
             >更新</el-button
           >
-          <el-button plain type="danger" @click="deleteUserBtn(row.user_id)"
+          <el-button
+            v-permission="'user:delete'"
+            plain
+            type="danger"
+            @click="deleteUserBtn(row.user_id)"
             >删除</el-button
           >
         </template>

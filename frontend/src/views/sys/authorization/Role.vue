@@ -8,12 +8,22 @@ import {
   FormInstance,
   FormRules
 } from 'element-plus/es'
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { getDeptTree } from '@/api/department'
 import { deleteRole, getRoleList, newRole, updateRole } from '@/api/role'
 import type { Role, RoleFormData, RoleQueryParams } from '@/types/role'
 import type { Pagination } from '@/types/common'
 import { DialogType, QuotaType, RelationType } from '@/types/enums'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
+
+/**
+ * 是否拥有任一角色操作权限
+ */
+const hasOperationPermission = computed(() =>
+  ['role:update', 'role:delete'].some(authStore.hasPermission)
+)
 
 /**
  * 从后端返回的真实数据
@@ -336,7 +346,9 @@ const deleteRoleBtn = async (role_id: number) => {
     <!-- 按钮 -->
     <el-row :gutter="10">
       <el-col :span="1.5">
-        <el-button @click="newRoleBtn">新增角色</el-button>
+        <el-button v-permission="'role:create'" @click="newRoleBtn"
+          >新增角色</el-button
+        >
       </el-col>
     </el-row>
     <!-- 表格 -->
@@ -379,10 +391,23 @@ const deleteRoleBtn = async (role_id: number) => {
       </el-table-column>
       <el-table-column fixed="right" label="操作">
         <template v-slot="{ row }">
-          <el-button plain type="primary" @click="updateRoleBtn(row)"
+          <span
+            v-if="!hasOperationPermission"
+            style="color: #909399; font-size: 12px"
+            >无操作权限</span
+          >
+          <el-button
+            v-permission="'role:update'"
+            plain
+            type="primary"
+            @click="updateRoleBtn(row)"
             >更新</el-button
           >
-          <el-button plain type="danger" @click="deleteRoleBtn(row.role_id)"
+          <el-button
+            v-permission="'role:delete'"
+            plain
+            type="danger"
+            @click="deleteRoleBtn(row.role_id)"
             >删除</el-button
           >
         </template>
