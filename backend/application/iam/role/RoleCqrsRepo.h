@@ -2,6 +2,7 @@
 
 #include "dto/RoleQueryRequest.h"
 #include "dto/AssignableRoleResponse.h"
+#include "dto/EnabledPermissionResponse.h"
 #include "dto/PermissionResponse.h"
 #include "dto/RoleResponse.h"
 #include "domain/models/SysRole.h"
@@ -10,6 +11,8 @@
 #include "SqlGenerator/src/SqlGenerator.h"
 #include <drogon/orm/DbClient.h>
 #include <drogon/utils/coroutine.h>
+#include <string>
+#include <vector>
 
 /**
  * 角色查询仓库
@@ -45,6 +48,27 @@ class RoleCqrsRepo : public DrAdminObject<RoleCqrsRepo>
     drogon::Task<std::vector<PermissionResponse>>
     getPermissionsByRoleIdAndModuleId(std::int32_t roleId,
                                       std::int32_t moduleId) const;
+
+    /**
+     * @brief 按角色id列表获取角色代码
+     *
+     * @param roleIds 角色id列表，为空时直接返回空列表
+     * @return 角色代码列表，按角色id排序
+     */
+    drogon::Task<std::vector<std::string>> getRoleCodesByIds(
+        const std::vector<std::int32_t> &roleIds) const;
+
+    /**
+     * @brief 按角色id列表获取已启用权限
+     *
+     * 多角色授予同一功能时取最窄scope
+     *
+     * @param roleIds 角色id列表，为空时直接返回空列表
+     * @return 已启用权限列表，按功能代码排序
+     */
+    drogon::Task<std::vector<EnabledPermissionResponse>>
+    getEnabledPermissionsByRoleIds(
+        const std::vector<std::int32_t> &roleIds) const;
 
   protected:
     std::vector<Role> buildList(const drogon::orm::Result &dbResult) const;

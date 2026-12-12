@@ -169,6 +169,58 @@ vector<PermissionResponse> RoleCqrsRepo::buildPermissionList(
     return result;
 }
 
+Task<vector<string>> RoleCqrsRepo::getRoleCodesByIds(
+    const vector<int32_t> &roleIds) const
+{
+    if (roleIds.empty())
+    {
+        co_return {};
+    }
+    Json::Value roleIdsJson(Json::arrayValue);
+    for (const auto roleId : roleIds)
+    {
+        roleIdsJson.append(roleId);
+    }
+    const auto sql = sqlGenerator()->getSql("get_role_codes_by_ids",
+                                            {{"role_ids", roleIdsJson}});
+    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+
+    vector<string> result;
+    result.reserve(dbResult.size());
+    for (const auto &row : dbResult)
+    {
+        result.push_back(row["code"].as<string>());
+    }
+    co_return result;
+}
+
+Task<vector<EnabledPermissionResponse>> RoleCqrsRepo::
+    getEnabledPermissionsByRoleIds(const vector<int32_t> &roleIds) const
+{
+    if (roleIds.empty())
+    {
+        co_return {};
+    }
+    Json::Value roleIdsJson(Json::arrayValue);
+    for (const auto roleId : roleIds)
+    {
+        roleIdsJson.append(roleId);
+    }
+    const auto sql =
+        sqlGenerator()->getSql("get_enabled_permissions_by_role_ids",
+                               {{"role_ids", roleIdsJson}});
+    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+
+    vector<EnabledPermissionResponse> result;
+    result.reserve(dbResult.size());
+    for (const auto &row : dbResult)
+    {
+        result.emplace_back(row["code"].as<string>(),
+                            row["scope"].as<std::int16_t>());
+    }
+    co_return result;
+}
+
 SqlGenerator *RoleCqrsRepo::sqlGenerator()
 {
     static auto *plugin = app().getPlugin<SqlGenerator>();

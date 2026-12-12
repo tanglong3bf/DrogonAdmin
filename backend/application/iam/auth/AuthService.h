@@ -3,6 +3,7 @@
 #include "LoginRequest.h"
 #include "LoginResponse.h"
 #include "CaptchaResponse.h"
+#include "application/iam/role/RoleCqrsRepo.h"
 #include "application/iam/menu/MenuCqrsRepo.h"
 #include "domain/cache/AuthCacheRepo.h"
 #include "domain/org/user/UserRepository.h"
@@ -74,6 +75,13 @@ class AuthService : public DrAdminObject<AuthService>
      */
     std::string genCaptchaText(int len = 4);
 
+    /**
+     * @brief 构建JWT载荷
+     *
+     * 含用户id、角色代码列表、已启用权限，登录与刷新令牌共用
+     */
+    drogon::Task<Json::Value> buildJwtData(const User &user) const;
+
   private:
     UserRepositoryPtr userRepository_{
         drogon::DrClassMap::getSingleInstance<UserRepository>()};
@@ -81,6 +89,8 @@ class AuthService : public DrAdminObject<AuthService>
         drogon::DrClassMap::getSingleInstance<AuthCacheRepoBase>()};
     MenuCqrsRepoPtr menuCqrsRepo_{
         drogon::DrClassMap::getSingleInstance<MenuCqrsRepo>()};
+    RoleCqrsRepoPtr roleCqrsRepo_{
+        drogon::DrClassMap::getSingleInstance<RoleCqrsRepo>()};
 };
 
 using AuthServicePtr = std::shared_ptr<AuthService>;

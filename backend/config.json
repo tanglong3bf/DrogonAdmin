@@ -695,6 +695,24 @@
             "string_value": "@if(value) '${value}' @else NULL @endif",
             "timestamp_value": "@if(value) '${value}'::timestamp @else NULL::timestamp @endif",
             "fields": "(@for(item in fields_list, separator=',') ${item} @endfor)"
+          },
+          // 获取指定功能代码集合可访问的菜单树
+          "get_menu_tree_by_actions": {
+            "main": "WITH RECURSIVE visible_menu AS ( @visible_current(action_codes, has_actions) UNION @visible_sub() ), menu_tree AS ( @current() UNION @sub() ) SELECT * FROM menu_tree @order()",
+            "visible_current": "SELECT m.menu_id, m.parent_id FROM sys_menu m WHERE m.deleted_by IS NULL AND m.type <> 0 AND (m.action_id IS NULL @if(has_actions) OR m.action_id IN (SELECT action_id FROM sys_action WHERE code IN (@for(code in action_codes, separator=',') '${code}' @endfor)) @endif)",
+            "visible_sub": "SELECT m.menu_id, m.parent_id FROM sys_menu m INNER JOIN visible_menu v ON m.menu_id = v.parent_id WHERE m.deleted_by IS NULL",
+            "current": "SELECT s.*, 0 AS \"level\" FROM sys_menu s WHERE s.parent_id IS NULL AND s.deleted_by IS NULL AND s.menu_id IN (SELECT menu_id FROM visible_menu)",
+            "sub": "SELECT s.*, d.\"level\" + 1 AS \"level\" FROM sys_menu s @inner_join()",
+            "inner_join": "INNER JOIN menu_tree d ON d.menu_id = s.parent_id AND s.deleted_by IS NULL AND s.menu_id IN (SELECT menu_id FROM visible_menu)",
+            "order": "ORDER BY \"level\", parent_id, sort_num, menu_id"
+          },
+          // 按角色id列表获取角色代码
+          "get_role_codes_by_ids": {
+            "main": "SELECT code FROM sys_role WHERE deleted_by IS NULL AND role_id IN (@for(id in role_ids, separator=',') ${id} @endfor) ORDER BY role_id"
+          },
+          // 按角色id列表获取已启用权限，多角色授予同一功能时取最窄scope
+          "get_enabled_permissions_by_role_ids": {
+            "main": "SELECT a.code, MAX(p.scope) AS scope FROM sys_permission p INNER JOIN sys_action a ON a.action_id = p.action_id WHERE p.enabled = 1 AND p.role_id IN (@for(id in role_ids, separator=',') ${id} @endfor) GROUP BY a.code ORDER BY a.code"
           }
         }
       }

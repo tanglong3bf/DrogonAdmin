@@ -2,6 +2,7 @@
 
 #include "DrogonJwtUtil/src/JwtUtil.h"
 #include "common/exception/BusinessException.h"
+#include "common/util/rangesUtils.hpp"
 #include <drogon/utils/Utilities.h>
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -12,6 +13,7 @@
 
 #include <random>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <cstdint>
 #include <cmath>
@@ -19,6 +21,7 @@
 
 using namespace std;
 using namespace drogon;
+using namespace drogon_admin;
 
 // 定义在User.cc中
 bool matches(string_view raw, string_view mask);
@@ -102,17 +105,24 @@ Task<LoginResponse> AuthService::login(const LoginRequest &request) const
     }
     static auto *jwtUtil = drogon::app().getPlugin<tl::jwt::JwtUtil>();
 
-    // 暂时只存userId，后续会存权限
-    Json::Value jwtData;
-    jwtData["user_id"] = *user->userId();
+    // JWT载荷：用户id、角色代码、已启用权限
+    const auto jwtData = co_await buildJwtData(*user);
     const auto accessToken = jwtUtil->encode(jwtData);
 
     // 签发refresh token，存入Redis，有效期30天
     const auto refreshToken = utils::getUuid();
     co_await authCacheRepo_->saveRefreshToken(refreshToken, *user->userId());
 
-    // 暂时返回全部菜单，后续按用户权限过滤
-    auto menuList = co_await menuCqrsRepo_->getMenuTree();
+    // 按已启用权限的功能代码过滤菜单
+    vector<string> actionCodes;
+    for (const auto &scope : jwtData["permissions"].getMemberNames())
+    {
+        for (const auto &code : jwtData["permissions"][scope])
+        {
+            actionCodes.push_back(code.asString());
+        }
+    }
+    auto menuList = co_await menuCqrsRepo_->getMenuTreeByActions(actionCodes);
 
     LOG_INFO << "登录成功：userId=" << *user->userId()
              << ", username=" << user->username();
@@ -132,7 +142,7 @@ Task<string> AuthService::refresh(const string_view refreshToken) const
         throw BusinessException{"登录已过期", k401Unauthorized};
     }
     const auto userId = std::stoi(*userIdStr);
-    const auto user = co_await userRepository_->getById(userId);
+    const auto user = co_await userRepository_->getById(userId, true);
     if (!user || user->isDisabled())
     {
         authCacheRepo_->removeRefreshToken(refreshToken);
@@ -144,8 +154,7 @@ Task<string> AuthService::refresh(const string_view refreshToken) const
     co_await authCacheRepo_->saveRefreshToken(refreshToken, userId);
 
     static auto *jwtUtil = drogon::app().getPlugin<tl::jwt::JwtUtil>();
-    Json::Value jwtData;
-    jwtData["user_id"] = userId;
+    const auto jwtData = co_await buildJwtData(*user);
 
     LOG_INFO << "refresh 成功：userId=" << userId;
     co_return jwtUtil->encode(jwtData);
@@ -399,4 +408,32 @@ string AuthService::genCaptchaText(int len)
         s += dict[dist(rng)];
     }
     return s;
+}
+
+Task<Json::Value> AuthService::buildJwtData(const User &user) const
+{
+    vector<int32_t> roleIds =
+        user.userRoles() |
+        views::transform([](const UserRole &ur) { return ur.roleId(); }) |
+        ranges_utils::to<vector>();
+
+    const auto roleCodes = co_await roleCqrsRepo_->getRoleCodesByIds(roleIds);
+    const auto permissions =
+        co_await roleCqrsRepo_->getEnabledPermissionsByRoleIds(roleIds);
+
+    Json::Value jwtData;
+    jwtData["user_id"] = *user.userId();
+    jwtData["roles"] = Json::Value(Json::arrayValue);
+    jwtData["permissions"] = Json::Value(Json::objectValue);
+    for (const auto &code : roleCodes)
+    {
+        jwtData["roles"].append(code);
+    }
+    // 按scope分组，值为功能代码数组
+    for (const auto &permission : permissions)
+    {
+        jwtData["permissions"][std::to_string(permission.scope())].append(
+            permission.code());
+    }
+    co_return jwtData;
 }

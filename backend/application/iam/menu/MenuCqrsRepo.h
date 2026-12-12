@@ -6,6 +6,8 @@
 #include <drogon/orm/DbClient.h>
 #include <drogon/utils/coroutine.h>
 #include <memory>
+#include <string>
+#include <vector>
 
 /**
  * @brief 菜单数据仓库（CQRS读端）
@@ -19,6 +21,15 @@ class MenuCqrsRepo : public DrAdminObject<MenuCqrsRepo>
      * getMenuTree应该保证查询结果的顺序，buildTree中不做检查
      */
     drogon::Task<std::vector<MenuResponse>> getMenuTree() const;
+
+    /**
+     * @brief 获取指定功能代码集合可访问的菜单树
+     *
+     * 仅返回指定功能对应的菜单及无需权限的菜单，
+     * 并保留其祖先目录；无可见子菜单的目录不返回
+     */
+    drogon::Task<std::vector<MenuResponse>> getMenuTreeByActions(
+        const std::vector<std::string> &actionCodes) const;
 
   protected:
     /**
