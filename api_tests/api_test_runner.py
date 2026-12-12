@@ -187,6 +187,7 @@ USE_USER = True          # 是否使用 user 模块用例
 USE_USER_CENTER = True   # 是否使用 user_center 模块用例
 USE_MODULE = True        # 是否使用 module 模块用例
 USE_MENU = True          # 是否使用 menu 模块用例
+USE_PERMISSION = True    # 是否使用 permission 模块用例
 
 
 module_configs = [
@@ -197,6 +198,7 @@ module_configs = [
     ("cases/user_center_test_case.yaml", "user_center_cases", USE_USER_CENTER),
     ("cases/module_test_case.yaml", "module_cases", USE_MODULE),
     ("cases/menu_test_case.yaml", "menu_cases", USE_MENU),
+    ("cases/permission_test_case.yaml", "permission_cases", USE_PERMISSION),
 ]
 
 

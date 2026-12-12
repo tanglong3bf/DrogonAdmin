@@ -1,0 +1,1318 @@
+permission_cases:
+  # 获取角色权限列表 {{{
+  - name: 获取权限列表-正常查询
+    sql_file: permission/permission_base.sql
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 3
+        $.data[0].action_id: 1
+        $.data[0].name: 浏览权限测试页面
+        $.data[0].code: perm:view
+        $.data[0].has_data_permission: false
+        $.data[0].enabled: true
+        $.data[0].scope: 0
+        $.data[1].action_id: 2
+        $.data[1].has_data_permission: true
+        $.data[1].enabled: true
+        $.data[1].scope: 1
+        $.data[2].action_id: 3
+        $.data[2].enabled: false
+        $.data[2].scope: 0
+    validate_schema: permission_list.yaml
+  - name: 获取权限列表-未配置权限返回空数组
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=2&module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data: []
+    validate_schema: permission_list.yaml
+  - name: 获取权限列表-缺role_id
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: module_id=1
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的角色id不存在
+  - name: 获取权限列表-缺module_id
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的模块id不存在
+  - name: 获取权限列表-role_id非法
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=abc&module_id=1
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的角色id不存在
+  - name: 获取权限列表-module_id非法
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=abc
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的模块id不存在
+  - name: 获取权限列表-role_id超出整数范围
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=9999999999&module_id=1
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: role_id 的值超出了指定类型的表示范围
+  - name: 获取权限列表-module_id超出整数范围
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=9999999999
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: module_id 的值超出了指定类型的表示范围
+  - name: 获取权限列表-角色不存在
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=233&module_id=1
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的角色id不存在
+  - name: 获取权限列表-模块不存在
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=233
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的模块id不存在
+  # }}}
+  # 保存角色权限-正常流程 {{{
+  - name: 保存权限-正常保存全量
+    sql_file: permission/permission_base.sql
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 1
+        - action_id: 3
+          enabled: true
+          scope: 2
+        - action_id: 4
+          enabled: true
+          scope: 3
+    expect:
+      status_code: 204
+  - name: 保存权限-检查正常保存落库
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 4
+        $.data[0].action_id: 1
+        $.data[0].enabled: true
+        $.data[0].scope: 0
+        $.data[1].action_id: 2
+        $.data[1].enabled: true
+        $.data[1].scope: 1
+        $.data[2].action_id: 3
+        $.data[2].enabled: true
+        $.data[2].scope: 2
+        $.data[3].action_id: 4
+        $.data[3].enabled: true
+        $.data[3].scope: 3
+    validate_schema: permission_list.yaml
+  - name: 保存权限-修改已有权限
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 1
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 2
+        - action_id: 3
+          enabled: true
+          scope: 3
+        - action_id: 4
+          enabled: false
+          scope: 0
+    expect:
+      status_code: 204
+  - name: 保存权限-检查修改落库
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 4
+        $.data[1].enabled: true
+        $.data[1].scope: 2
+        $.data[2].enabled: true
+        $.data[2].scope: 3
+        $.data[3].enabled: false
+        $.data[3].scope: 0
+    validate_schema: permission_list.yaml
+  - name: 保存权限-全部禁用
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 2
+      permissions:
+        - action_id: 1
+          enabled: false
+          scope: 3
+        - action_id: 2
+          enabled: false
+          scope: 3
+        - action_id: 3
+          enabled: false
+          scope: 3
+        - action_id: 4
+          enabled: false
+          scope: 3
+    expect:
+      status_code: 204
+  - name: 保存权限-检查全部禁用落库
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 4
+        $.data[0].enabled: false
+        $.data[0].scope: 0
+        $.data[1].enabled: false
+        $.data[1].scope: 0
+        $.data[2].enabled: false
+        $.data[2].scope: 0
+        $.data[3].enabled: false
+        $.data[3].scope: 0
+    validate_schema: permission_list.yaml
+  # }}}
+  # 保存角色权限-version校验 {{{
+  - name: 保存权限-缺version
+    sql_file: permission/permission_base.sql
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 缺少必备参数：version
+  - name: 保存权限-version为负数
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: -1
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: version的值超出期望范围
+  - name: 保存权限-version非整数
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: abc
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: version必须是一个整数
+  - name: 保存权限-version错误
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 233
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 409
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 更新期间数据发生变化，更新失败
+  - name: 保存权限-检查version错误未落库
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 3
+        $.data[0].action_id: 1
+        $.data[2].enabled: false
+  # }}}
+  # 保存角色权限-permissions结构校验 {{{
+  - name: 保存权限-缺permissions
+    sql_file: permission/permission_base.sql
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: permissions不能缺失
+  - name: 保存权限-permissions非数组
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions: abc
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: permissions必须是一个数组
+  - name: 保存权限-permissions空数组
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions: []
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: permissions必须与模块下的全部功能一致
+  - name: 保存权限-功能集合少一个
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: permissions必须与模块下的全部功能一致
+  - name: 保存权限-功能集合多一个其他模块功能
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+        - action_id: 5
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: permissions必须与模块下的全部功能一致
+  - name: 保存权限-功能集合含不存在的功能
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 233
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: permissions必须与模块下的全部功能一致
+  - name: 保存权限-检查结构错误未落库
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 3
+        $.data[0].action_id: 1
+  # }}}
+  # 保存角色权限-单项字段校验 {{{
+  - name: 保存权限-单项缺action_id
+    sql_file: permission/permission_base.sql
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 缺少必备参数：action_id
+  - name: 保存权限-单项action_id为0
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 0
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: action_id的值超出期望范围
+  - name: 保存权限-单项action_id为负数
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: -1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: action_id的值超出期望范围
+  - name: 保存权限-单项缺enabled
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 缺少必备参数：enabled
+  - name: 保存权限-单项enabled非布尔
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: 'yes'
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: enabled必须是一个布尔值
+  - name: 保存权限-单项缺scope
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 缺少必备参数：scope
+  - name: 保存权限-单项scope为负数
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: -1
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: scope的值超出期望范围
+  - name: 保存权限-单项scope超出3
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 4
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: scope的值超出期望范围
+  - name: 保存权限-重复action_id
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+        - action_id: 1
+          enabled: false
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: permissions中存在重复项
+  # }}}
+  # 保存角色权限-module_id与存在性校验 {{{
+  - name: 保存权限-缺module_id
+    sql_file: permission/permission_base.sql
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: ''
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: module_id 缺失或非法
+  - name: 保存权限-module_id非法
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=abc
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: module_id 缺失或非法
+  - name: 保存权限-module_id为0
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=0
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: module_id 缺失或非法
+  - name: 保存权限-module_id为负数
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=-1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: module_id 缺失或非法
+  - name: 保存权限-module_id超出整数范围
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=9999999999
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: module_id 的值超出了指定类型的表示范围
+  - name: 保存权限-角色不存在
+    url: http://localhost:8000/role/233/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的角色id不存在
+  - name: 保存权限-模块不存在
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=233
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的模块id不存在
+  # }}}
+  # 保存角色权限-优先级规则 {{{
+  - name: 保存权限-启用下级未启用上级
+    sql_file: permission/permission_base.sql
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: false
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: false
+          scope: 0
+        - action_id: 4
+          enabled: false
+          scope: 0
+    expect:
+      status_code: 409
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 启用下级功能前必须启用其上级功能
+  - name: 保存权限-下级scope宽于上级
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 2
+        - action_id: 3
+          enabled: true
+          scope: 1
+        - action_id: 4
+          enabled: false
+          scope: 0
+    expect:
+      status_code: 409
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 下级功能的授权范围不能宽于上级功能
+  - name: 保存权限-多级传播孙级受祖先约束
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 2
+        - action_id: 3
+          enabled: true
+          scope: 2
+        - action_id: 4
+          enabled: true
+          scope: 1
+    expect:
+      status_code: 409
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 下级功能的授权范围不能宽于上级功能
+  - name: 保存权限-无优先级模块任意组合
+    url: http://localhost:8000/role/2/permission
+    method: PUT
+    params: module_id=2
+    json:
+      version: 0
+      permissions:
+        - action_id: 5
+          enabled: true
+          scope: 0
+        - action_id: 6
+          enabled: true
+          scope: 3
+    expect:
+      status_code: 204
+  - name: 保存权限-检查无优先级模块落库
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=2&module_id=2
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 2
+        $.data[0].action_id: 5
+        $.data[0].has_data_permission: false
+        $.data[0].enabled: true
+        $.data[0].scope: 0
+        $.data[1].action_id: 6
+        $.data[1].enabled: true
+        $.data[1].scope: 3
+    validate_schema: permission_list.yaml
+  - name: 保存权限-优先级链scope相等边界
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 2
+        - action_id: 2
+          enabled: true
+          scope: 2
+        - action_id: 3
+          enabled: true
+          scope: 2
+        - action_id: 4
+          enabled: true
+          scope: 2
+    expect:
+      status_code: 204
+  - name: 保存权限-检查相等边界落库
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 4
+        $.data[0].enabled: true
+        $.data[0].scope: 0 # 功能1无数据权限，scope静默归一为0
+        $.data[1].enabled: true
+        $.data[1].scope: 2
+        $.data[2].enabled: true
+        $.data[2].scope: 2
+        $.data[3].enabled: true
+        $.data[3].scope: 2
+    validate_schema: permission_list.yaml
+  # }}}
+  # 保存角色权限-无数据权限归一 {{{
+  - name: 保存权限-无数据权限scope静默归一
+    sql_file: permission/permission_base.sql
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 3
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 204
+  - name: 保存权限-检查归一后scope为0
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 4
+        $.data[0].action_id: 1
+        $.data[0].has_data_permission: false
+        $.data[0].enabled: true
+        $.data[0].scope: 0
+    validate_schema: permission_list.yaml
+  # }}}
+  # 保存角色权限-版本号递增 {{{
+  - name: 保存权限-首次保存成功
+    sql_file: permission/permission_base.sql
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 204
+  - name: 保存权限-旧version再次保存
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 409
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 更新期间数据发生变化，更新失败
+  - name: 保存权限-递增后的version保存成功
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 1
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 204
+  - name: 保存权限-检查递增后数据落库
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 4
+        $.data[0].enabled: true
+        $.data[0].scope: 0
+        $.data[3].enabled: true
+        $.data[3].scope: 0
+    validate_schema: permission_list.yaml
+  # }}}
+  # 保存角色权限-跨模块隔离 {{{
+  - name: 保存权限-跨模块查询模块2权限
+    sql_file: permission/permission_cross_module.sql
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=2
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 2
+        $.data[0].action_id: 5
+        $.data[0].name: 浏览无优先级页面
+        $.data[0].enabled: true
+        $.data[0].scope: 0
+        $.data[1].action_id: 6
+        $.data[1].enabled: true
+        $.data[1].scope: 3
+    validate_schema: permission_list.yaml
+  - name: 保存权限-跨模块查询模块1权限不受影响
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 3
+        $.data[0].action_id: 1
+        $.data[1].action_id: 2
+        $.data[2].action_id: 3
+    validate_schema: permission_list.yaml
+  - name: 保存权限-跨模块更新模块1权限
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 204
+  - name: 保存权限-检查模块2权限保持不变
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=2
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 2
+        $.data[0].action_id: 5
+        $.data[0].enabled: true
+        $.data[0].scope: 0
+        $.data[1].action_id: 6
+        $.data[1].enabled: true
+        $.data[1].scope: 3
+    validate_schema: permission_list.yaml
+  # }}}
+  # 保存角色权限-单项非整数类型校验 {{{
+  - name: 保存权限-单项action_id非整数
+    sql_file: permission/permission_base.sql
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: abc
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: action_id必须是一个整数
+  - name: 保存权限-单项scope非整数
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: abc
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: scope必须是一个整数
+  # }}}
+  # 软删除的存在性 {{{
+  - name: 获取权限列表-软删除角色
+    sql_file: permission/permission_soft_deleted.sql
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=3&module_id=1
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的角色id不存在
+  - name: 获取权限列表-软删除模块
+    url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: role_id=1&module_id=3
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的模块id不存在
+  - name: 保存权限-软删除角色
+    url: http://localhost:8000/role/3/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的角色id不存在
+  - name: 保存权限-软删除模块
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=3
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: true
+          scope: 0
+        - action_id: 4
+          enabled: true
+          scope: 0
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的模块id不存在
+  # }}}
+# vim: set foldmethod=marker foldlevel=0:

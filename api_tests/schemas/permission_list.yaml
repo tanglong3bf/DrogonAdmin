@@ -1,0 +1,39 @@
+# /role/permission 接口响应体结构
+type: object
+required: [data]
+properties:
+  data:
+    type: array
+    title: 角色在指定模块下已配置的权限列表
+    items:
+      $ref: '#/components/schemas/PermissionItem'
+
+components:
+  schemas:
+    # 单个功能的权限配置
+    PermissionItem:
+      type: object
+      additionalProperties: false
+      required:
+        - action_id
+        - name
+        - code
+        - has_data_permission
+        - enabled
+        - scope
+      properties:
+        action_id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        code:
+          type: string
+        has_data_permission:
+          type: boolean
+        enabled:
+          type: boolean
+        scope:
+          type: integer
+          minimum: 0
+          maximum: 3
