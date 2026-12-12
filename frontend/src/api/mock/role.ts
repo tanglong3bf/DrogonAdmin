@@ -181,7 +181,7 @@ if (mockConfig.role.get_permission_list) {
   }
 
   mock
-    .onGet('/role/permission')
+    .onGet(/\/role\/\d+\/permission/)
     .reply(
       (
         config: AxiosRequestConfig

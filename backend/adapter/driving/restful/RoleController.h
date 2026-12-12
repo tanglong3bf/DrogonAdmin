@@ -30,10 +30,10 @@ class RoleController : public drogon::HttpController<RoleController>
                   "/role/assignable?dept_id={}",
                   drogon::Get,
                   drogon::Options);
-    ADD_METHOD_TO(RoleController::getPermissionList,
-                  "/role/permission?role_id={}&module_id={}",
-                  drogon::Get,
-                  drogon::Options);
+    ADD_METHOD_VIA_REGEX(RoleController::getPermissionList,
+                         "/role/([1-9]\\d*)/permission",
+                         drogon::Get,
+                         drogon::Options);
     ADD_METHOD_VIA_REGEX(RoleController::updatePermissionList,
                          "/role/([1-9]\\d*)/permission",
                          drogon::Put,
@@ -90,9 +90,12 @@ class RoleController : public drogon::HttpController<RoleController>
 
     /**
      * @brief 获取指定角色在指定模块的权限列表
+     *
+     * @param roleId 角色id（路径参数）
      */
     drogon::Task<drogon::HttpResponsePtr> getPermissionList(
-        const drogon::HttpRequestPtr req) const;
+        const drogon::HttpRequestPtr req,
+        const std::int32_t roleId) const;
 
     /**
      * @brief 更新指定角色在指定模块的权限列表

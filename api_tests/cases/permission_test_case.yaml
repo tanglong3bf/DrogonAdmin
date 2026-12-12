@@ -2,10 +2,10 @@ permission_cases:
   # 获取角色权限列表 {{{
   - name: 获取权限列表-正常查询
     sql_file: permission/permission_base.sql
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=1
+    params: module_id=1
     expect:
       status_code: 200
       assert_jsonpath:
@@ -25,17 +25,88 @@ permission_cases:
         $.data[2].scope: 0
     validate_schema: permission_list.yaml
   - name: 获取权限列表-未配置权限返回空数组
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/2/permission
     method: GET
     json: {}
-    params: role_id=2&module_id=1
+    params: module_id=1
     expect:
       status_code: 200
       assert_jsonpath:
         $.data: []
     validate_schema: permission_list.yaml
-  - name: 获取权限列表-缺role_id
+  - name: 获取权限列表-路径缺role_id
     url: http://localhost:8000/role/permission
+    method: GET
+    json: {}
+    params: module_id=1
+    expect:
+      status_code: 404
+  - name: 获取权限列表-缺module_id
+    url: http://localhost:8000/role/1/permission
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: module_id 缺失或非法
+  - name: 获取权限列表-role_id非法
+    url: http://localhost:8000/role/abc/permission
+    method: GET
+    json: {}
+    params: module_id=1
+    expect:
+      status_code: 404
+  - name: 获取权限列表-module_id非法
+    url: http://localhost:8000/role/1/permission
+    method: GET
+    json: {}
+    params: module_id=abc
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: module_id 缺失或非法
+  - name: 获取权限列表-module_id为0
+    url: http://localhost:8000/role/1/permission
+    method: GET
+    json: {}
+    params: module_id=0
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: module_id 缺失或非法
+  - name: 获取权限列表-module_id为负数
+    url: http://localhost:8000/role/1/permission
+    method: GET
+    json: {}
+    params: module_id=-1
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: module_id 缺失或非法
+  - name: 获取权限列表-role_id超出整数范围
+    url: http://localhost:8000/role/9999999999/permission
+    method: GET
+    json: {}
+    params: module_id=1
+    expect:
+      status_code: 400
+  - name: 获取权限列表-module_id超出整数范围
+    url: http://localhost:8000/role/1/permission
+    method: GET
+    json: {}
+    params: module_id=9999999999
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: module_id 的值超出了指定类型的表示范围
+  - name: 获取权限列表-角色不存在
+    url: http://localhost:8000/role/233/permission
     method: GET
     json: {}
     params: module_id=1
@@ -44,71 +115,11 @@ permission_cases:
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定的角色id不存在
-  - name: 获取权限列表-缺module_id
-    url: http://localhost:8000/role/permission
-    method: GET
-    json: {}
-    params: role_id=1
-    expect:
-      status_code: 400
-      assert_jsonpath:
-        $.code: lt 0
-        $.error: 指定的模块id不存在
-  - name: 获取权限列表-role_id非法
-    url: http://localhost:8000/role/permission
-    method: GET
-    json: {}
-    params: role_id=abc&module_id=1
-    expect:
-      status_code: 400
-      assert_jsonpath:
-        $.code: lt 0
-        $.error: 指定的角色id不存在
-  - name: 获取权限列表-module_id非法
-    url: http://localhost:8000/role/permission
-    method: GET
-    json: {}
-    params: role_id=1&module_id=abc
-    expect:
-      status_code: 400
-      assert_jsonpath:
-        $.code: lt 0
-        $.error: 指定的模块id不存在
-  - name: 获取权限列表-role_id超出整数范围
-    url: http://localhost:8000/role/permission
-    method: GET
-    json: {}
-    params: role_id=9999999999&module_id=1
-    expect:
-      status_code: 422
-      assert_jsonpath:
-        $.code: lt 0
-        $.error: role_id 的值超出了指定类型的表示范围
-  - name: 获取权限列表-module_id超出整数范围
-    url: http://localhost:8000/role/permission
-    method: GET
-    json: {}
-    params: role_id=1&module_id=9999999999
-    expect:
-      status_code: 422
-      assert_jsonpath:
-        $.code: lt 0
-        $.error: module_id 的值超出了指定类型的表示范围
-  - name: 获取权限列表-角色不存在
-    url: http://localhost:8000/role/permission
-    method: GET
-    json: {}
-    params: role_id=233&module_id=1
-    expect:
-      status_code: 400
-      assert_jsonpath:
-        $.code: lt 0
-        $.error: 指定的角色id不存在
   - name: 获取权限列表-模块不存在
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=233
+    params: module_id=233
     expect:
       status_code: 400
       assert_jsonpath:
@@ -139,10 +150,10 @@ permission_cases:
     expect:
       status_code: 204
   - name: 保存权限-检查正常保存落库
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=1
+    params: module_id=1
     expect:
       status_code: 200
       assert_jsonpath:
@@ -182,10 +193,10 @@ permission_cases:
     expect:
       status_code: 204
   - name: 保存权限-检查修改落库
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=1
+    params: module_id=1
     expect:
       status_code: 200
       assert_jsonpath:
@@ -219,10 +230,10 @@ permission_cases:
     expect:
       status_code: 204
   - name: 保存权限-检查全部禁用落库
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=1
+    params: module_id=1
     expect:
       status_code: 200
       assert_jsonpath:
@@ -335,10 +346,10 @@ permission_cases:
         $.code: lt 0
         $.error: 更新期间数据发生变化，更新失败
   - name: 保存权限-检查version错误未落库
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=1
+    params: module_id=1
     expect:
       status_code: 200
       assert_jsonpath:
@@ -456,10 +467,10 @@ permission_cases:
         $.code: lt 0
         $.error: permissions必须与模块下的全部功能一致
   - name: 保存权限-检查结构错误未落库
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=1
+    params: module_id=1
     expect:
       status_code: 200
       assert_jsonpath:
@@ -856,6 +867,29 @@ permission_cases:
         $.code: lt 0
         $.error: 指定的模块id不存在
   # }}}
+  # 保存角色权限-role_id路径参数校验 {{{
+  - name: 保存权限-路径缺role_id
+    url: http://localhost:8000/role/permission
+    method: PUT
+    params: module_id=1
+    json: {}
+    expect:
+      status_code: 404
+  - name: 保存权限-role_id非法
+    url: http://localhost:8000/role/abc/permission
+    method: PUT
+    params: module_id=1
+    json: {}
+    expect:
+      status_code: 404
+  - name: 保存权限-role_id超出整数范围
+    url: http://localhost:8000/role/9999999999/permission
+    method: PUT
+    params: module_id=1
+    json: {}
+    expect:
+      status_code: 400
+  # }}}
   # 保存角色权限-优先级规则 {{{
   - name: 保存权限-启用下级未启用上级
     sql_file: permission/permission_base.sql
@@ -946,10 +980,10 @@ permission_cases:
     expect:
       status_code: 204
   - name: 保存权限-检查无优先级模块落库
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/2/permission
     method: GET
     json: {}
-    params: role_id=2&module_id=2
+    params: module_id=2
     expect:
       status_code: 200
       assert_jsonpath:
@@ -984,10 +1018,10 @@ permission_cases:
     expect:
       status_code: 204
   - name: 保存权限-检查相等边界落库
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=1
+    params: module_id=1
     expect:
       status_code: 200
       assert_jsonpath:
@@ -1026,10 +1060,10 @@ permission_cases:
     expect:
       status_code: 204
   - name: 保存权限-检查归一后scope为0
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=1
+    params: module_id=1
     expect:
       status_code: 200
       assert_jsonpath:
@@ -1109,10 +1143,10 @@ permission_cases:
     expect:
       status_code: 204
   - name: 保存权限-检查递增后数据落库
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=1
+    params: module_id=1
     expect:
       status_code: 200
       assert_jsonpath:
@@ -1126,10 +1160,10 @@ permission_cases:
   # 保存角色权限-跨模块隔离 {{{
   - name: 保存权限-跨模块查询模块2权限
     sql_file: permission/permission_cross_module.sql
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=2
+    params: module_id=2
     expect:
       status_code: 200
       assert_jsonpath:
@@ -1143,10 +1177,10 @@ permission_cases:
         $.data[1].scope: 3
     validate_schema: permission_list.yaml
   - name: 保存权限-跨模块查询模块1权限不受影响
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=1
+    params: module_id=1
     expect:
       status_code: 200
       assert_jsonpath:
@@ -1177,10 +1211,10 @@ permission_cases:
     expect:
       status_code: 204
   - name: 保存权限-检查模块2权限保持不变
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=2
+    params: module_id=2
     expect:
       status_code: 200
       assert_jsonpath:
@@ -1247,20 +1281,20 @@ permission_cases:
   # 软删除的存在性 {{{
   - name: 获取权限列表-软删除角色
     sql_file: permission/permission_soft_deleted.sql
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/3/permission
     method: GET
     json: {}
-    params: role_id=3&module_id=1
+    params: module_id=1
     expect:
       status_code: 400
       assert_jsonpath:
         $.code: lt 0
         $.error: 指定的角色id不存在
   - name: 获取权限列表-软删除模块
-    url: http://localhost:8000/role/permission
+    url: http://localhost:8000/role/1/permission
     method: GET
     json: {}
-    params: role_id=1&module_id=3
+    params: module_id=3
     expect:
       status_code: 400
       assert_jsonpath:

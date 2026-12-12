@@ -78,10 +78,17 @@ Task<HttpResponsePtr> RoleController::getAssignableRoles(
 }
 
 Task<HttpResponsePtr> RoleController::getPermissionList(
-    const HttpRequestPtr req) const
+    const HttpRequestPtr req,
+    const int32_t roleId) const
 {
-    auto roleId = parseQueryParam<int32_t>(req, "role_id");
-    auto moduleId = parseQueryParam<int32_t>(req, "module_id");
+    const auto moduleId = parseQueryParam<int32_t>(req, "module_id");
+    if (moduleId <= 0)
+    {
+        LOG_WARN << "获取角色权限参数校验失败：module_id 缺失或非法，roleId="
+                 << roleId;
+        throw BusinessException("module_id 缺失或非法",
+                                drogon::k422UnprocessableEntity);
+    }
 
     const auto permissions =
         co_await roleService_->getPermissionList(roleId, moduleId);

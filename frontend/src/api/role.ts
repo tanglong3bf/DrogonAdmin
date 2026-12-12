@@ -64,7 +64,7 @@ export const getAssignableRoles = (dept_id?: number): Promise<RoleOption[]> => {
  */
 export const getPermissionList = (role_id: number, module_id: number) => {
   return validateResponse<PermissionConfig[]>(
-    request.get('/role/permission', { params: { role_id, module_id } }),
+    request.get(`/role/${role_id}/permission`, { params: { module_id } }),
     isPermissionConfigList
   )
 }
