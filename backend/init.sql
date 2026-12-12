@@ -137,7 +137,7 @@ COMMENT ON COLUMN "public"."sys_permission"."role_id" IS '角色id';
 COMMENT ON COLUMN "public"."sys_permission"."module_id" IS '所属模块id';
 COMMENT ON COLUMN "public"."sys_permission"."action_id" IS '功能id';
 COMMENT ON COLUMN "public"."sys_permission"."enabled" IS '是否启用(0禁用 1启用)';
-COMMENT ON COLUMN "public"."sys_permission"."scope" IS '权限范围(0不限制 1本部门 2本部门及所有子部门 3本人)';
+COMMENT ON COLUMN "public"."sys_permission"."scope" IS '权限范围(0不限制 1本部门及所有子部门 2本部门 3本人)';
 COMMENT ON COLUMN "public"."sys_permission"."created_by" IS '创建者';
 COMMENT ON COLUMN "public"."sys_permission"."created_time" IS '创建时间';
 COMMENT ON COLUMN "public"."sys_permission"."updated_by" IS '更新者';

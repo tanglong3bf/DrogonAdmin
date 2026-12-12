@@ -75,15 +75,19 @@ export const getPermissionList = (role_id: number, module_id: number) => {
 export const updatePermissionList = (
   role_id: number,
   module_id: number,
+  version: number,
   permissions: PermissionConfig[]
 ) => {
-  return request.put('/role/permission', {
-    role_id,
-    module_id,
-    permissions: permissions.map(({ action_id, enabled, scope }) => ({
-      action_id,
-      enabled,
-      scope
-    }))
-  })
+  return request.put(
+    `/role/${role_id}/permission`,
+    {
+      version,
+      permissions: permissions.map(({ action_id, enabled, scope }) => ({
+        action_id,
+        enabled,
+        scope
+      }))
+    },
+    { params: { module_id } }
+  )
 }

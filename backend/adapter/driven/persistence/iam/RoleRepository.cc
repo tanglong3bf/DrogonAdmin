@@ -257,23 +257,56 @@ Task<> RoleRepository::save(Role &role) const
     }
 }
 
-Task<optional<Role>> RoleRepository::getById(const std::int32_t roleId) const
+Task<optional<Role>> RoleRepository::getById(int32_t roleId,
+                                             RoleRelationFlags relationFlags,
+                                             optional<int32_t> moduleId) const
 {
-    static const auto relationQuery = app().getPlugin<RelationQuery>();
-    const auto query = Query<SysRole>("r").hasMany<SysRoleDept>(
-        JoinOn("r.role_id", "rd.role_id"), "rd");
-    const auto roleInDb =
-        co_await relationQuery->findByCoro(query,
-                                           "r.role_id = " + to_string(roleId) +
-                                               " AND r.deleted_by IS NULL");
-    if (roleInDb.empty())
+    assert(hasFlag(relationFlags, RoleRelationFlags::Permissions) ==
+           moduleId.has_value());
+
+    optional<Role> role;
+    if (hasFlag(relationFlags, RoleRelationFlags::Depts))
     {
-        co_return nullopt;
+        static const auto relationQuery = app().getPlugin<RelationQuery>();
+        const auto query = Query<SysRole>("r").hasMany<SysRoleDept>(
+            JoinOn("r.role_id", "rd.role_id"), "rd");
+        const auto roleInDb = co_await relationQuery->findByCoro(
+            query,
+            "r.role_id = " + to_string(roleId) + " AND r.deleted_by IS NULL");
+        if (roleInDb.empty())
+        {
+            co_return nullopt;
+        }
+        const auto &[sysRole, roleDepts] = roleInDb[0];
+        role.emplace(sysRole);
+        role->restoreDepts(roleDepts);
     }
-    const auto &[role, roleDepts] = roleInDb[0];
-    Role result{role};
-    result.restoreDepts(roleDepts);
-    co_return result;
+    else
+    {
+        try
+        {
+            Criteria criteria{SysRole::Cols::_deleted_by,
+                              CompareOperator::IsNull};
+            criteria = criteria && Criteria{SysRole::Cols::_role_id, roleId};
+            role.emplace(co_await roleMapper().findOne(criteria));
+        }
+        catch (const UnexpectedRows & /*ignore*/)
+        {
+            co_return nullopt;
+        }
+    }
+
+    if (hasFlag(relationFlags, RoleRelationFlags::Permissions))
+    {
+        Criteria criteria{SysPermission::Cols::_role_id, roleId};
+        criteria =
+            criteria && Criteria{SysPermission::Cols::_module_id, moduleId};
+        const auto permissionsInDb =
+            co_await permissionMapper().findBy(criteria);
+        role->restorePermissions(permissionsInDb);
+    }
+
+    co_return role;
 }
 
 drogon::Task<std::vector<Role>> RoleRepository::getByIds(
@@ -310,6 +343,73 @@ Task<size_t> RoleRepository::countPermissionByActionIds(
                       CompareOperator::In,
                       actionIds};
     co_return co_await permissionMapper().count(criteria);
+}
+
+Task<> RoleRepository::savePermissions(const Role &role,
+                                       const int32_t updatedBy) const
+{
+    assert(role.roleId().has_value());
+    const auto trans = co_await app().getDbClient()->newTransactionCoro();
+
+    // 聚合级乐观锁：权限更新时同时递增角色版本号
+    const auto result = co_await trans->execSqlCoro(
+        "UPDATE sys_role SET version = version + 1, updated_by = $1, "
+        "updated_time = $2 WHERE role_id = $3 AND version = $4 AND deleted_by "
+        "IS NULL",
+        updatedBy,
+        trantor::Date::now(),
+        *role.roleId(),
+        role.version());
+    if (result.affectedRows() != 1)
+    {
+        trans->rollback();
+        throw BusinessException{"更新期间数据发生变化，更新失败", k409Conflict};
+    }
+
+    Json::Value toInsert{Json::arrayValue};
+    Json::Value toUpdate{Json::arrayValue};
+    vector<int32_t> deletedActionIds;
+    for (const auto &permission : role.permissions())
+    {
+        const auto item = static_cast<SysPermission>(permission);
+        switch (permission.changingStatus())
+        {
+            case ChangingStatus::NEW:
+                toInsert.append(item.toJson());
+                break;
+            case ChangingStatus::UPDATED:
+                toUpdate.append(item.toJson());
+                break;
+            case ChangingStatus::DELETED:
+                deletedActionIds.push_back(permission.actionId());
+                break;
+            case ChangingStatus::UNCHANGED:
+                // 未做更改，无需操作数据库
+                break;
+        }
+    }
+
+    if (toInsert.size() > 0)
+    {
+        const auto sql = sqlGenerator()->getSql("multi_insert_permission",
+                                                {{"data", toInsert}});
+        co_await trans->execSqlCoro(sql);
+    }
+    if (toUpdate.size() > 0)
+    {
+        const auto sql = sqlGenerator()->getSql("multi_update_permission",
+                                                {{"data", toUpdate}});
+        co_await trans->execSqlCoro(sql);
+    }
+
+    if (!deletedActionIds.empty())
+    {
+        Criteria criteria{SysPermission::Cols::_role_id, *role.roleId()};
+        criteria = criteria && Criteria{SysPermission::Cols::_action_id,
+                                        CompareOperator::In,
+                                        deletedActionIds};
+        co_await permissionMapper(trans).deleteBy(criteria);
+    }
 }
 
 vector<Role> RoleRepository::buildRoleList(

@@ -13,6 +13,45 @@
 #include <vector>
 
 /**
+ * 关联查询标记
+ */
+enum class RoleRelationFlags : std::uint8_t
+{
+    None = 0,
+    Depts = 1,
+    Permissions = 2
+};
+
+[[nodiscard]] constexpr RoleRelationFlags operator|(
+    RoleRelationFlags lhs,
+    RoleRelationFlags rhs) noexcept
+{
+    return static_cast<RoleRelationFlags>(static_cast<std::uint8_t>(lhs) |
+                                          static_cast<std::uint8_t>(rhs));
+}
+
+[[nodiscard]] constexpr RoleRelationFlags operator&(
+    RoleRelationFlags lhs,
+    RoleRelationFlags rhs) noexcept
+{
+    return static_cast<RoleRelationFlags>(static_cast<std::uint8_t>(lhs) &
+                                          static_cast<std::uint8_t>(rhs));
+}
+
+constexpr RoleRelationFlags &operator|=(RoleRelationFlags &lhs,
+                                        RoleRelationFlags rhs) noexcept
+{
+    lhs = lhs | rhs;
+    return lhs;
+}
+
+[[nodiscard]] constexpr bool hasFlag(RoleRelationFlags value,
+                                     RoleRelationFlags flag) noexcept
+{
+    return (value & flag) == flag;
+}
+
+/**
  * @brief 角色仓库
  */
 class RoleRepository : public DrAdminObject<RoleRepository>
@@ -71,7 +110,10 @@ class RoleRepository : public DrAdminObject<RoleRepository>
     /**
      * @brief 根据id获取角色
      */
-    drogon::Task<std::optional<Role>> getById(const std::int32_t roleId) const;
+    drogon::Task<std::optional<Role>> getById(
+        std::int32_t roleId,
+        RoleRelationFlags relationFlags = RoleRelationFlags::None,
+        std::optional<std::int32_t> moduleId = std::nullopt) const;
 
     /**
      * @brief 根据id列表获取角色
@@ -85,6 +127,12 @@ class RoleRepository : public DrAdminObject<RoleRepository>
      */
     drogon::Task<std::size_t> countPermissionByActionIds(
         const std::vector<int32_t> &actionIds) const;
+
+    /**
+     * @brief 保存指定角色的权限配置，同时递增角色版本号
+     */
+    drogon::Task<> savePermissions(const Role &role,
+                                   std::int32_t updatedBy) const;
 
   protected:
     std::vector<Role> buildRoleList(

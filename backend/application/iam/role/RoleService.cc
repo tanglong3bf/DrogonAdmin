@@ -41,7 +41,8 @@ Task<> RoleService::updateRole(const std::int32_t roleId,
                                const std::int32_t updatedBy) const
 {
     LOG_DEBUG << "更新角色，roleId=" << roleId << ", updatedBy=" << updatedBy;
-    auto role = co_await roleRepository_->getById(roleId);
+    auto role =
+        co_await roleRepository_->getById(roleId, RoleRelationFlags::Depts);
     if (!role)
     {
         LOG_WARN << "角色更新失败：不存在的 roleId=" << roleId;
@@ -57,7 +58,8 @@ Task<> RoleService::deleteRole(const std::int32_t roleId,
                                const std::int32_t version,
                                const std::int32_t deletedBy) const
 {
-    auto role = co_await roleRepository_->getById(roleId);
+    auto role =
+        co_await roleRepository_->getById(roleId, RoleRelationFlags::Depts);
     if (!role)
     {
         // 没有数据，无需操作
@@ -86,4 +88,30 @@ Task<vector<PermissionResponse>> RoleService::getPermissionList(
 
     co_return co_await roleCqrsRepo_->getPermissionsByRoleIdAndModuleId(
         roleId, moduleId);
+}
+
+Task<> RoleService::updatePermissionList(int32_t roleId,
+                                         int32_t moduleId,
+                                         const PermissionUpdateRequest &request,
+                                         int32_t updatedBy) const
+{
+    auto role =
+        co_await roleRepository_->getById(roleId,
+                                          RoleRelationFlags::Permissions,
+                                          moduleId);
+    // 角色必须存在
+    if (!role)
+    {
+        LOG_WARN << "角色权限列表更新失败：不存在的 roleId=" << roleId;
+        throw BusinessException{"指定的角色id不存在"};
+    }
+    co_await roleUpdater_->updatePermissions(*role,
+                                             moduleId,
+                                             request,
+                                             updatedBy);
+    co_await roleRepository_->savePermissions(*role, updatedBy);
+
+    LOG_INFO << "角色权限更新成功：roleId=" << roleId
+             << ", moduleId=" << moduleId << ", updatedBy=" << updatedBy
+             << ", 权限数量=" << request.permissions().size();
 }

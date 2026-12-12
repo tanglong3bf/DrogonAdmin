@@ -18,7 +18,7 @@ import type { PermissionConfig, Role } from '@/types/role'
  */
 const roleLoading = ref(false)
 const roleList = ref<Role[]>([])
-const selectedRoleId = ref<number>()
+const selectedRole = ref<Role>()
 
 /**
  * 角色名过滤关键字
@@ -42,11 +42,11 @@ const filteredRoleList = computed(() => {
 const loadRoles = async () => {
   roleLoading.value = true
   try {
+    const currentRoleId = selectedRole.value?.role_id
     const data = await getRoleList({ name: '' })
     roleList.value = data.list
-    if (data.list.length > 0) {
-      selectedRoleId.value = data.list[0].role_id
-    }
+    selectedRole.value =
+      data.list.find(role => role.role_id === currentRoleId) ?? data.list[0]
   } finally {
     roleLoading.value = false
   }
@@ -150,17 +150,19 @@ const permissionSaving = ref(false)
  * 保存当前角色在当前模块下的权限配置
  */
 const handleSavePermission = async () => {
-  if (!selectedRoleId.value || !selectedModule.value) {
+  if (!selectedRole.value || !selectedModule.value) {
     return
   }
   permissionSaving.value = true
   try {
     await updatePermissionList(
-      selectedRoleId.value,
+      selectedRole.value.role_id,
       selectedModule.value.module_id,
+      selectedRole.value.version,
       permissionList.value
     )
     ElMessage.success('更新成功')
+    await loadRoles()
   } finally {
     permissionSaving.value = false
   }
@@ -172,14 +174,14 @@ const handleSavePermission = async () => {
  * 快速切换时通过 onCleanup 标记作废，避免旧响应覆盖新数据
  */
 watch(
-  [selectedRoleId, selectedModule],
+  [selectedRole, selectedModule],
   async (_newVal, _oldVal, onCleanup) => {
     let cancelled = false
     onCleanup(() => {
       cancelled = true
     })
 
-    if (!selectedRoleId.value || !selectedModule.value) {
+    if (!selectedRole.value || !selectedModule.value) {
       permissionList.value = []
       return
     }
@@ -189,7 +191,7 @@ watch(
     permissionList.value = []
     try {
       const list = await getPermissionList(
-        selectedRoleId.value,
+        selectedRole.value.role_id,
         selectedModule.value.module_id
       )
       if (cancelled) {
@@ -483,8 +485,8 @@ onMounted(() => {
               v-for="role in filteredRoleList"
               :key="role.role_id"
               class="role-item"
-              :class="{ 'is-selected': role.role_id === selectedRoleId }"
-              @click="selectedRoleId = role.role_id"
+              :class="{ 'is-selected': role.role_id === selectedRole?.role_id }"
+              @click="selectedRole = role"
             >
               <div class="role-item-name">{{ role.name }}</div>
               <div class="role-item-code">{{ role.code }}</div>

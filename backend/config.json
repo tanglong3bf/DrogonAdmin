@@ -436,7 +436,57 @@
               "params": { "emm": "$1" }
             }
           },
-          "get_role_permissions": "SELECT p.action_id, a.name, a.code, a.has_data_permission, p.enabled, p.scope FROM public.sys_permission p JOIN public.sys_action a ON a.action_id = p.action_id WHERE p.role_id = $1 AND p.module_id = $2 ORDER BY a.sort_num",
+          "get_role_permissions": {
+            "main": {
+              "sql": "SELECT p.action_id, a.name, a.code, a.has_data_permission, p.enabled, p.scope FROM public.sys_permission p JOIN public.sys_action a ON a.action_id = p.action_id WHERE p.role_id = ${p1} AND p.module_id = ${p2} ORDER BY a.sort_num",
+              "params": {
+                "p1": "$1",
+                "p2": "$2"
+              }
+            }
+          },
+          // 批量插入角色权限
+          "multi_insert_permission": {
+            "main": {
+              "sql": "INSERT INTO sys_permission (@for(field in fields, separator=',') ${field} @endfor) VALUES @values(data)",
+              "params": {
+                "fields": [
+                  "role_id",
+                  "module_id",
+                  "action_id",
+                  "enabled",
+                  "scope",
+                  "created_by",
+                  "created_time",
+                  "updated_by",
+                  "updated_time"
+                ]
+              }
+            },
+            "values": "(@for(item in data, separator='), (') ${item.role_id}, ${item.module_id}, ${item.action_id}, ${item.enabled}, ${item.scope}, ${item.created_by}, '${item.created_time}'::timestamp, ${item.updated_by}, '${item.updated_time}'::timestamp @endfor)"
+          },
+          // 批量更新角色权限
+          "multi_update_permission": {
+            "main": {
+              "sql": "UPDATE sys_permission p SET @sets(fields_list) FROM ( VALUES @values(data, fields_list) ) AS s @fields(fields_list) WHERE p.role_id = s.role_id AND p.action_id = s.action_id",
+              "params": {
+                "fields_list": [
+                  "role_id",
+                  "module_id",
+                  "action_id",
+                  "enabled",
+                  "scope",
+                  "created_by",
+                  "created_time",
+                  "updated_by",
+                  "updated_time"
+                ]
+              }
+            },
+            "sets": "@for(field in fields_list, separator=',') ${field} = s.${field} @endfor",
+            "values": "(@for(item in data, separator='), (') ${item.role_id}, ${item.module_id}, ${item.action_id}, ${item.enabled}, ${item.scope}, ${item.created_by}, '${item.created_time}'::timestamp, ${item.updated_by}, '${item.updated_time}'::timestamp @endfor)",
+            "fields": "(@for(item in fields_list, separator=',') ${item} @endfor)"
+          },
           "count_user_by_dept_and_roles": {
             "main": "SELECT COUNT(*) AS used_count, ur.role_id AS role_id FROM sys_user u @inner_join() @where(dept_id, role_ids) @group_and_order()",
             "inner_join": "INNER JOIN sys_user_role ur ON u.user_id = ur.user_id",

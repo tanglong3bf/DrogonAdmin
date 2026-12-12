@@ -1,8 +1,10 @@
 #pragma once
 
-#include "domain/iam/module/ModuleRepository.h"
+#include "ModuleRepository.h"
 #include "common/framework/DrAdminObject.hpp"
 #include <drogon/utils/coroutine.h>
+#include <cstdint>
+#include <vector>
 
 class ModuleVerifier : public DrAdminObject<ModuleVerifier>
 {
@@ -42,6 +44,13 @@ class ModuleVerifier : public DrAdminObject<ModuleVerifier>
     drogon::Task<> verifyActionCodesNotDuplicated(
         const std::vector<int32_t> &actionIds,
         const std::vector<std::string> &codes) const;
+
+    /**
+     * @brief 校验功能列表与模块下全部功能严格一致
+     */
+    drogon::Task<> verifyActionsMatchModule(
+        std::int32_t moduleId,
+        const std::vector<std::int32_t> &actionIds) const;
 
   private:
     ModuleRepositoryPtr moduleRepository_{

@@ -1,7 +1,12 @@
 #include "RoleUpdater.h"
 
+#include "domain/iam/module/ActionPriority.h"
+#include "domain/iam/role/PermissionConfig.h"
+#include "common/exception/BusinessException.h"
 #include "common/util/rangesUtils.hpp"
 #include <ranges>
+#include <unordered_set>
+#include <cstdint>
 
 using namespace std;
 using namespace drogon;
@@ -13,7 +18,8 @@ Task<> RoleUpdater::updateRole(Role &role,
 {
     if (role.version() != request.version())
     {
-        throw BusinessException{"更新期间数据发生变化，更新失败", drogon::k409Conflict};
+        throw BusinessException{"更新期间数据发生变化，更新失败",
+                                drogon::k409Conflict};
     }
     const Role oldData = role;
 
@@ -77,4 +83,69 @@ Task<> RoleUpdater::updateRole(Role &role,
     {
         co_await roleVerifier_->checkQuota(role, oldData);
     }
+}
+
+Task<> RoleUpdater::updatePermissions(Role &role,
+                                      const int32_t moduleId,
+                                      const PermissionUpdateRequest &request,
+                                      const int32_t updatedBy) const
+{
+    assert(role.roleId().has_value());
+    if (role.version() != request.version())
+    {
+        throw BusinessException{"更新期间数据发生变化，更新失败",
+                                drogon::k409Conflict};
+    }
+
+    // 验证
+    co_await moduleVerifier_->verifyModuleExists(moduleId);
+
+    vector<int32_t> actionIds =
+        request.permissions() |
+        ranges::views::transform(
+            [](const PermissionRequest &item) { return item.actionId(); }) |
+        ranges_utils::to<vector>();
+    co_await moduleVerifier_->verifyActionsMatchModule(moduleId, actionIds);
+
+    // 无数据权限的功能，授权范围静默归一为不限制
+    const auto actions =
+        co_await moduleRepository_->getActionsByModuleId(moduleId);
+    unordered_set<int32_t> noDataPermissionActionIds;
+    for (const auto &action : actions)
+    {
+        if (!action.hasDataPermission())
+        {
+            noDataPermissionActionIds.insert(
+                static_cast<int32_t>(action.actionId()));
+        }
+    }
+
+    vector<PermissionConfig> permissionConfigs =
+        request.permissions() |
+        ranges::views::transform([&](const PermissionRequest &item) {
+            const Scope scope =
+                noDataPermissionActionIds.contains(item.actionId())
+                    ? Scope::All
+                    : item.scope();
+            return PermissionConfig{item.actionId(), item.enabled(), scope};
+        }) |
+        ranges_utils::to<vector>();
+
+    const auto priorities =
+        co_await moduleRepository_->getPrioritiesByModuleId(moduleId);
+    vector<PermissionPriority> permissionPriorities =
+        priorities |
+        ranges::views::transform([](const ActionPriority &priority) {
+            return PermissionPriority{static_cast<int32_t>(priority.highId()),
+                                      static_cast<int32_t>(priority.lowId())};
+        }) |
+        ranges_utils::to<vector>();
+
+    // 更新权限（优先级核心规则在聚合根内校验）
+    role.updatePermissions(moduleId,
+                           permissionConfigs,
+                           permissionPriorities,
+                           updatedBy);
+
+    co_return;
 }

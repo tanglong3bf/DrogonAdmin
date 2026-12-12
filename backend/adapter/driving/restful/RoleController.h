@@ -3,6 +3,7 @@
 #include "application/iam/role/RoleService.h"
 #include "application/iam/role/dto/RoleCreateRequest.h"
 #include "application/iam/role/dto/RoleUpdateRequest.h"
+#include "application/iam/role/dto/PermissionUpdateRequest.h"
 #include <drogon/HttpController.h>
 
 class RoleController : public drogon::HttpController<RoleController>
@@ -33,6 +34,10 @@ class RoleController : public drogon::HttpController<RoleController>
                   "/role/permission?role_id={}&module_id={}",
                   drogon::Get,
                   drogon::Options);
+    ADD_METHOD_VIA_REGEX(RoleController::updatePermissionList,
+                         "/role/([1-9]\\d*)/permission",
+                         drogon::Put,
+                         drogon::Options);
     METHOD_LIST_END
 
     /**
@@ -88,6 +93,14 @@ class RoleController : public drogon::HttpController<RoleController>
      */
     drogon::Task<drogon::HttpResponsePtr> getPermissionList(
         const drogon::HttpRequestPtr req) const;
+
+    /**
+     * @brief 更新指定角色在指定模块的权限列表
+     */
+    drogon::Task<drogon::HttpResponsePtr> updatePermissionList(
+        drogon::HttpRequestPtr req,
+        std::int32_t roleId,
+        PermissionUpdateRequest request) const;
 
   private:
     RoleServicePtr roleService_{

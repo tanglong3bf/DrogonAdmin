@@ -197,8 +197,10 @@ if (mockConfig.role.get_permission_list) {
  * 保存角色权限配置mock
  */
 if (mockConfig.role.update_permission_list) {
-  mock.onPut('/role/permission').reply((config: AxiosRequestConfig): [number] => {
-    console.log(config)
-    return [204]
-  })
+  mock
+    .onPut(/\/role\/\d+\/permission/)
+    .reply((config: AxiosRequestConfig): [number] => {
+      console.log(config)
+      return [204]
+    })
 }

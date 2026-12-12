@@ -1,8 +1,12 @@
 #include "Role.h"
 
+#include "common/exception/BusinessException.h"
 #include "common/util/rangesUtils.hpp"
-#include <unordered_set>
+#include <algorithm>
 #include <ranges>
+#include <unordered_map>
+#include <unordered_set>
+#include <cassert>
 
 using namespace std;
 using namespace trantor;
@@ -233,6 +237,138 @@ bool Role::updateRoleDepts(const vector<int32_t> &newDeptIds,
     return isUpdated;
 }
 
+unordered_map<int32_t, PermissionConfig> Role::validatePermissionsPriority(
+    const vector<PermissionConfig> &permissions,
+    const vector<PermissionPriority> &priorities) const
+{
+    // 未启用时授权范围固定为不限制
+    const auto desired =
+        permissions | views::transform([](const PermissionConfig &permission) {
+            const Scope scope =
+                permission.enabled() ? permission.scope() : Scope::All;
+            return make_pair(permission.actionId(),
+                             PermissionConfig{permission.actionId(),
+                                              permission.enabled(),
+                                              scope});
+        }) |
+        ranges_utils::to<unordered_map<int32_t, PermissionConfig>>();
+
+    const auto isEnabled = [&desired](int32_t actionId) {
+        const auto iter = desired.find(actionId);
+        return iter != desired.end() && iter->second.enabled();
+    };
+
+    // 启用下级功能时，必须同时启用其上级功能
+    if (ranges::any_of(priorities, [&](const PermissionPriority &priority) {
+            return isEnabled(priority.lowId()) && !isEnabled(priority.highId());
+        }))
+    {
+        throw BusinessException("启用下级功能前必须启用其上级功能",
+                                drogon::k409Conflict);
+    }
+
+    // 计算每个功能受所有上级约束后允许的最宽授权范围
+    unordered_map<int32_t, Scope> widestAllowed;
+    for (size_t round = 0; round < priorities.size(); ++round)
+    {
+        bool changed = false;
+        for (const auto &priority : priorities)
+        {
+            Scope highScope = Scope::All;
+            const auto highIter = desired.find(priority.highId());
+            if (highIter != desired.end())
+            {
+                highScope = highIter->second.scope();
+            }
+            const Scope candidate =
+                max(highScope, widestAllowed[priority.highId()]);
+            auto &allowed = widestAllowed[priority.lowId()];
+            if (allowed < candidate)
+            {
+                allowed = candidate;
+                changed = true;
+            }
+        }
+        if (!changed)
+        {
+            break;
+        }
+    }
+
+    // 下级功能的授权范围不能宽于上级功能
+    if (ranges::any_of(desired, [&](const auto &item) {
+            const auto &[actionId, permission] = item;
+            const auto iter = widestAllowed.find(actionId);
+            return permission.enabled() && iter != widestAllowed.end() &&
+                   permission.scope() < iter->second;
+        }))
+    {
+        throw BusinessException("下级功能的授权范围不能宽于上级功能",
+                                drogon::k409Conflict);
+    }
+
+    return desired;
+}
+
+bool Role::updatePermissions(const int32_t moduleId,
+                             const vector<PermissionConfig> &permissions,
+                             const vector<PermissionPriority> &priorities,
+                             const int32_t updatedBy)
+{
+    assert(roleId_.has_value());
+
+    const auto desired = validatePermissionsPriority(permissions, priorities);
+
+    // 差量对齐：删除多余、更新已有
+    bool isUpdated = false;
+    auto modulePermissions =
+        permissions_ | views::filter([moduleId](const Permission &permission) {
+            return permission.moduleId() == moduleId;
+        });
+    for (auto &permission : modulePermissions)
+    {
+        const auto iter = desired.find(permission.actionId());
+        if (iter == desired.end())
+        {
+            permission.markDeleted();
+            isUpdated = true;
+            continue;
+        }
+        permission.updateInfo(iter->second.enabled(),
+                              iter->second.scope(),
+                              updatedBy);
+        isUpdated |= permission.isUpdated();
+    }
+
+    // 新增缺少的权限
+    const auto existingActionIds =
+        modulePermissions | views::transform([](const Permission &permission) {
+            return permission.actionId();
+        }) |
+        ranges_utils::to<unordered_set>();
+    for (const auto &[actionId, permission] : desired)
+    {
+        if (existingActionIds.contains(actionId))
+        {
+            continue;
+        }
+        permissions_.emplace_back(Permission(*roleId_,
+                                             moduleId,
+                                             actionId,
+                                             permission.enabled(),
+                                             permission.scope(),
+                                             updatedBy));
+        isUpdated = true;
+    }
+
+    if (isUpdated)
+    {
+        markUpdatedBy(updatedBy);
+        markUpdated();
+    }
+    return isUpdated;
+}
+
 void Role::remove(int32_t deletedBy)
 {
     markDeletedBy(deletedBy);
@@ -298,5 +434,13 @@ void Role::restoreDepts(const std::vector<SysRoleDept> &sysRoleDepts)
     roleDepts_ =
         sysRoleDepts |
         views::transform([](const SysRoleDept &rd) { return RoleDept{rd}; }) |
+        ranges_utils::to<vector>();
+}
+
+void Role::restorePermissions(const std::vector<SysPermission> &sysPermissions)
+{
+    permissions_ =
+        sysPermissions |
+        views::transform([](const SysPermission &p) { return Permission{p}; }) |
         ranges_utils::to<vector>();
 }

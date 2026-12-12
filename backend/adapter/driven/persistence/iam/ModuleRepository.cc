@@ -413,6 +413,29 @@ drogon::Task<std::size_t> ModuleRepository::countCodes(
     co_return co_await actionMapper().count(criteria);
 }
 
+Task<vector<ActionPriority>> ModuleRepository::getPrioritiesByModuleId(
+    const int32_t moduleId) const
+{
+    const auto prioritiesInDb = co_await actionPriorityMapper().findBy(
+        Criteria{SysActionPriority::Cols::_module_id, moduleId});
+    co_return prioritiesInDb |
+        views::transform([](const SysActionPriority &priority) {
+            return ActionPriority{priority};
+        }) |
+        ranges_utils::to<vector>();
+}
+
+Task<vector<Action>> ModuleRepository::getActionsByModuleId(
+    const int32_t moduleId) const
+{
+    Criteria criteria{SysAction::Cols::_deleted_by, CompareOperator::IsNull};
+    criteria = criteria && Criteria{SysAction::Cols::_module_id, moduleId};
+
+    co_return co_await actionMapper().findBy(criteria) |
+        views::transform([](const auto &data) { return Action{data}; }) |
+        ranges_utils::to<vector>();
+}
+
 inline SqlGenerator *ModuleRepository::sqlGenerator()
 {
     static const auto sqlGenerator_ = app().getPlugin<SqlGenerator>();

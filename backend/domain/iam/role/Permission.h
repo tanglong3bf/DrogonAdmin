@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Scope.h"
 #include "domain/models/SysPermission.h"
 #include "common/util/Utilities.hpp"
 #include "common/framework/domain/AuditableEntity.h"
@@ -7,23 +8,13 @@
 #include <cstdint>
 
 /**
- * @brief 数据权限范围
- */
-enum class Scope : std::int16_t
-{
-    All = 0,                       ///< 不限制
-    CurrentDeptAndChildDepts = 1,  ///< 本部门及所有子部门
-    CurrentDept = 2,               ///< 本部门
-    CurrentUser = 3                ///< 本人
-};
-
-/**
  * @brief 权限（角色对功能的授权配置）
  */
 class Permission : public AuditableEntity, public ChangeableEntity
 {
     using SysPermission = drogon_model::drogon_admin_db::SysPermission;
-    friend class RoleCqrsRepo;
+    friend class Role;
+    friend class RoleRepository;
 
     /**
      * @brief 准备必备参数的构造
