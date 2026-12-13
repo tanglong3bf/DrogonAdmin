@@ -6,10 +6,10 @@
 #include <drogon/nosql/RedisException.h>
 #include <drogon/nosql/RedisResult.h>
 #include <charconv>
-#include <cstdint>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <cstdint>
 
 using namespace std;
 using namespace drogon;
@@ -70,6 +70,7 @@ void LoginCheckFilter::doFilter(const HttpRequestPtr &req,
             }
         }
         req->getAttributes()->insert("userId", testUserId);
+        req->getAttributes()->insert("testAuth", true);
         fccb();
         return;
     }
@@ -86,9 +87,24 @@ void LoginCheckFilter::doFilter(const HttpRequestPtr &req,
             const auto &userInfo = *result.second;
             const auto jti = userInfo.get("jti", "").asString();
             const auto userId = userInfo["user_id"].as<int32_t>();
+            unordered_set<string> roles;
+            for (const auto item : userInfo["roles"])
+            {
+                roles.insert(item.asString());
+            }
+            unordered_set<string> permissions{};
+            for (const auto &scope : userInfo["permissions"].getMemberNames())
+            {
+                for (const auto &code : userInfo["permissions"][scope])
+                {
+                    permissions.insert(code.asString());
+                }
+            }
             if (jti.empty())
             {
                 req->getAttributes()->insert("userId", userId);
+                req->getAttributes()->insert("roles", roles);
+                req->getAttributes()->insert("permissions", permissions);
                 fccb();
                 return;
             }
@@ -96,7 +112,8 @@ void LoginCheckFilter::doFilter(const HttpRequestPtr &req,
             static const auto redisClient = app().getRedisClient();
             const auto key = "blacklist:" + jti;
             redisClient->execCommandAsync(
-                [req, fcb, fccb, userId](const nosql::RedisResult &res) {
+                [req, fcb, fccb, userId, roles, permissions](
+                    const nosql::RedisResult &res) {
                     if (res.asInteger() == 1)
                     {
                         LOG_WARN << "黑名单命中：userId=" << userId;
@@ -109,12 +126,17 @@ void LoginCheckFilter::doFilter(const HttpRequestPtr &req,
                         return;
                     }
                     req->getAttributes()->insert("userId", userId);
+                    req->getAttributes()->insert("roles", roles);
+                    req->getAttributes()->insert("permissions", permissions);
                     fccb();
                 },
-                [req, fccb, userId](const nosql::RedisException &e) {
+                [req, fccb, userId, roles, permissions](
+                    const nosql::RedisException &e) {
                     // Redis异常时放行，避免缓存故障导致整个系统无法访问
                     LOG_WARN << "查询token黑名单失败：" << e.what();
                     req->getAttributes()->insert("userId", userId);
+                    req->getAttributes()->insert("roles", roles);
+                    req->getAttributes()->insert("permissions", permissions);
                     fccb();
                 },
                 "EXISTS %s",

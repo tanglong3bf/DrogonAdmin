@@ -1,4 +1,5 @@
 #include "common/exception/BusinessException.h"
+#include "common/filter/EndpointPermissions.h"
 #include "common/filter/LoginCheckFilter.h"
 #include "DrogonJwtUtil/src/JwtUtil.h"
 #include <drogon/drogon.h>
@@ -189,6 +190,57 @@ int main(int argc, char *argv[])
         // 实际文件地址：${app.upload_path}/${MD5}.${ext}
         HttpResponsePtr resp = HttpResponse::newFileResponse(format(
             "{}/{}.{}", app().getUploadPath(), fileNameNoExt, extension));
+        ac(resp);
+    });
+
+    // 端点级权限拦截：路由匹配后、handler前，按集中映射表校验JWT携带的功能权限
+    app().registerPreHandlingAdvice([](const HttpRequestPtr &req,
+                                       AdviceCallback &&ac,
+                                       AdviceChainCallback &&accb) {
+        // 测试鉴权放行时不做权限拦截
+        if (req->getAttributes()->find("testAuth"))
+        {
+            accb();
+            return;
+        }
+        const auto *requiredCodes =
+            requiredPermissionCodes(req->getMatchedPathPattern(),
+                                    req->method());
+        // 未登记的端点仅要求登录，不做权限拦截
+        if (requiredCodes == nullptr)
+        {
+            accb();
+            return;
+        }
+        const auto &permissions =
+            req->getAttributes()->get<std::unordered_set<std::string>>(
+                "permissions");
+        for (const auto &code : *requiredCodes)
+        {
+            if (permissions.count(std::string{code}) != 0)
+            {
+                accb();
+                return;
+            }
+        }
+        std::string requiredStr;
+        for (const auto &code : *requiredCodes)
+        {
+            if (!requiredStr.empty())
+            {
+                requiredStr += ",";
+            }
+            requiredStr += code;
+        }
+        LOG_WARN << "权限不足：userId="
+                 << req->getAttributes()->get<int32_t>("userId") << ", "
+                 << req->getMethodString() << " " << req->getPath()
+                 << ", 所需功能代码=" << requiredStr;
+        Json::Value json;
+        json["code"] = -1;
+        json["error"] = "权限不足";
+        auto resp = HttpResponse::newHttpJsonResponse(json);
+        resp->setStatusCode(k403Forbidden);
         ac(resp);
     });
 
