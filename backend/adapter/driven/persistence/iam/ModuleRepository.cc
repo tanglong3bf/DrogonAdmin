@@ -160,7 +160,7 @@ Task<> ModuleRepository::save(const Module &module,
                                     realActionIds[iter - newActionIds.begin()];
                             }
                         }
-                        else if (newPriority.lowId() > INT32_MAX)
+                        if (newPriority.lowId() > INT32_MAX)
                         {
                             const auto iter = ranges::find_if(
                                 newActionIds, [newPriority](int64_t id) {
