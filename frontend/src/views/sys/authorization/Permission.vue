@@ -12,6 +12,16 @@ import { getModuleTree } from '@/api/module'
 import { PermissionScope } from '@/types/enums'
 import type { Module, ActionPriority } from '@/types/module'
 import type { PermissionConfig, Role } from '@/types/role'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
+
+/**
+ * 是否拥有任一角色操作权限
+ */
+const hasOperationPermission = computed(() =>
+  ['permission:update'].some(authStore.hasPermission)
+)
 
 /**
  * 左侧：角色列表
@@ -580,6 +590,7 @@ onMounted(() => {
               <el-table-column label="是否允许" width="90" align="center">
                 <template #default="{ row }">
                   <el-switch
+                    :disabled="!hasOperationPermission"
                     :model-value="row.enabled"
                     @change="
                       (val: string | number | boolean) =>
@@ -594,7 +605,11 @@ onMounted(() => {
                     :model-value="row.scope"
                     size="small"
                     class="action-item-select"
-                    :disabled="!row.enabled || !row.has_data_permission"
+                    :disabled="
+                      !hasOperationPermission ||
+                      !row.enabled ||
+                      !row.has_data_permission
+                    "
                     @change="
                       (val: PermissionScope) => handleScopeChange(row, val)
                     "
@@ -640,6 +655,7 @@ onMounted(() => {
         </el-scrollbar>
         <div class="panel-toolbar" v-if="permissionList.length > 0">
           <el-button
+            v-permission="'permission:update'"
             type="primary"
             :loading="permissionSaving"
             @click="handleSavePermission"
