@@ -133,11 +133,37 @@ const actionLabel = (actionId?: number) => {
   return action ? `${action.name}（${action.code}）` : `功能 #${actionId} 不存在`
 }
 
+/**
+ * 按当前用户权限过滤菜单树，规则与登录时的菜单过滤一致
+ */
+const filterMenuByPermission = (menus: Menu[]): Menu[] =>
+  menus
+    .map(menu => ({
+      ...menu,
+      children: menu.children?.length
+        ? filterMenuByPermission(menu.children)
+        : undefined
+    }))
+    .filter(menu => {
+      if (menu.children?.length) {
+        return true
+      }
+      if (menu.type === MenuType.Menu) {
+        return false
+      }
+      if (menu.action_id === undefined || menu.action_id === null) {
+        return true
+      }
+      const action = actionMap.value.get(menu.action_id)
+      return action !== undefined && authStore.hasPermission(action.code)
+    })
+
 const getMenuData = async () => {
   menuTree.value = await getMenuTree()
   menuTree.value.forEach(node => addChildCount(node))
   menuShow.value = menuTree.value
-  commonStore.setMenuList(menuTree.value)
+  // 侧边栏只展示当前用户有权限的菜单，不能用编辑用的完整菜单树
+  commonStore.setMenuList(filterMenuByPermission(menuTree.value))
 }
 
 const getModuleData = async () => {
@@ -145,7 +171,9 @@ const getModuleData = async () => {
 }
 
 onMounted(async () => {
-  await Promise.all([getMenuData(), getModuleData()])
+  // 菜单过滤依赖模块树提供的功能代码，需先加载
+  await getModuleData()
+  await getMenuData()
 })
 
 const cascaderData = computed<CascaderOption[]>(() => {
