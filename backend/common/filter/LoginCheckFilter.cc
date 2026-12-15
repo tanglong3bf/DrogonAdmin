@@ -1,6 +1,7 @@
 #include "LoginCheckFilter.h"
 
 #include "common/util/JwtPayload.hpp"
+#include "common/util/rangesUtils.hpp"
 #include "DrogonJwtUtil/src/JwtUtil.h"
 #include <drogon/drogon.h>
 #include <drogon/nosql/RedisException.h>
@@ -8,10 +9,12 @@
 #include <charconv>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <system_error>
 #include <cstdint>
 
 using namespace std;
+using namespace std::ranges;
 using namespace drogon;
 using namespace drogon::utils;
 
@@ -84,35 +87,51 @@ void LoginCheckFilter::doFilter(const HttpRequestPtr &req,
         const auto result = jwtUtil_->decode(token);
         if (result.first == tl::jwt::Result::Ok)
         {
-            const auto &userInfo = *result.second;
-            const auto jti = userInfo.get("jti", "").asString();
-            const auto userId = userInfo["user_id"].as<int32_t>();
+            const Json::Value &userInfo = *result.second;
+
+            const string jti = userInfo.get("jti", "").asString();
+            const int32_t userId = userInfo["user_id"].as<int32_t>();
+            const int32_t deptId = userInfo["dept_id"].as<int32_t>();
+
             unordered_set<string> roles;
             for (const auto item : userInfo["roles"])
             {
                 roles.insert(item.asString());
             }
+
             unordered_set<string> permissions{};
+            unordered_map<string, int16_t> permissionScopes{};
             for (const auto &scope : userInfo["permissions"].getMemberNames())
             {
                 for (const auto &code : userInfo["permissions"][scope])
                 {
                     permissions.insert(code.asString());
+                    permissionScopes[code.asString()] =
+                        static_cast<int16_t>(stoi(scope));
                 }
             }
-            if (jti.empty())
-            {
+
+            const auto setAttributes = [=]() {
                 req->getAttributes()->insert("userId", userId);
+                req->getAttributes()->insert("deptId", deptId);
                 req->getAttributes()->insert("roles", roles);
                 req->getAttributes()->insert("permissions", permissions);
+                req->getAttributes()->insert("permissionScopes",
+                                             permissionScopes);
+            };
+
+            if (jti.empty())
+            {
+                setAttributes();
                 fccb();
                 return;
             }
+
             // 登出后的token已加入黑名单，不再放行
             static const auto redisClient = app().getRedisClient();
             const auto key = "blacklist:" + jti;
             redisClient->execCommandAsync(
-                [req, fcb, fccb, userId, roles, permissions](
+                [req, fcb, fccb, userId, setAttributes](
                     const nosql::RedisResult &res) {
                     if (res.asInteger() == 1)
                     {
@@ -125,18 +144,13 @@ void LoginCheckFilter::doFilter(const HttpRequestPtr &req,
                         fcb(resp);
                         return;
                     }
-                    req->getAttributes()->insert("userId", userId);
-                    req->getAttributes()->insert("roles", roles);
-                    req->getAttributes()->insert("permissions", permissions);
+                    setAttributes();
                     fccb();
                 },
-                [req, fccb, userId, roles, permissions](
-                    const nosql::RedisException &e) {
+                [fccb, setAttributes](const nosql::RedisException &e) {
                     // Redis异常时放行，避免缓存故障导致整个系统无法访问
                     LOG_WARN << "查询token黑名单失败：" << e.what();
-                    req->getAttributes()->insert("userId", userId);
-                    req->getAttributes()->insert("roles", roles);
-                    req->getAttributes()->insert("permissions", permissions);
+                    setAttributes();
                     fccb();
                 },
                 "EXISTS %s",

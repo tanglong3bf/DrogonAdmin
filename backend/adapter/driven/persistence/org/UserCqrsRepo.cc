@@ -1,5 +1,6 @@
 #include "application/org/user/UserCqrsRepo.h"
 
+#include "adapter/driven/persistence/ScopeCriteria.h"
 #include "common/util/AttrUtils.hpp"
 #include "common/util/rangesUtils.hpp"
 #include <drogon/HttpAppFramework.h>
@@ -12,19 +13,23 @@ using namespace drogon::orm;
 using namespace drogon_model::drogon_admin_db;
 using namespace drogon_admin;
 
-Task<size_t> UserCqrsRepo::countByQueryReq(
-    const UserQueryRequest &request) const
+Task<size_t> UserCqrsRepo::countByQueryReq(const UserQueryRequest &request,
+                                           const Criteria &scopeCriteria) const
 {
-    Criteria criteria = buildCriteria(request);
+    Criteria criteria = buildCriteria(request) && scopeCriteria;
     co_return co_await userMapper().count(criteria);
 }
 
 // 可用插件重构？？？
 Task<PaginatedResponse<UserResponse>> UserCqrsRepo::getUserPage(
     const UserQueryRequest &request,
+    const DataScope &dataScope,
     const AttributesPtr &attr) const
 {
-    const size_t count = co_await countByQueryReq(request);
+    const auto scopeCriteria = buildScopeCriteria(dataScope,
+                                                  SysUser::Cols::_dept_id,
+                                                  SysUser::Cols::_user_id);
+    const size_t count = co_await countByQueryReq(request, scopeCriteria);
     if (count == 0)
     {
         co_return PaginatedResponse<UserResponse>{1, request.pageSize(), 0, {}};
@@ -38,10 +43,11 @@ Task<PaginatedResponse<UserResponse>> UserCqrsRepo::getUserPage(
         addWarning(attr, "查询页码超出范围，已自动调整到最后一页");
     }
 
-    const auto sysUserList = co_await userMapper()
-                                 .orderBy(SysUser::Cols::_user_id)
-                                 .paginate(page, request.pageSize())
-                                 .findBy(buildCriteria(request));
+    const auto sysUserList =
+        co_await userMapper()
+            .orderBy(SysUser::Cols::_user_id)
+            .paginate(page, request.pageSize())
+            .findBy(buildCriteria(request) && scopeCriteria);
     auto userList = buildUserList(sysUserList);
     // 获取用户id列表
     vector<std::int32_t> userIdList{};

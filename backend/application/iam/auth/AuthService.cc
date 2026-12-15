@@ -105,7 +105,7 @@ Task<LoginResponse> AuthService::login(const LoginRequest &request) const
     }
     static auto *jwtUtil = drogon::app().getPlugin<tl::jwt::JwtUtil>();
 
-    // JWT载荷：用户id、角色代码、已启用权限
+    // JWT载荷：用户id、部门id、角色代码、已启用权限
     const auto jwtData = co_await buildJwtData(*user);
     const auto accessToken = jwtUtil->encode(jwtData);
 
@@ -423,6 +423,7 @@ Task<Json::Value> AuthService::buildJwtData(const User &user) const
 
     Json::Value jwtData;
     jwtData["user_id"] = *user.userId();
+    jwtData["dept_id"] = user.deptId();
     jwtData["roles"] = Json::Value(Json::arrayValue);
     jwtData["permissions"] = Json::Value(Json::objectValue);
     for (const auto &code : roleCodes)
@@ -432,7 +433,7 @@ Task<Json::Value> AuthService::buildJwtData(const User &user) const
     // 按scope分组，值为功能代码数组
     for (const auto &permission : permissions)
     {
-        jwtData["permissions"][std::to_string(permission.scope())].append(
+        jwtData["permissions"][to_string(permission.scope())].append(
             permission.code());
     }
     co_return jwtData;

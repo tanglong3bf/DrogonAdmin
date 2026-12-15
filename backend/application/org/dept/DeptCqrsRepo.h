@@ -17,6 +17,12 @@ class DeptCqrsRepo : public DrAdminObject<DeptCqrsRepo>
      */
     drogon::Task<std::vector<DeptResponse>> getDeptTree() const;
 
+    /**
+     * @brief 获取指定部门及其所有子部门的id
+     */
+    drogon::Task<std::vector<std::int32_t>> getDeptAndChildIds(
+        std::int32_t deptId) const;
+
   protected:
     /**
      * @brief 在树中找到指定id的部门

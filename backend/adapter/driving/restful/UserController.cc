@@ -28,7 +28,10 @@ Task<HttpResponsePtr> UserController::list(const HttpRequestPtr req,
                              page,
                              pageSize,
                              attr};
-    const auto paginated = co_await userService_->getUserList(request, attr);
+    const auto dataScope =
+        co_await dataScopeResolver_->resolve(attr, "user:query");
+    const auto paginated =
+        co_await userService_->getUserList(request, dataScope, attr);
     const auto response = ApiResponse{paginated, attr};
     co_return toResponse(response);
 }
@@ -37,7 +40,13 @@ Task<HttpResponsePtr> UserController::createUser(
     const HttpRequestPtr req,
     const UserCreateRequest request) const
 {
-    const auto createdBy = req->getAttributes()->get<int32_t>("userId");
+    const auto &attr = req->getAttributes();
+    const auto createdBy = attr->get<int32_t>("userId");
+    // 新用户尚无id，传0；本人scope下自然禁止创建
+    co_await dataScopeResolver_->require(attr,
+                                         "user:create",
+                                         request.deptId(),
+                                         0);
     co_await userService_->createUser(request, createdBy);
     co_return HttpResponse::newHttpResponse(k201Created, CT_NONE);
 }
@@ -47,8 +56,11 @@ Task<HttpResponsePtr> UserController::updateUser(
     const std::int32_t userId,
     const UserUpdateRequest request) const
 {
-    const auto updatedBy = req->getAttributes()->get<int32_t>("userId");
-    co_await userService_->updateUser(userId, request, updatedBy);
+    const auto &attr = req->getAttributes();
+    const auto updatedBy = attr->get<int32_t>("userId");
+    const auto dataScope =
+        co_await dataScopeResolver_->resolve(attr, "user:update");
+    co_await userService_->updateUser(userId, request, updatedBy, dataScope);
     co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);
 }
 
@@ -56,8 +68,6 @@ Task<HttpResponsePtr> UserController::deleteUser(
     const HttpRequestPtr req,
     const std::int32_t userId) const
 {
-    const auto deletedBy = req->getAttributes()->get<int32_t>("userId");
-
     const auto versionStr = req->getParameter("version");
     if (!isInteger(versionStr))
     {
@@ -78,6 +88,11 @@ Task<HttpResponsePtr> UserController::deleteUser(
                                 drogon::k422UnprocessableEntity);
     }
 
-    co_await userService_->deleteUser(userId, version, deletedBy);
+    const auto &attr = req->getAttributes();
+    const auto deletedBy = attr->get<int32_t>("userId");
+    const auto dataScope =
+        co_await dataScopeResolver_->resolve(attr, "user:delete");
+
+    co_await userService_->deleteUser(userId, version, deletedBy, dataScope);
     co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);
 }

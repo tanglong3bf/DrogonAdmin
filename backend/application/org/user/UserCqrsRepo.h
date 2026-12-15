@@ -3,6 +3,7 @@
 #include "dto/UserQueryRequest.h"
 #include "dto/UserResponse.h"
 #include "domain/models/SysUser.h"
+#include "domain/iam/role/DataScope.h"
 #include "common/framework/DrAdminObject.hpp"
 #include "common/util/PaginatedResponse.hpp"
 #include <drogon/orm/CoroMapper.h>
@@ -21,6 +22,7 @@ class UserCqrsRepo : public DrAdminObject<UserCqrsRepo>
      */
     drogon::Task<PaginatedResponse<UserResponse>> getUserPage(
         const UserQueryRequest &request,
+        const DataScope &dataScope,
         const drogon::AttributesPtr &attr) const;
 
   protected:
@@ -35,7 +37,8 @@ class UserCqrsRepo : public DrAdminObject<UserCqrsRepo>
      * @brief 根据查询条件，统计数量
      */
     drogon::Task<std::size_t> countByQueryReq(
-        const UserQueryRequest &request) const;
+        const UserQueryRequest &request,
+        const drogon::orm::Criteria &scopeCriteria) const;
 
     static UserMapper userMapper();
     static UserRoleMapper userRoleMapper();

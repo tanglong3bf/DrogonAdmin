@@ -8,6 +8,19 @@ using namespace drogon::orm;
 using namespace tl::sql;
 using namespace drogon_model::drogon_admin_db;
 
+namespace
+{
+/// 递归收集部门子树的所有id
+void collectDeptIds(const DeptResponse &dept, vector<int32_t> &ids)
+{
+    ids.push_back(dept.deptId());
+    for (const auto &child : dept.children())
+    {
+        collectDeptIds(child, ids);
+    }
+}
+}  // namespace
+
 SqlGenerator *DeptCqrsRepo::sqlGenerator()
 {
     static auto *plugin = app().getPlugin<tl::sql::SqlGenerator>();
@@ -26,6 +39,22 @@ Task<vector<DeptResponse>> DeptCqrsRepo::getDeptTree() const
     const auto dbResult = co_await dbClient()->execSqlCoro(sql);
 
     co_return buildTree(dbResult);
+}
+
+Task<vector<int32_t>> DeptCqrsRepo::getDeptAndChildIds(
+    const std::int32_t deptId) const
+{
+    const auto tree = co_await getDeptTree();
+    const auto *dept = findById(tree, deptId);
+    vector<int32_t> ids;
+    if (dept == nullptr)
+    {
+        // 部门不在树中（如已删除），仅保留本部门id
+        ids.push_back(deptId);
+        co_return ids;
+    }
+    collectDeptIds(*dept, ids);
+    co_return ids;
 }
 
 DeptResponse *DeptCqrsRepo::findById(const vector<DeptResponse> &tree,

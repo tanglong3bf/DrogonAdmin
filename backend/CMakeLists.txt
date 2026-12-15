@@ -41,6 +41,7 @@ aux_source_directory(application/iam/role/dto ROLE_DTO_SRC)
 aux_source_directory(application/iam/module MODULE_SERVICE_SRC)
 aux_source_directory(application/iam/module/dto MODULE_DTO_SRC)
 aux_source_directory(application/iam/menu MENU_SERVICE_SRC)
+aux_source_directory(application/iam/scope SCOPE_SERVICE_SRC)
 aux_source_directory(application/org/dept DEPT_SERVICE_SRC)
 aux_source_directory(application/org/user USER_SERVICE_SRC)
 aux_source_directory(application/org/user/dto USER_DTO_SRC)
@@ -76,6 +77,7 @@ target_sources(
           ${MODULE_SERVICE_SRC}
           ${MODULE_DTO_SRC}
           ${MENU_SERVICE_SRC}
+          ${SCOPE_SERVICE_SRC}
           ${DEPT_SERVICE_SRC}
           ${USER_SERVICE_SRC}
           ${USER_DTO_SRC}
