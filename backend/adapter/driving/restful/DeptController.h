@@ -4,6 +4,7 @@
 #include "application/org/dept/DeptCreateRequest.h"
 #include "application/org/dept/DeptSortRequest.h"
 #include "application/org/dept/DeptUpdateRequest.h"
+#include "application/iam/scope/DataScopeResolver.h"
 #include <drogon/HttpController.h>
 #include <drogon/DrClassMap.h>
 
@@ -71,4 +72,6 @@ class DeptController : public drogon::HttpController<DeptController>
   private:
     DeptServicePtr deptService_{
         drogon::DrClassMap::getSingleInstance<DeptService>()};
+    DataScopeResolverPtr dataScopeResolver_{
+        drogon::DrClassMap::getSingleInstance<DataScopeResolver>()};
 };

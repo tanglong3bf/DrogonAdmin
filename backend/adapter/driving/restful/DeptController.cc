@@ -5,9 +5,12 @@
 using namespace drogon;
 
 Task<HttpResponsePtr> DeptController::getDeptTree(
-    const HttpRequestPtr /* req */) const
+    const HttpRequestPtr req) const
 {
-    const auto tree = co_await deptService_->getDeptTree();
+    const auto dataScope =
+        co_await dataScopeResolver_->resolve(req->getAttributes(),
+                                             "dept:query");
+    const auto tree = co_await deptService_->getDeptTree(dataScope);
     co_return toResponse(tree);
 }
 
@@ -16,6 +19,11 @@ Task<HttpResponsePtr> DeptController::createDept(
     const DeptCreateRequest request) const
 {
     const auto createdBy = req->getAttributes()->get<int32_t>("userId");
+    // 新部门尚无id，targetUserId传0；根部门(parentId为空)仅All范围可建
+    co_await dataScopeResolver_->require(req->getAttributes(),
+                                         "dept:create",
+                                         request.parentId().value_or(0),
+                                         0);
     co_await deptService_->createDept(request, createdBy);
     co_return HttpResponse::newHttpResponse(k201Created, CT_NONE);
 }
@@ -26,7 +34,10 @@ Task<HttpResponsePtr> DeptController::updateDept(
     const DeptUpdateRequest request) const
 {
     const auto updatedBy = req->getAttributes()->get<int32_t>("userId");
-    co_await deptService_->updateDept(deptId, request, updatedBy);
+    const auto dataScope =
+        co_await dataScopeResolver_->resolve(req->getAttributes(),
+                                             "dept:update");
+    co_await deptService_->updateDept(deptId, request, updatedBy, dataScope);
     co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);
 }
 
@@ -34,6 +45,9 @@ Task<HttpResponsePtr> DeptController::deleteDept(const HttpRequestPtr req,
                                                  const int32_t deptId) const
 {
     const auto deletedBy = req->getAttributes()->get<int32_t>("userId");
+    const auto dataScope =
+        co_await dataScopeResolver_->resolve(req->getAttributes(),
+                                             "dept:delete");
 
     const auto versionStr = req->getParameter("version");
     if (!isInteger(versionStr))
@@ -55,7 +69,7 @@ Task<HttpResponsePtr> DeptController::deleteDept(const HttpRequestPtr req,
                                 drogon::k422UnprocessableEntity);
     }
 
-    co_await deptService_->deleteDept(deptId, version, deletedBy);
+    co_await deptService_->deleteDept(deptId, version, deletedBy, dataScope);
     co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);
 }
 
@@ -64,6 +78,8 @@ Task<HttpResponsePtr> DeptController::sortDept(
     const DeptSortRequest request) const
 {
     const auto updatedBy = req->getAttributes()->get<int32_t>("userId");
-    co_await deptService_->sortDept(request, updatedBy);
+    const auto dataScope =
+        co_await dataScopeResolver_->resolve(req->getAttributes(), "dept:sort");
+    co_await deptService_->sortDept(request, updatedBy, dataScope);
     co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);
 }

@@ -19,6 +19,26 @@ void collectDeptIds(const DeptResponse &dept, vector<int32_t> &ids)
         collectDeptIds(child, ids);
     }
 }
+
+/// 部门行是否在数据权限范围内
+bool inScope(const DataScope &dataScope, const int32_t deptId)
+{
+    switch (dataScope.scope)
+    {
+        case Scope::All:
+            return true;
+        case Scope::CurrentDeptAndChildDepts:
+            return std::ranges::find(dataScope.deptIds, deptId) !=
+                   dataScope.deptIds.end();
+        case Scope::CurrentDept:
+            return deptId == dataScope.deptId;
+        case Scope::CurrentUser:
+            // 部门无“本人归属”概念，误配该scope按无数据兜底
+            return false;
+    }
+    LOG_ERROR << "错误的 Scope :" << static_cast<int32_t>(dataScope.scope);
+    return false;
+}
 }  // namespace
 
 SqlGenerator *DeptCqrsRepo::sqlGenerator()
@@ -33,18 +53,20 @@ DbClientPtr DeptCqrsRepo::dbClient()
     return dbClient;
 }
 
-Task<vector<DeptResponse>> DeptCqrsRepo::getDeptTree() const
+Task<vector<DeptResponse>> DeptCqrsRepo::getDeptTree(
+    const DataScope &dataScope) const
 {
     const auto sql = sqlGenerator()->getSql("get_dept_tree");
     const auto dbResult = co_await dbClient()->execSqlCoro(sql);
 
-    co_return buildTree(dbResult);
+    co_return buildTree(dbResult, dataScope);
 }
 
 Task<vector<int32_t>> DeptCqrsRepo::getDeptAndChildIds(
     const std::int32_t deptId) const
 {
-    const auto tree = co_await getDeptTree();
+    // 内部计算子树，不受数据权限影响
+    const auto tree = co_await getDeptTree(DataScope{});
     const auto *dept = findById(tree, deptId);
     vector<int32_t> ids;
     if (dept == nullptr)
@@ -79,22 +101,30 @@ DeptResponse *DeptCqrsRepo::findById(const vector<DeptResponse> &tree,
     return nullptr;
 };
 
-vector<DeptResponse> DeptCqrsRepo::buildTree(const Result &dbResult) const
+vector<DeptResponse> DeptCqrsRepo::buildTree(const Result &dbResult,
+                                             const DataScope &dataScope) const
 {
     vector<DeptResponse> result;
     result.reserve(10);
     for (const auto &row : dbResult)
     {
+        const auto deptId = row["dept_id"].as<int32_t>();
+        if (!inScope(dataScope, deptId))
+        {
+            continue;
+        }
         DeptResponse item{Dept{SysDept{row}}};
         if (item.parentId())
         {
             auto *parent = findById(result, *item.parentId());
-            parent->addChild(item);
+            if (parent != nullptr)
+            {
+                parent->addChild(item);
+                continue;
+            }
         }
-        else
-        {
-            result.emplace_back(item);
-        }
+        // 无父节点：根部门，或父部门被数据权限过滤掉而成为子树根
+        result.emplace_back(item);
     }
     return result;
 }
