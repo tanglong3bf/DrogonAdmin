@@ -24,6 +24,7 @@ Task<> DeptService::createDept(const DeptCreateRequest &request,
 {
     auto dept = co_await deptAssembler_->fromCreateRequest(request, createdBy);
     co_await deptRepository_->save(dept);
+    deptCqrsRepo_->invalidateCache();
     LOG_INFO << "部门创建成功：deptId=" << dept.deptId().value_or(0)
              << ", name=" << request.name() << ", parentId="
              << (request.parentId() ? to_string(*request.parentId()) : "(null)")
@@ -47,6 +48,7 @@ Task<> DeptService::updateDept(const std::int32_t deptId,
                                       request.version(),
                                       updatedBy);
     co_await deptRepository_->save(*dept);
+    deptCqrsRepo_->invalidateCache();
     LOG_INFO << "部门更新成功：deptId=" << deptId
              << ", updatedBy=" << updatedBy;
 }
@@ -67,21 +69,25 @@ Task<> DeptService::deleteDept(const std::int32_t deptId,
 
     co_await deptHandler_->deleteDept(*dept, version, deletedBy);
 
-    const auto trans = co_await app().getDbClient()->newTransactionCoro();
-    try
     {
-        co_await deptRepository_->save(*dept, trans);
-        // 跨聚合删除关联数据
-        co_await roleService_->deleteExcludingDept(deptId, trans);
-        LOG_INFO << "部门删除成功：deptId=" << deptId
-                 << ", deletedBy=" << deletedBy;
+        const auto trans = co_await app().getDbClient()->newTransactionCoro();
+        try
+        {
+            co_await deptRepository_->save(*dept, trans);
+            // 跨聚合删除关联数据
+            co_await roleService_->deleteExcludingDept(deptId, trans);
+            LOG_INFO << "部门删除成功：deptId=" << deptId
+                     << ", deletedBy=" << deletedBy;
+        }
+        catch (const drogon::orm::DrogonDbException &e)
+        {
+            LOG_ERROR << e.base().what();
+            trans->rollback();
+            throw e;
+        }
     }
-    catch (const drogon::orm::DrogonDbException &e)
-    {
-        LOG_ERROR << e.base().what();
-        trans->rollback();
-        throw e;
-    }
+    // 事务提交后失效部门缓存
+    deptCqrsRepo_->invalidateCache();
 }
 
 Task<> DeptService::sortDept(const DeptSortRequest &request,
@@ -130,6 +136,7 @@ Task<> DeptService::sortDept(const DeptSortRequest &request,
     }
 
     co_await deptRepository_->multiSave(sortResult, versions);
+    deptCqrsRepo_->invalidateCache();
     LOG_INFO << "部门排序成功：parentId="
              << (request.parentId() ? to_string(*request.parentId()) : "(null)")
              << ", count=" << sortResult.size();
