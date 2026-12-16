@@ -141,3 +141,8 @@ Task<> DeptService::sortDept(const DeptSortRequest &request,
              << (request.parentId() ? to_string(*request.parentId()) : "(null)")
              << ", count=" << sortResult.size();
 }
+
+void DeptService::invalidateCache() const
+{
+    deptCqrsRepo_->invalidateCache();
+}

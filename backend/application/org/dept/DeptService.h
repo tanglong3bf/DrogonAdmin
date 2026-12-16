@@ -51,6 +51,11 @@ class DeptService : public DrAdminObject<DeptService>
                             const std::int32_t updatedBy,
                             const DataScope &dataScope) const;
 
+    /**
+     * @brief 使部门树进程内缓存失效
+     */
+    void invalidateCache() const;
+
   private:
     DeptCqrsRepoPtr deptCqrsRepo_{
         drogon::DrClassMap::getSingleInstance<DeptCqrsRepo>()};

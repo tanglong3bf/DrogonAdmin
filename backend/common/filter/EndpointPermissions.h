@@ -37,6 +37,10 @@ inline const std::vector<std::string_view> *requiredPermissionCodes(
         {"/dept/([1-9]\\d*)", drogon::Patch, {"dept:update"}},
         {"/dept/([1-9]\\d*)", drogon::Delete, {"dept:delete"}},
         {"/dept/sort", drogon::Post, {"dept:sort"}},
+        // 测试辅助：仅 base.sql 授予测试角色
+        {"/test/cache/dept/invalidate",
+         drogon::Post,
+         {"test:cache:invalidate"}},
         // 用户管理
         {"/user", drogon::Get, {"user:query"}},
         {"/user", drogon::Post, {"user:create"}},

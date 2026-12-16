@@ -83,3 +83,10 @@ Task<HttpResponsePtr> DeptController::sortDept(
     co_await deptService_->sortDept(request, updatedBy, dataScope);
     co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);
 }
+
+Task<HttpResponsePtr> DeptController::invalidateDeptCache(
+    const HttpRequestPtr /*req*/) const
+{
+    deptService_->invalidateCache();
+    co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);
+}

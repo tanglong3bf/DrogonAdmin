@@ -32,6 +32,10 @@ class DeptController : public drogon::HttpController<DeptController>
                   "/dept/sort",
                   drogon::Post,
                   drogon::Options);
+    ADD_METHOD_TO(DeptController::invalidateDeptCache,
+                  "/test/cache/dept/invalidate",
+                  drogon::Post,
+                  drogon::Options);
     METHOD_LIST_END
 
     /**
@@ -68,6 +72,12 @@ class DeptController : public drogon::HttpController<DeptController>
     drogon::Task<drogon::HttpResponsePtr> sortDept(
         const drogon::HttpRequestPtr req,
         const DeptSortRequest request) const;
+
+    /**
+     * @brief 测试辅助：使部门缓存失效
+     */
+    drogon::Task<drogon::HttpResponsePtr> invalidateDeptCache(
+        const drogon::HttpRequestPtr req) const;
 
   private:
     DeptServicePtr deptService_{
