@@ -130,6 +130,14 @@ def init_db_schema():
     会话开始前检查 DB、Redis 和后端是否可用，并重建表结构。
     每个用例通过自己的 SQL 准备数据。
     """
+    db_name = PG_CONFIG["dbname"]
+    if not db_name.endswith("_test_db"):
+        pytest.exit(
+            f"预检失败：拒绝在非测试数据库 {db_name} 上重建表结构；"
+            "数据库名必须以 _test_db 结尾",
+            1,
+        )
+
     try:
         conn = psycopg2.connect(**PG_CONFIG)
         conn.close()
