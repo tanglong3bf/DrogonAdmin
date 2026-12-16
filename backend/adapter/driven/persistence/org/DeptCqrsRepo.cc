@@ -1,6 +1,7 @@
 #include "application/org/dept/DeptCqrsRepo.h"
 
 #include <drogon/HttpAppFramework.h>
+#include <drogon/orm/CoroMapper.h>
 
 using namespace std;
 using namespace drogon;
@@ -19,26 +20,6 @@ void collectDeptIds(const DeptResponse &dept, vector<int32_t> &ids)
         collectDeptIds(child, ids);
     }
 }
-
-/// 部门行是否在数据权限范围内
-bool inScope(const DataScope &dataScope, const int32_t deptId)
-{
-    switch (dataScope.scope)
-    {
-        case Scope::All:
-            return true;
-        case Scope::CurrentDeptAndChildDepts:
-            return std::ranges::find(dataScope.deptIds, deptId) !=
-                   dataScope.deptIds.end();
-        case Scope::CurrentDept:
-            return deptId == dataScope.deptId;
-        case Scope::CurrentUser:
-            // 部门无“本人归属”概念，误配该scope按无数据兜底
-            return false;
-    }
-    LOG_ERROR << "错误的 Scope :" << static_cast<int32_t>(dataScope.scope);
-    return false;
-}
 }  // namespace
 
 SqlGenerator *DeptCqrsRepo::sqlGenerator()
@@ -56,10 +37,48 @@ DbClientPtr DeptCqrsRepo::dbClient()
 Task<vector<DeptResponse>> DeptCqrsRepo::getDeptTree(
     const DataScope &dataScope) const
 {
-    const auto sql = sqlGenerator()->getSql("get_dept_tree");
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
-
-    co_return buildTree(dbResult, dataScope);
+    switch (dataScope.scope)
+    {
+        case Scope::All:
+        {
+            const auto sql = sqlGenerator()->getSql("get_dept_tree");
+            const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+            co_return buildTree(dbResult);
+        }
+        case Scope::CurrentDeptAndChildDepts:
+        {
+            // 以操作者本部门为递归根，只查该子树
+            ParamList params{{"dept_id", dataScope.deptId}};
+            const auto sql = sqlGenerator()->getSql("get_dept_subtree", params);
+            const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+            co_return buildTree(dbResult);
+        }
+        case Scope::CurrentDept:
+        {
+            // 仅本部门，主键单行查询
+            CoroMapper<SysDept> mapper{dbClient()};
+            try
+            {
+                const auto sysDept = co_await mapper.findOne(
+                    Criteria{SysDept::Cols::_dept_id, dataScope.deptId} &&
+                    Criteria{SysDept::Cols::_deleted_by,
+                             CompareOperator::IsNull});
+                vector<DeptResponse> tree;
+                tree.emplace_back(Dept{sysDept});
+                co_return tree;
+            }
+            catch (const orm::UnexpectedRows &)
+            {
+                co_return {};
+            }
+        }
+        case Scope::CurrentUser:
+            // 部门无“本人归属”概念，误配该scope不发查询直接无数据
+            co_return {};
+    }
+    LOG_ERROR << "错误的 Scope :" << static_cast<int32_t>(dataScope.scope);
+    // 非法scope按无数据兜底
+    co_return {};
 }
 
 Task<vector<int32_t>> DeptCqrsRepo::getDeptAndChildIds(
@@ -101,18 +120,12 @@ DeptResponse *DeptCqrsRepo::findById(const vector<DeptResponse> &tree,
     return nullptr;
 };
 
-vector<DeptResponse> DeptCqrsRepo::buildTree(const Result &dbResult,
-                                             const DataScope &dataScope) const
+vector<DeptResponse> DeptCqrsRepo::buildTree(const Result &dbResult) const
 {
     vector<DeptResponse> result;
     result.reserve(10);
     for (const auto &row : dbResult)
     {
-        const auto deptId = row["dept_id"].as<int32_t>();
-        if (!inScope(dataScope, deptId))
-        {
-            continue;
-        }
         DeptResponse item{Dept{SysDept{row}}};
         if (item.parentId())
         {
@@ -123,7 +136,7 @@ vector<DeptResponse> DeptCqrsRepo::buildTree(const Result &dbResult,
                 continue;
             }
         }
-        // 无父节点：根部门，或父部门被数据权限过滤掉而成为子树根
+        // 无父节点：根部门，或父部门不在本次查询范围内（如子树锚点）
         result.emplace_back(item);
     }
     return result;
