@@ -4,6 +4,7 @@
 #include "dto/ChangePasswordRequest.h"
 #include "dto/UploadAvatarResponse.h"
 #include "dto/UserInfoUpdateRequest.h"
+#include "dto/UserResponse.h"
 #include "UserUpdater.h"
 #include "domain/org/user/AvatarStorage.h"
 #include "common/framework/DrAdminObject.hpp"
@@ -31,6 +32,11 @@ class UserCenterService : public DrAdminObject<UserCenterService>
         std::int32_t userId,
         const AvatarFileData &fileData,
         std::int32_t version) const;
+
+    /**
+     * @brief 获取当前登录用户完整信息
+     */
+    drogon::Task<UserResponse> getCurrentUser(std::int32_t userId) const;
 
   private:
     UserUpdaterPtr userUpdater_{

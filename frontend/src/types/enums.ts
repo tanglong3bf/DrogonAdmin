@@ -49,3 +49,13 @@ export enum MenuType {
   Page = 1, // 页面
   OutLink = 2 // 外链
 }
+
+/**
+ * 数据权限范围
+ */
+export enum PermissionScope {
+  All = 0, // 不限制
+  CurrentDeptAndChildDepts = 1, // 本部门及所有子部门
+  CurrentDept = 2, // 本部门
+  CurrentUser = 3 // 本人
+}

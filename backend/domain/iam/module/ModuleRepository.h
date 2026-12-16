@@ -87,6 +87,18 @@ class ModuleRepository : public DrAdminObject<ModuleRepository>
         const std::vector<int32_t> &actionIds,
         const std::vector<std::string> &codes) const;
 
+    /**
+     * @brief 获取指定模块的功能优先级关系
+     */
+    drogon::Task<std::vector<ActionPriority>> getPrioritiesByModuleId(
+        std::int32_t moduleId) const;
+
+    /**
+     * @brief 获取指定模块下的所有功能
+     */
+    drogon::Task<std::vector<Action>> getActionsByModuleId(
+        std::int32_t moduleId) const;
+
   private:
     static SqlGenerator *sqlGenerator();
     static SysModuleMapper moduleMapper(

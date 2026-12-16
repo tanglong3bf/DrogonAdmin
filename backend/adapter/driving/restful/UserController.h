@@ -1,5 +1,6 @@
 #pragma once
 
+#include "application/iam/scope/DataScopeResolver.h"
 #include "application/org/user/UserService.h"
 #include "application/org/user/dto/UserCreateRequest.h"
 #include <drogon/HttpController.h>
@@ -67,4 +68,6 @@ class UserController : public drogon::HttpController<UserController>
   private:
     UserServicePtr userService_{
         drogon::DrClassMap::getSingleInstance<UserService>()};
+    DataScopeResolverPtr dataScopeResolver_{
+        drogon::DrClassMap::getSingleInstance<DataScopeResolver>()};
 };

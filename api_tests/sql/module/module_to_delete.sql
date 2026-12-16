@@ -4,8 +4,8 @@ TRUNCATE TABLE "public"."sys_role", "public"."sys_permission", "public"."sys_mod
 INSERT INTO public.sys_role VALUES (1, '超级管理员', 'admin', '分配了user:*权限', 0, NULL, 0, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', NULL, NULL);
 
 -- 权限表数据
-INSERT INTO public.sys_permission VALUES (1, 3, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', NULL, NULL);
-INSERT INTO public.sys_permission VALUES (1, 4, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', NULL, NULL);
+INSERT INTO public.sys_permission VALUES (1, 5, 3, 1, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000');
+INSERT INTO public.sys_permission VALUES (1, 5, 4, 1, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000');
 
 -- 模块表数据
 INSERT INTO public.sys_module VALUES (1, '模块-1', '已经被软删除的模块', 0, NULL, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000');

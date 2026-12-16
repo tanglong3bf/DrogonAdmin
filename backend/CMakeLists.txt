@@ -41,6 +41,7 @@ aux_source_directory(application/iam/role/dto ROLE_DTO_SRC)
 aux_source_directory(application/iam/module MODULE_SERVICE_SRC)
 aux_source_directory(application/iam/module/dto MODULE_DTO_SRC)
 aux_source_directory(application/iam/menu MENU_SERVICE_SRC)
+aux_source_directory(application/iam/scope SCOPE_SERVICE_SRC)
 aux_source_directory(application/org/dept DEPT_SERVICE_SRC)
 aux_source_directory(application/org/user USER_SERVICE_SRC)
 aux_source_directory(application/org/user/dto USER_DTO_SRC)
@@ -51,6 +52,7 @@ aux_source_directory(domain/iam/menu MENU_DOMAIN_SRC)
 aux_source_directory(domain/org/dept DEPT_DOMAIN_SRC)
 aux_source_directory(domain/org/user USER_DOMAIN_SRC)
 aux_source_directory(common/exception EXCEPTION_SRC)
+aux_source_directory(common/filter FILTER_SRC)
 aux_source_directory(common/framework/domain COMMON_DOMAIN_SRC)
 aux_source_directory(common/util/plugins/DrogonJwtUtil/src JWT_SRC)
 aux_source_directory(common/util/plugins/SqlGenerator/src SQL_GENERATOR_SRC)
@@ -75,6 +77,7 @@ target_sources(
           ${MODULE_SERVICE_SRC}
           ${MODULE_DTO_SRC}
           ${MENU_SERVICE_SRC}
+          ${SCOPE_SERVICE_SRC}
           ${DEPT_SERVICE_SRC}
           ${USER_SERVICE_SRC}
           ${USER_DTO_SRC}
@@ -85,6 +88,7 @@ target_sources(
           ${DEPT_DOMAIN_SRC}
           ${USER_DOMAIN_SRC}
           ${EXCEPTION_SRC}
+          ${FILTER_SRC}
           ${COMMON_DOMAIN_SRC}
           ${JWT_SRC}
           ${SQL_GENERATOR_SRC}

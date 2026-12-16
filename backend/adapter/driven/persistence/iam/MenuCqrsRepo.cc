@@ -28,6 +28,23 @@ Task<vector<MenuResponse>> MenuCqrsRepo::getMenuTree() const
     co_return buildTree(dbResult);
 }
 
+Task<vector<MenuResponse>> MenuCqrsRepo::getMenuTreeByActions(
+    const vector<string> &actionCodes) const
+{
+    Json::Value actionCodesJson(Json::arrayValue);
+    for (const auto &code : actionCodes)
+    {
+        actionCodesJson.append(code);
+    }
+    const auto sql = sqlGenerator()->getSql(
+        "get_menu_tree_by_actions",
+        {{"action_codes", actionCodesJson},
+         {"has_actions", static_cast<int32_t>(actionCodes.empty() ? 0 : 1)}});
+    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+
+    co_return buildTree(dbResult);
+}
+
 MenuResponse *MenuCqrsRepo::findById(const vector<MenuResponse> &tree,
                                      const int32_t menuId) const
 {

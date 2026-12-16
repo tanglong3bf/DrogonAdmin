@@ -8,6 +8,7 @@
 #include "dto/UserResponse.h"
 #include "dto/UserUpdateRequest.h"
 #include "domain/org/user/UserRepository.h"
+#include "domain/iam/role/DataScope.h"
 #include "common/framework/DrAdminObject.hpp"
 #include "common/util/PaginatedResponse.hpp"
 #include <drogon/utils/coroutine.h>
@@ -24,6 +25,7 @@ class UserService : public DrAdminObject<UserService>
      */
     drogon::Task<PaginatedResponse<UserResponse>> getUserList(
         const UserQueryRequest &request,
+        const DataScope &dataScope,
         const drogon::AttributesPtr &attr) const;
 
     /**
@@ -37,14 +39,16 @@ class UserService : public DrAdminObject<UserService>
      */
     drogon::Task<> updateUser(std::int32_t userId,
                               const UserUpdateRequest &request,
-                              std::int32_t updatedBy) const;
+                              std::int32_t updatedBy,
+                              const DataScope &dataScope) const;
 
     /**
      * @brief 删除用户
      */
     drogon::Task<> deleteUser(std::int32_t userId,
                               std::int32_t version,
-                              std::int32_t deletedBy) const;
+                              std::int32_t deletedBy,
+                              const DataScope &dataScope) const;
 
   private:
     UserCqrsRepoPtr userCqrsRepo_{

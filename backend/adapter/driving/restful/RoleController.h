@@ -3,6 +3,7 @@
 #include "application/iam/role/RoleService.h"
 #include "application/iam/role/dto/RoleCreateRequest.h"
 #include "application/iam/role/dto/RoleUpdateRequest.h"
+#include "application/iam/role/dto/PermissionUpdateRequest.h"
 #include <drogon/HttpController.h>
 
 class RoleController : public drogon::HttpController<RoleController>
@@ -29,6 +30,14 @@ class RoleController : public drogon::HttpController<RoleController>
                   "/role/assignable?dept_id={}",
                   drogon::Get,
                   drogon::Options);
+    ADD_METHOD_VIA_REGEX(RoleController::getPermissionList,
+                         "/role/([1-9]\\d*)/permission",
+                         drogon::Get,
+                         drogon::Options);
+    ADD_METHOD_VIA_REGEX(RoleController::updatePermissionList,
+                         "/role/([1-9]\\d*)/permission",
+                         drogon::Put,
+                         drogon::Options);
     METHOD_LIST_END
 
     /**
@@ -78,6 +87,23 @@ class RoleController : public drogon::HttpController<RoleController>
     drogon::Task<drogon::HttpResponsePtr> getAssignableRoles(
         const drogon::HttpRequestPtr req,
         const std::int32_t deptId) const;
+
+    /**
+     * @brief 获取指定角色在指定模块的权限列表
+     *
+     * @param roleId 角色id（路径参数）
+     */
+    drogon::Task<drogon::HttpResponsePtr> getPermissionList(
+        const drogon::HttpRequestPtr req,
+        const std::int32_t roleId) const;
+
+    /**
+     * @brief 更新指定角色在指定模块的权限列表
+     */
+    drogon::Task<drogon::HttpResponsePtr> updatePermissionList(
+        drogon::HttpRequestPtr req,
+        std::int32_t roleId,
+        PermissionUpdateRequest request) const;
 
   private:
     RoleServicePtr roleService_{

@@ -1,18 +1,22 @@
 #pragma once
 
+#include "PermissionConfig.h"
 #include "RoleDept.h"
 #include "RelationType.h"
 #include "QuotaType.h"
+#include "domain/iam/role/Permission.h"
 #include "domain/models/SysRole.h"
 #include "common/framework/domain/AuditableEntity.h"
 #include "common/framework/domain/ChangeableEntity.h"
 #include "common/util/ParamGetter.hpp"
 #include "domain/models/SysRoleDept.h"
+#include <unordered_map>
 
 class Role : public AuditableEntity, public ChangeableEntity
 {
     using SysRole = drogon_model::drogon_admin_db::SysRole;
     using SysRoleDept = drogon_model::drogon_admin_db::SysRoleDept;
+    using SysPermission = drogon_model::drogon_admin_db::SysPermission;
 
   public:
     /**
@@ -56,6 +60,14 @@ class Role : public AuditableEntity, public ChangeableEntity
     bool updateRoleDepts(const std::vector<int32_t> &newDeptIds,
                          const int32_t updatedBy);
 
+    /**
+     * @brief 差量更新指定模块下的权限配置，并校验功能优先级核心规则
+     */
+    bool updatePermissions(std::int32_t moduleId,
+                           const std::vector<PermissionConfig> &permissions,
+                           const std::vector<PermissionPriority> &priorities,
+                           std::int32_t updatedBy);
+
     void remove(std::int32_t deletedBy);
 
     GETTER(roleId)
@@ -65,8 +77,9 @@ class Role : public AuditableEntity, public ChangeableEntity
     GETTER(quotaType)
     GETTER(userQuota)
     GETTER(relationType)
-    GETTER(roleDepts)
     GETTER(version)
+    GETTER(roleDepts)
+    GETTER(permissions)
 
     /**
      * @brief 追加部门（仅新增，不删除已有角色）
@@ -87,6 +100,18 @@ class Role : public AuditableEntity, public ChangeableEntity
     // 仓储重建聚合时调用
     void restoreDepts(const std::vector<SysRoleDept> &sysRoleDepts);
 
+    // 仓储重建聚合时调用
+    void restorePermissions(const std::vector<SysPermission> &sysPermissions);
+
+  protected:
+    /**
+     * @brief 校验权限配置满足功能优先级核心规则，返回归一后的期望配置
+     */
+    std::unordered_map<std::int32_t, PermissionConfig>
+    validatePermissionsPriority(
+        const std::vector<PermissionConfig> &permissions,
+        const std::vector<PermissionPriority> &priorities) const;
+
   private:
     // 新增时没有id
     std::optional<std::int32_t> roleId_;      ///< 角色id
@@ -98,4 +123,5 @@ class Role : public AuditableEntity, public ChangeableEntity
     RelationType relationType_;               ///< 部门关联关系
     std::int32_t version_;                    ///< 乐观锁版本号
     std::vector<RoleDept> roleDepts_;         ///< 关联部门
+    std::vector<Permission> permissions_;     ///< 权限
 };

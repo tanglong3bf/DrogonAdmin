@@ -4,6 +4,7 @@
 #include "application/org/dept/DeptCreateRequest.h"
 #include "application/org/dept/DeptSortRequest.h"
 #include "application/org/dept/DeptUpdateRequest.h"
+#include "application/iam/scope/DataScopeResolver.h"
 #include <drogon/HttpController.h>
 #include <drogon/DrClassMap.h>
 
@@ -29,6 +30,10 @@ class DeptController : public drogon::HttpController<DeptController>
                          drogon::Options);
     ADD_METHOD_TO(DeptController::sortDept,
                   "/dept/sort",
+                  drogon::Post,
+                  drogon::Options);
+    ADD_METHOD_TO(DeptController::invalidateDeptCache,
+                  "/test/cache/dept/invalidate",
                   drogon::Post,
                   drogon::Options);
     METHOD_LIST_END
@@ -68,7 +73,15 @@ class DeptController : public drogon::HttpController<DeptController>
         const drogon::HttpRequestPtr req,
         const DeptSortRequest request) const;
 
+    /**
+     * @brief 测试辅助：使部门缓存失效
+     */
+    drogon::Task<drogon::HttpResponsePtr> invalidateDeptCache(
+        const drogon::HttpRequestPtr req) const;
+
   private:
     DeptServicePtr deptService_{
         drogon::DrClassMap::getSingleInstance<DeptService>()};
+    DataScopeResolverPtr dataScopeResolver_{
+        drogon::DrClassMap::getSingleInstance<DataScopeResolver>()};
 };

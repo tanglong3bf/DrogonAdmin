@@ -108,6 +108,7 @@ auth_cases:
         $.error: 缺少必备参数：captcha
     validate_schema: login_response.yaml
   - name: 登录接口-正常登录（为后续接口做准备）
+    sql_file: base.sql
     url: http://localhost:8000/login
     method: POST
     need_token: False
@@ -146,7 +147,9 @@ auth_cases:
 
   # 登出相关（必须最后，否则会让 var_pool 里的 access_token 失效影响后续用例） {{{
   - name: 登出前置-重新登录
-    sql_file: auth/auth_to_login.sql
+    sql_files:
+      - auth/auth_to_login.sql
+      - base.sql
     url: http://localhost:8000/login
     method: POST
     need_token: False
@@ -189,7 +192,9 @@ auth_cases:
         $.error: 登录已过期
 
   - name: 登出后恢复登录（为后续模块准备有效token）
-    sql_file: auth/auth_to_login.sql
+    sql_files:
+      - auth/auth_to_login.sql
+      - base.sql
     url: http://localhost:8000/login
     method: POST
     need_token: False
@@ -210,3 +215,4 @@ auth_cases:
       - refresh_token
   # }}}
 # vim: set foldmethod=marker foldlevel=0:
+

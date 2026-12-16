@@ -4,7 +4,9 @@ import type {
   UserInfoUpdateRequest,
   UserPasswordUpdateRequest
 } from '@/types/user'
+import type { UserInfo } from '@/types/auth'
 import request, { validateResponse } from '@/utils/request'
+
 /**
  * 用户修改自己的基础信息
  */
@@ -40,4 +42,11 @@ export const uploadAvatar = (file: File, version: number) => {
     }),
     isUploadAvatarResponse
   )
+}
+
+/**
+ * 获取当前登录用户完整信息
+ */
+export const getCurrentUser = (): Promise<UserInfo> => {
+  return request.get('/user_center/me')
 }

@@ -5,12 +5,12 @@
 
 ![version](https://img.shields.io/badge/version-0.7.0-blue?logo=semver&logoColor=white)
 ![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=c%2B%2B&logoColor=white)
-![Drogon](https://img.shields.io/badge/Drogon-1.9.11-success?logo=https%3A%2F%2Fraw.githubusercontent.com%2Ftanglong3bf%2FDrogonAdmin%2Fmaster%2Flogo.svg)
+![Drogon](https://img.shields.io/badge/Drogon-1.9.11-success)
 ![Vue](https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vue.js&logoColor=white)
 ![Element Plus](https://img.shields.io/badge/Element%20Plus-2.13-409EFF?logo=element&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-8.6-DC382D?logo=redis&logoColor=white)
-![tests](https://img.shields.io/badge/pytest-568%20passing-2ea44f?logo=pytest&logoColor=white)
+![tests](https://img.shields.io/badge/pytest-640%20passing-2ea44f?logo=pytest&logoColor=white)
 ![license](https://img.shields.io/badge/license-MIT-green?logo=opensourceinitiative&logoColor=white)
 ![PRs](https://img.shields.io/badge/PRs-welcome-brightgreen)
 

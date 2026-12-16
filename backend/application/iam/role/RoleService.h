@@ -3,13 +3,16 @@
 #include "RoleAssembler.h"
 #include "RoleCqrsRepo.h"
 #include "RoleUpdater.h"
+#include "dto/PermissionUpdateRequest.h"
 #include "dto/RoleQueryRequest.h"
 #include "dto/RoleResponse.h"
 #include "dto/AssignableRoleResponse.h"
 #include "dto/RoleCreateRequest.h"
 #include "dto/RoleUpdateRequest.h"
+#include "dto/PermissionResponse.h"
 #include "domain/iam/role/RoleHandler.h"
 #include "domain/iam/role/RoleRepository.h"
+#include "domain/iam/role/RoleVerifier.h"
 #include "domain/org/dept/DeptVerifier.h"
 #include "common/framework/DrAdminObject.hpp"
 #include "common/util/PaginatedResponse.hpp"
@@ -64,6 +67,21 @@ class RoleService : public DrAdminObject<RoleService>
     drogon::Task<std::vector<AssignableRoleResponse>> getAssignableRoles(
         const std::int32_t deptId) const;
 
+    /**
+     * @brief 获取某角色在某模块下的所有功能权限
+     */
+    drogon::Task<std::vector<PermissionResponse>> getPermissionList(
+        std::int32_t roleId,
+        std::int32_t moduleId) const;
+
+    /**
+     * @brief 更新某角色在某模块下的功能权限
+     */
+    drogon::Task<> updatePermissionList(int32_t roleId,
+                                        int32_t moduleId,
+                                        const PermissionUpdateRequest &request,
+                                        int32_t updatedBy) const;
+
   private:
     RoleRepositoryPtr roleRepository_{
         drogon::DrClassMap::getSingleInstance<RoleRepository>()};
@@ -75,9 +93,13 @@ class RoleService : public DrAdminObject<RoleService>
         drogon::DrClassMap::getSingleInstance<RoleHandler>()};
     RoleUpdaterPtr roleUpdater_{
         drogon::DrClassMap::getSingleInstance<RoleUpdater>()};
+    RoleVerifierPtr roleVerifier_{
+        drogon::DrClassMap::getSingleInstance<RoleVerifier>()};
     // 耦合
     DeptVerifierPtr deptVerifier_{
         drogon::DrClassMap::getSingleInstance<DeptVerifier>()};
+    ModuleVerifierPtr moduleVerifier_{
+        drogon::DrClassMap::getSingleInstance<ModuleVerifier>()};
 };
 
 using RoleServicePtr = std::shared_ptr<RoleService>;

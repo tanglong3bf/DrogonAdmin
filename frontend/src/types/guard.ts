@@ -1,7 +1,7 @@
 import type { LoginResponse, MenuResponse } from './auth'
 import type { UploadAvatarResponse, User, UserRole } from './user'
 import type { Department } from './department'
-import type { Role, RoleDept } from './role'
+import type { PermissionConfig, Role, RoleDept } from './role'
 import { PaginatedResponse } from './common'
 import { MenuType } from './enums'
 import { ActionPriority, Module } from './module'
@@ -149,6 +149,24 @@ export function isUser(data: unknown): data is User {
     [0, 1].includes((data as any).status) &&
     isArrayOrUndefinedField(data, 'user_roles', isUserRole)
   )
+}
+
+export function isPermissionConfig(data: unknown): data is PermissionConfig {
+  return (
+    isObject(data) &&
+    isNumberField(data, 'action_id') &&
+    isStringField(data, 'name') &&
+    isStringField(data, 'code') &&
+    typeof (data as any).has_data_permission === 'boolean' &&
+    typeof (data as any).enabled === 'boolean' &&
+    [0, 1, 2, 3].includes((data as any).scope)
+  )
+}
+
+export function isPermissionConfigList(
+  data: unknown
+): data is PermissionConfig[] {
+  return isArray(data, isPermissionConfig)
 }
 
 export function isPaginatedResponse<T>(

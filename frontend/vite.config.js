@@ -9,6 +9,12 @@ import PurgeIcons from 'vite-plugin-purge-icons'
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: {
+    // 本机测试不需要开
+    // host: '0.0.0.0',
+    port: 5173,
+    strictPort: true
+  },
   plugins: [
     vue(),
     AutoImport({

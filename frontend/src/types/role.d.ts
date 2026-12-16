@@ -1,4 +1,4 @@
-import type { QuotaType, RelationType } from './enums'
+import type { PermissionScope, QuotaType, RelationType } from './enums'
 
 export interface RoleDept {
   role_id: number
@@ -47,4 +47,16 @@ export interface RoleOption {
   role_id: number
   name: string
   version: number
+}
+
+/**
+ * 角色在指定模块下的功能权限配置
+ */
+export interface PermissionConfig {
+  action_id: number
+  name: string
+  code: string
+  has_data_permission: boolean
+  enabled: boolean
+  scope: PermissionScope
 }

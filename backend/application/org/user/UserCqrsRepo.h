@@ -3,7 +3,9 @@
 #include "dto/UserQueryRequest.h"
 #include "dto/UserResponse.h"
 #include "domain/models/SysUser.h"
+#include "domain/iam/role/DataScope.h"
 #include "common/framework/DrAdminObject.hpp"
+#include "common/util/PaginatedResponse.hpp"
 #include <drogon/orm/CoroMapper.h>
 #include <drogon/utils/coroutine.h>
 
@@ -16,17 +18,11 @@ class UserCqrsRepo : public DrAdminObject<UserCqrsRepo>
 
   public:
     /**
-     * @brief 根据查询条件，统计数量
-     */
-    drogon::Task<std::size_t> countByQueryReq(
-        const UserQueryRequest &request) const;
-
-    /**
      * @brief 带条件分页查询
      */
-    drogon::Task<std::vector<UserResponse>> getUserList(
+    drogon::Task<PaginatedResponse<UserResponse>> getUserPage(
         const UserQueryRequest &request,
-        const int32_t maxPage,
+        const DataScope &dataScope,
         const drogon::AttributesPtr &attr) const;
 
   protected:
@@ -37,6 +33,13 @@ class UserCqrsRepo : public DrAdminObject<UserCqrsRepo>
         const std::vector<User> &userList) const;
 
   private:
+    /**
+     * @brief 根据查询条件，统计数量
+     */
+    drogon::Task<std::size_t> countByQueryReq(
+        const UserQueryRequest &request,
+        const drogon::orm::Criteria &scopeCriteria) const;
+
     static UserMapper userMapper();
     static UserRoleMapper userRoleMapper();
 };

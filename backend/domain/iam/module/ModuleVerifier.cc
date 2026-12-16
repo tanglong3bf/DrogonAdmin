@@ -1,6 +1,7 @@
 #include "ModuleVerifier.h"
 
 #include "common/exception/BusinessException.h"
+#include <unordered_set>
 
 using namespace std;
 using namespace drogon;
@@ -86,5 +87,29 @@ drogon::Task<> ModuleVerifier::verifyActionCodesNotDuplicated(
         LOG_WARN << "模块校验失败：功能代码冲突，传入 codes 数量="
                  << codes.size() << ", 数据库冲突数量=" << count;
         throw BusinessException("功能代码冲突", drogon::k409Conflict);
+    }
+}
+
+drogon::Task<> ModuleVerifier::verifyActionsMatchModule(
+    const std::int32_t moduleId,
+    const std::vector<std::int32_t> &actionIds) const
+{
+    const auto actions =
+        co_await moduleRepository_->getActionsByModuleId(moduleId);
+
+    unordered_set<int32_t> moduleActionIds;
+    for (const auto &action : actions)
+    {
+        moduleActionIds.insert(static_cast<int32_t>(action.actionId()));
+    }
+    const unordered_set<int32_t> requestedActionIds(actionIds.begin(),
+                                                    actionIds.end());
+    if (requestedActionIds != moduleActionIds)
+    {
+        LOG_WARN << "模块校验失败：功能列表与模块全部功能不一致，moduleId="
+                 << moduleId << ", 传入数量=" << actionIds.size()
+                 << ", 模块功能数量=" << moduleActionIds.size();
+        throw BusinessException("permissions必须与模块下的全部功能一致",
+                                drogon::k422UnprocessableEntity);
     }
 }

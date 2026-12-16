@@ -172,6 +172,9 @@ void Module::updateActions(
                       }) |
                       views::transform([](const auto &a) { return a.second; }) |
                       ranges_utils::to<vector>();
+    ranges::sort(newActions, [](const Action *a, const Action *b) -> bool {
+        return a->actionId_ < b->actionId_;
+    });
     for (const Action *a : newActions)
     {
         Action temp{a->actionId(),

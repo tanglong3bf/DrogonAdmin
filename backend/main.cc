@@ -1,17 +1,47 @@
 #include "common/exception/BusinessException.h"
-#include "common/util/JwtPayload.hpp"
+#include "common/filter/EndpointPermissions.h"
+#include "common/filter/LoginCheckFilter.h"
 #include "DrogonJwtUtil/src/JwtUtil.h"
 #include <drogon/drogon.h>
-#include <drogon/nosql/RedisException.h>
-#include <drogon/nosql/RedisResult.h>
+#include <string>
+#include <string_view>
 #include <unordered_set>
 
 using namespace std;
 using namespace drogon;
 using namespace drogon::utils;
 
-int main()
+namespace
 {
+/// 测试鉴权：开启开关，命令行指定时才启用
+constexpr string_view kTestAuthFlag = "--test-auth";
+/// 测试鉴权：指定凭据的命令行参数前缀
+constexpr string_view kTestTokenOption = "--test-token=";
+}  // namespace
+
+int main(int argc, char *argv[])
+{
+    // 命令行解析：测试鉴权仅在显式指定 --test-auth 时启用
+    bool enableTestAuth = false;
+    string configuredTestToken;
+    for (int i = 1; i < argc; ++i)
+    {
+        const string_view arg{argv[i]};
+        if (arg == kTestAuthFlag)
+        {
+            enableTestAuth = true;
+        }
+        else if (arg.starts_with(kTestTokenOption))
+        {
+            configuredTestToken = string{arg.substr(kTestTokenOption.size())};
+        }
+    }
+    if (!enableTestAuth && !configuredTestToken.empty())
+    {
+        LOG_WARN << kTestTokenOption << "未生效：需要同时指定 "
+                 << kTestAuthFlag;
+    }
+
     app().registerBeginningAdvice([] {
         // clang-format off
         LOG_INFO <<
@@ -163,101 +193,60 @@ int main()
         ac(resp);
     });
 
-    // 登录检查
+    // 端点级权限拦截：路由匹配后、handler前，按集中映射表校验JWT携带的功能权限
     app().registerPreHandlingAdvice([](const HttpRequestPtr &req,
                                        AdviceCallback &&ac,
-                                       AdviceChainCallback &&acc) {
-        static const auto jwtUtil_ = app().getPlugin<tl::jwt::JwtUtil>();
-        static const auto whiteList =
-            app().getCustomConfig()["login_check_white_list"];
-
-        // 放行白名单接口
-        for (const auto &item : whiteList)
+                                       AdviceChainCallback &&accb) {
+        // 测试鉴权放行时不做权限拦截
+        if (req->getAttributes()->find("testAuth"))
         {
-            if (req->getPath() == item.asString())
+            accb();
+            return;
+        }
+        const auto *requiredCodes =
+            requiredPermissionCodes(req->getMatchedPathPattern(),
+                                    req->method());
+        // 未登记的端点仅要求登录，不做权限拦截
+        if (requiredCodes == nullptr)
+        {
+            accb();
+            return;
+        }
+        const auto &permissions =
+            req->getAttributes()->get<std::unordered_set<std::string>>(
+                "permissions");
+        for (const auto &code : *requiredCodes)
+        {
+            if (permissions.count(std::string{code}) != 0)
             {
-                acc();
+                accb();
                 return;
             }
         }
-
-        const auto authorization = req->getHeader("Authorization");
-        // 检查格式
-        if (authorization.starts_with("Bearer "))
+        std::string requiredStr;
+        for (const auto &code : *requiredCodes)
         {
-            const auto token = authorization.substr(7);
-            // 校验token
-            const auto result = jwtUtil_->decode(token);
-            if (result.first == tl::jwt::Result::Ok)
+            if (!requiredStr.empty())
             {
-                const auto &userInfo = *result.second;
-                const auto jti = userInfo.get("jti", "").asString();
-                const auto userId = userInfo["user_id"].as<int32_t>();
-                if (jti.empty())
-                {
-                    req->getAttributes()->insert("userId", userId);
-                    acc();
-                    return;
-                }
-                // 登出后的token已加入黑名单，不再放行
-                static const auto redisClient = app().getRedisClient();
-                const auto key = "blacklist:" + jti;
-                redisClient->execCommandAsync(
-                    [req, ac, acc, userId](const nosql::RedisResult &res) {
-                        if (res.asInteger() == 1)
-                        {
-                            LOG_WARN << "黑名单命中：userId=" << userId;
-                            Json::Value json;
-                            json["code"] = -1;
-                            json["error"] = "登录已过期";
-                            auto resp = HttpResponse::newHttpJsonResponse(json);
-                            resp->setStatusCode(k401Unauthorized);
-                            ac(resp);
-                            return;
-                        }
-                        req->getAttributes()->insert("userId", userId);
-                        acc();
-                    },
-                    [req, acc, userId](const nosql::RedisException &e) {
-                        // Redis异常时放行，避免缓存故障导致整个系统无法访问
-                        LOG_WARN << "查询token黑名单失败：" << e.what();
-                        req->getAttributes()->insert("userId", userId);
-                        acc();
-                    },
-                    "EXISTS %s",
-                    key.c_str());
-                return;
+                requiredStr += ",";
             }
-            else if (result.first == tl::jwt::Result::ExpiredToken)
-            {
-                int userId = -1;
-                if (const auto payload = parseJwtPayload(token))
-                {
-                    userId = payload->get("user_id", 0).asInt();
-                }
-                LOG_WARN << "token 过期：userId=" << userId;
-                // token过期
-                Json::Value json;
-                json["code"] = -1;
-                json["error"] = "登录已过期";
-                auto resp = HttpResponse::newHttpJsonResponse(json);
-                resp->setStatusCode(k401Unauthorized);
-                ac(resp);
-                return;
-            }
+            requiredStr += code;
         }
-        // 格式错误
-        if (req->method() != Options)
-        {
-            LOG_WARN << "未登录：Authorization 缺失或格式错误，"
-                     << req->getMethodString() << " " << req->getPath();
-        }
+        LOG_WARN << "权限不足：userId="
+                 << req->getAttributes()->get<int32_t>("userId") << ", "
+                 << req->getMethodString() << " " << req->getPath()
+                 << ", 所需功能代码=" << requiredStr;
         Json::Value json;
         json["code"] = -1;
-        json["error"] = "未登录";
+        json["error"] = "权限不足";
         auto resp = HttpResponse::newHttpJsonResponse(json);
-        resp->setStatusCode(k401Unauthorized);
+        resp->setStatusCode(k403Forbidden);
         ac(resp);
+    });
+
+    // 测试鉴权：启用时确定本次进程的凭据（未指定则随机生成）
+    app().registerBeginningAdvice([enableTestAuth, configuredTestToken] {
+        LoginCheckFilter::initTestAuth(enableTestAuth, configuredTestToken);
     });
 
     app().loadConfigFile("./config.json");

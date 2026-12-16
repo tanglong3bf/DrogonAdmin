@@ -22,26 +22,7 @@ Task<PaginatedResponse<RoleResponse>> RoleService::getRoleList(
     const RoleQueryRequest &request,
     const AttributesPtr &attr) const
 {
-    const size_t count =
-        co_await roleCqrsRepo_->countByNameAndDeptId(request.name(),
-                                                     request.deptId());
-
-    if (count == 0)
-    {
-        co_return PaginatedResponse<RoleResponse>{1, request.pageSize(), 0, {}};
-    }
-
-    const size_t maxPage =
-        (count + request.pageSize() - 1) / request.pageSize();
-    const auto list =
-        co_await roleCqrsRepo_->getRoleList(request, maxPage, attr);
-
-    co_return PaginatedResponse<RoleResponse>{maxPage < request.page()
-                                                  ? maxPage
-                                                  : request.page(),
-                                              request.pageSize(),
-                                              count,
-                                              list};
+    co_return co_await roleCqrsRepo_->getRolePage(request, attr);
 }
 
 Task<> RoleService::createRole(const RoleCreateRequest &request,
@@ -51,8 +32,7 @@ Task<> RoleService::createRole(const RoleCreateRequest &request,
     co_await roleRepository_->save(role);
     LOG_INFO << "角色创建成功：roleId="
              << (role.roleId() ? to_string(*role.roleId()) : "(null)")
-             << ", name=" << request.name()
-             << ", code=" << request.code()
+             << ", name=" << request.name() << ", code=" << request.code()
              << ", createdBy=" << createdBy;
 }
 
@@ -61,7 +41,8 @@ Task<> RoleService::updateRole(const std::int32_t roleId,
                                const std::int32_t updatedBy) const
 {
     LOG_DEBUG << "更新角色，roleId=" << roleId << ", updatedBy=" << updatedBy;
-    auto role = co_await roleRepository_->getById(roleId);
+    auto role =
+        co_await roleRepository_->getById(roleId, RoleRelationFlags::Depts);
     if (!role)
     {
         LOG_WARN << "角色更新失败：不存在的 roleId=" << roleId;
@@ -77,7 +58,8 @@ Task<> RoleService::deleteRole(const std::int32_t roleId,
                                const std::int32_t version,
                                const std::int32_t deletedBy) const
 {
-    auto role = co_await roleRepository_->getById(roleId);
+    auto role =
+        co_await roleRepository_->getById(roleId, RoleRelationFlags::Depts);
     if (!role)
     {
         // 没有数据，无需操作
@@ -95,4 +77,41 @@ Task<vector<AssignableRoleResponse>> RoleService::getAssignableRoles(
 {
     co_await deptVerifier_->verifyDepartmentExists(deptId);
     co_return co_await roleCqrsRepo_->getAssignableRoles(deptId);
+}
+
+Task<vector<PermissionResponse>> RoleService::getPermissionList(
+    int32_t roleId,
+    int32_t moduleId) const
+{
+    co_await roleVerifier_->verifyRoleExists(roleId);
+    co_await moduleVerifier_->verifyModuleExists(moduleId);
+
+    co_return co_await roleCqrsRepo_->getPermissionsByRoleIdAndModuleId(
+        roleId, moduleId);
+}
+
+Task<> RoleService::updatePermissionList(int32_t roleId,
+                                         int32_t moduleId,
+                                         const PermissionUpdateRequest &request,
+                                         int32_t updatedBy) const
+{
+    auto role =
+        co_await roleRepository_->getById(roleId,
+                                          RoleRelationFlags::Permissions,
+                                          moduleId);
+    // 角色必须存在
+    if (!role)
+    {
+        LOG_WARN << "角色权限列表更新失败：不存在的 roleId=" << roleId;
+        throw BusinessException{"指定的角色id不存在"};
+    }
+    co_await roleUpdater_->updatePermissions(*role,
+                                             moduleId,
+                                             request,
+                                             updatedBy);
+    co_await roleRepository_->savePermissions(*role, updatedBy);
+
+    LOG_INFO << "角色权限更新成功：roleId=" << roleId
+             << ", moduleId=" << moduleId << ", updatedBy=" << updatedBy
+             << ", 权限数量=" << request.permissions().size();
 }

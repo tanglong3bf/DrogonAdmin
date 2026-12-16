@@ -76,15 +76,13 @@ def read_yaml(yaml_path):
         raise RuntimeError(f"YAML 读取失败：{e}")
 
 
-def run_sql_file(sql_file: str):
+def execute_sql(sql: str):
     """
-    执行SQL文件
+    执行单段SQL
     """
-    sql_path = Path(__file__).parent / "sql" / sql_file
     conn = None
     cursor = None
     try:
-        sql = sql_path.read_text(encoding="utf-8")
         conn = psycopg2.connect(**PG_CONFIG)
         cursor = conn.cursor()
         cursor.execute(sql)
@@ -101,12 +99,61 @@ def run_sql_file(sql_file: str):
             conn.close()
 
 
+def run_sql_file(sql_file: str):
+    """
+    执行SQL文件
+    """
+    sql_path = Path(__file__).parent / "sql" / sql_file
+    execute_sql(sql_path.read_text(encoding="utf-8"))
+
+
+def invalidate_dept_cache(headers: Dict[str, str]):
+    """后端部门进程缓存失效"""
+    try:
+        resp = requests.post(
+            "http://localhost:8000/test/cache/dept/invalidate",
+            headers=headers,
+            timeout=5,
+        )
+    except requests.RequestException as e:
+        pytest.fail(f"调用部门缓存失效接口失败：{e}")
+    if resp.status_code != 204:
+        pytest.fail(
+            "部门缓存失效接口返回 "
+            f"HTTP {resp.status_code}：{resp.text[:500]}"
+        )
+
+
 @pytest.fixture(scope="session", autouse=True)
 def init_db_schema():
     """
-    整个测试会话开始前，统一创建所有表结构（只建表，不插数据）
-    之后每个用例只清空相关表的数据并插入自己需要的数据
+    会话开始前检查 DB、Redis 和后端是否可用，并重建表结构。
+    每个用例通过自己的 SQL 准备数据。
     """
+    db_name = PG_CONFIG["dbname"]
+    if not db_name.endswith("_test_db"):
+        pytest.exit(
+            f"预检失败：拒绝在非测试数据库 {db_name} 上重建表结构；"
+            "数据库名必须以 _test_db 结尾",
+            1,
+        )
+
+    try:
+        conn = psycopg2.connect(**PG_CONFIG)
+        conn.close()
+    except OperationalError as e:
+        pytest.exit(f"预检失败：无法连接测试数据库 da_test_db：{e}", 1)
+
+    try:
+        redis.Redis(**REDIS_CONFIG).ping()
+    except redis.RedisError as e:
+        pytest.exit(f"预检失败：无法连接 Redis：{e}", 1)
+
+    try:
+        requests.get(CAPTCHA_URL, timeout=5)
+    except requests.RequestException as e:
+        pytest.exit(f"预检失败：后端 http://localhost:8000 不可达：{e}", 1)
+
     run_sql_file("schema.sql")
 
 
@@ -187,6 +234,7 @@ USE_USER = True          # 是否使用 user 模块用例
 USE_USER_CENTER = True   # 是否使用 user_center 模块用例
 USE_MODULE = True        # 是否使用 module 模块用例
 USE_MENU = True          # 是否使用 menu 模块用例
+USE_PERMISSION = True    # 是否使用 permission 模块用例
 
 
 module_configs = [
@@ -197,6 +245,7 @@ module_configs = [
     ("cases/user_center_test_case.yaml", "user_center_cases", USE_USER_CENTER),
     ("cases/module_test_case.yaml", "module_cases", USE_MODULE),
     ("cases/menu_test_case.yaml", "menu_cases", USE_MENU),
+    ("cases/permission_test_case.yaml", "permission_cases", USE_PERMISSION),
 ]
 
 
@@ -213,9 +262,11 @@ for file_path, case_key, enabled in module_configs:
 
 @pytest.mark.parametrize("case_item", all_cases, ids=case_names)
 def test_dept_cases(case_item):
-    # 部分接口需要提前准备数据
+    # 按用例显式声明准备数据；兼容原有的单个 sql_file。
     if "sql_file" in case_item:
         run_sql_file(case_item["sql_file"])
+    for sql_file in case_item.get("sql_files", []):
+        run_sql_file(sql_file)
 
     # 部分接口需要图形验证码（如登录），提前获取并存入变量池
     if case_item.get("need_captcha"):
@@ -230,7 +281,17 @@ def test_dept_cases(case_item):
     headers = {}
     # 如果没有标记「不需要auth」，则添加token（默认需要token）
     if need_token:
+        if "access_token" not in var_pool:
+            pytest.exit(
+                "前置登录未成功，变量池中没有 access_token；"
+                "请先修复 auth 模块的正常登录用例，避免后续用例级联失败",
+                1,
+            )
         headers['Authorization'] = 'Bearer ' + var_pool['access_token']
+
+    # 通过测试接口使进程缓存失效。
+    if case_item.get("invalidate_dept_cache"):
+        invalidate_dept_cache(headers)
 
     # 可选：附带 refresh_token cookie（用于 logout 等接口）
     if case_item.get("with_cookie_refresh"):

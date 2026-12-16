@@ -7,6 +7,7 @@
 #include "DeptSortRequest.h"
 #include "DeptUpdateRequest.h"
 #include "application/iam/role/RoleService.h"
+#include "domain/iam/role/DataScope.h"
 #include "domain/org/dept/DeptHandler.h"
 #include <drogon/utils/coroutine.h>
 
@@ -18,7 +19,8 @@ class DeptService : public DrAdminObject<DeptService>
     /**
      * @brief 获取部门树
      */
-    drogon::Task<std::vector<DeptResponse>> getDeptTree() const;
+    drogon::Task<std::vector<DeptResponse>> getDeptTree(
+        const DataScope &dataScope) const;
 
     /**
      * @brief 创建部门
@@ -31,20 +33,28 @@ class DeptService : public DrAdminObject<DeptService>
      */
     drogon::Task<> updateDept(std::int32_t deptId,
                               const DeptUpdateRequest &request,
-                              std::int32_t updatedBy) const;
+                              std::int32_t updatedBy,
+                              const DataScope &dataScope) const;
 
     /**
      * @brief 删除指定部门
      */
     drogon::Task<> deleteDept(std::int32_t deptId,
                               std::int32_t version,
-                              std::int32_t deletedBy) const;
+                              std::int32_t deletedBy,
+                              const DataScope &dataScope) const;
 
     /**
      * @brief 排序指定部门
      */
     drogon::Task<> sortDept(const DeptSortRequest &request,
-                            const std::int32_t updatedBy) const;
+                            const std::int32_t updatedBy,
+                            const DataScope &dataScope) const;
+
+    /**
+     * @brief 使部门树进程内缓存失效
+     */
+    void invalidateCache() const;
 
   private:
     DeptCqrsRepoPtr deptCqrsRepo_{

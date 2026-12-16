@@ -2,6 +2,7 @@
 
 #include "common/util/AttrUtils.hpp"
 #include "common/util/rangesUtils.hpp"
+#include "domain/models/SysPermission.h"
 #include <drogon/HttpAppFramework.h>
 #include <drogon/orm/Criteria.h>
 #include <ranges>
@@ -32,18 +33,26 @@ Task<size_t> RoleCqrsRepo::countByNameAndDeptId(
     co_return dbResult[0][0].as<size_t>();
 }
 
-Task<vector<RoleResponse>> RoleCqrsRepo::getRoleList(
+Task<PaginatedResponse<RoleResponse>> RoleCqrsRepo::getRolePage(
     const RoleQueryRequest &request,
-    const size_t maxPage,
     const AttributesPtr &attr) const
 {
-    ParamList params;
-    const std::int32_t page =
-        maxPage < request.page() ? maxPage : request.page();
+    const size_t count =
+        co_await countByNameAndDeptId(request.name(), request.deptId());
+    if (count == 0)
+    {
+        co_return PaginatedResponse<RoleResponse>{1, request.pageSize(), 0, {}};
+    }
+
+    const size_t maxPage =
+        (count + request.pageSize() - 1) / request.pageSize();
+    const size_t page = maxPage < request.page() ? maxPage : request.page();
     if (page != request.page())
     {
         addWarning(attr, "查询页码超出范围，已自动调整到最后一页");
     }
+
+    ParamList params;
     params["offset"] =
         static_cast<std::int32_t>(request.pageSize() * (page - 1));
     params["limit"] = static_cast<std::int32_t>(request.pageSize());
@@ -77,7 +86,10 @@ Task<vector<RoleResponse>> RoleCqrsRepo::getRoleList(
                           ranges_utils::to<vector<SysRoleDept>>());
     }
 
-    co_return buildRoleResponseList(roleList);
+    co_return PaginatedResponse<RoleResponse>{page,
+                                              request.pageSize(),
+                                              count,
+                                              buildRoleResponseList(roleList)};
 }
 
 Task<vector<AssignableRoleResponse>> RoleCqrsRepo::getAssignableRoles(
@@ -127,6 +139,86 @@ vector<AssignableRoleResponse> RoleCqrsRepo::buildAssignableList(
         result.push_back(assignableRoleResponse);
     }
     return result;
+}
+
+Task<vector<PermissionResponse>> RoleCqrsRepo::
+    getPermissionsByRoleIdAndModuleId(const int32_t roleId,
+                                      const int32_t moduleId) const
+{
+    // 一次查询跨权限与功能表，直接得到展示所需的全部字段
+    const auto sql = sqlGenerator()->getSql("get_role_permissions");
+    const auto dbResult =
+        co_await dbClient()->execSqlCoro(sql, roleId, moduleId);
+    co_return buildPermissionList(dbResult);
+}
+
+vector<PermissionResponse> RoleCqrsRepo::buildPermissionList(
+    const Result &dbResult) const
+{
+    vector<PermissionResponse> result;
+    result.reserve(dbResult.size());
+    for (const auto &row : dbResult)
+    {
+        result.emplace_back(row["action_id"].as<std::int32_t>(),
+                            row["name"].as<string>(),
+                            row["code"].as<string>(),
+                            row["has_data_permission"].as<bool>(),
+                            row["enabled"].as<std::int16_t>() != 0,
+                            row["scope"].as<std::int16_t>());
+    }
+    return result;
+}
+
+Task<vector<string>> RoleCqrsRepo::getRoleCodesByIds(
+    const vector<int32_t> &roleIds) const
+{
+    if (roleIds.empty())
+    {
+        co_return {};
+    }
+    Json::Value roleIdsJson(Json::arrayValue);
+    for (const auto roleId : roleIds)
+    {
+        roleIdsJson.append(roleId);
+    }
+    const auto sql = sqlGenerator()->getSql("get_role_codes_by_ids",
+                                            {{"role_ids", roleIdsJson}});
+    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+
+    vector<string> result;
+    result.reserve(dbResult.size());
+    for (const auto &row : dbResult)
+    {
+        result.push_back(row["code"].as<string>());
+    }
+    co_return result;
+}
+
+Task<vector<EnabledPermissionResponse>> RoleCqrsRepo::
+    getEnabledPermissionsByRoleIds(const vector<int32_t> &roleIds) const
+{
+    if (roleIds.empty())
+    {
+        co_return {};
+    }
+    Json::Value roleIdsJson(Json::arrayValue);
+    for (const auto roleId : roleIds)
+    {
+        roleIdsJson.append(roleId);
+    }
+    const auto sql =
+        sqlGenerator()->getSql("get_enabled_permissions_by_role_ids",
+                               {{"role_ids", roleIdsJson}});
+    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+
+    vector<EnabledPermissionResponse> result;
+    result.reserve(dbResult.size());
+    for (const auto &row : dbResult)
+    {
+        result.emplace_back(row["code"].as<string>(),
+                            row["scope"].as<std::int16_t>());
+    }
+    co_return result;
 }
 
 SqlGenerator *RoleCqrsRepo::sqlGenerator()

@@ -76,3 +76,44 @@ Task<HttpResponsePtr> RoleController::getAssignableRoles(
 {
     co_return toResponse(co_await roleService_->getAssignableRoles(deptId));
 }
+
+Task<HttpResponsePtr> RoleController::getPermissionList(
+    const HttpRequestPtr req,
+    const int32_t roleId) const
+{
+    const auto moduleId = parseQueryParam<int32_t>(req, "module_id");
+    if (moduleId <= 0)
+    {
+        LOG_WARN << "获取角色权限参数校验失败：module_id 缺失或非法，roleId="
+                 << roleId;
+        throw BusinessException("module_id 缺失或非法",
+                                drogon::k422UnprocessableEntity);
+    }
+
+    const auto permissions =
+        co_await roleService_->getPermissionList(roleId, moduleId);
+
+    co_return toResponse(permissions);
+}
+
+drogon::Task<drogon::HttpResponsePtr> RoleController::updatePermissionList(
+    const drogon::HttpRequestPtr req,
+    const std::int32_t roleId,
+    const PermissionUpdateRequest request) const
+{
+    const auto moduleId = parseQueryParam<int32_t>(req, "module_id");
+    if (moduleId <= 0)
+    {
+        LOG_WARN << "更新角色权限参数校验失败：module_id 缺失或非法，roleId="
+                 << roleId;
+        throw BusinessException("module_id 缺失或非法",
+                                drogon::k422UnprocessableEntity);
+    }
+    const auto updatedBy = req->getAttributes()->get<int32_t>("userId");
+
+    co_await roleService_->updatePermissionList(roleId,
+                                                moduleId,
+                                                request,
+                                                updatedBy);
+    co_return HttpResponse::newHttpResponse(k204NoContent, CT_NONE);
+}

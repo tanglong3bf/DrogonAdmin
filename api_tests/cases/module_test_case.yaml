@@ -387,7 +387,7 @@ module_cases:
   - name: 更新功能-不存在的模块id
     sql_file: module/action_to_update.sql
     url: http://localhost:8000/module/233/actions
-    method: POST
+    method: PUT
     json:
       version: 0
       actions: []
@@ -400,7 +400,7 @@ module_cases:
         $.error: 指定的模块id不存在
   - name: 更新功能-新增/更新/删除功能及新增/删除优先级
     url: http://localhost:8000/module/1/actions
-    method: POST
+    method: PUT
     json:
       version: 0
       # id 为4的功能被删除
@@ -459,7 +459,7 @@ module_cases:
     validate_schema: module_tree.yaml
   - name: 更新功能-priorities使用不存在的action_id
     url: http://localhost:8000/module/2/actions
-    method: POST
+    method: PUT
     json:
       version: 0
       priorities:
@@ -473,7 +473,7 @@ module_cases:
         $.error: actions为空时，priorities也应为空
   - name: 更新功能-priorities的优先级不满足actions中的排序条件
     url: http://localhost:8000/module/3/actions
-    method: POST
+    method: PUT
     json:
       version: 0
       actions:
@@ -498,7 +498,7 @@ module_cases:
         $.error: 权限优先级应该满足排序的条件
   - name: 更新功能-清空模块-1的功能
     url: http://localhost:8000/module/1/actions
-    method: POST
+    method: PUT
     json:
       version: 1
     params: ''
@@ -506,7 +506,7 @@ module_cases:
       status_code: 204
   - name: 更新功能-功能id不属于指定的模块
     url: http://localhost:8000/module/1/actions
-    method: POST
+    method: PUT
     json:
       version: 2
       actions:
@@ -523,7 +523,7 @@ module_cases:
         $.error: 指定的功能id不属于指定的模块
   - name: 更新功能-功能id不存在
     url: http://localhost:8000/module/1/actions
-    method: POST
+    method: PUT
     json:
       version: 2
       actions:

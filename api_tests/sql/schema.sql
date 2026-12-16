@@ -128,25 +128,25 @@ COMMENT ON COLUMN "public"."sys_role_dept"."created_time" IS '创建时间';
 
 CREATE TABLE "public"."sys_permission" (
   "role_id" int4 NOT NULL,
+  "module_id" int4 NOT NULL,
   "action_id" int4 NOT NULL,
+  "enabled" int2 NOT NULL,
   "scope" int2 NOT NULL,
   "created_by" int4 NOT NULL,
   "created_time" timestamp(6) NOT NULL,
   "updated_by" int4 NOT NULL,
-  "updated_time" timestamp(6) NOT NULL,
-  "deleted_by" int4,
-  "deleted_time" timestamp(6)
+  "updated_time" timestamp(6) NOT NULL
 )
 ;
 COMMENT ON COLUMN "public"."sys_permission"."role_id" IS '角色id';
+COMMENT ON COLUMN "public"."sys_permission"."module_id" IS '所属模块id';
 COMMENT ON COLUMN "public"."sys_permission"."action_id" IS '功能id';
+COMMENT ON COLUMN "public"."sys_permission"."enabled" IS '是否启用(0禁用 1启用)';
 COMMENT ON COLUMN "public"."sys_permission"."scope" IS '权限范围';
 COMMENT ON COLUMN "public"."sys_permission"."created_by" IS '创建者';
 COMMENT ON COLUMN "public"."sys_permission"."created_time" IS '创建时间';
 COMMENT ON COLUMN "public"."sys_permission"."updated_by" IS '更新者';
 COMMENT ON COLUMN "public"."sys_permission"."updated_time" IS '更新时间';
-COMMENT ON COLUMN "public"."sys_permission"."deleted_by" IS '删除者';
-COMMENT ON COLUMN "public"."sys_permission"."deleted_time" IS '删除时间';
 
 CREATE TABLE "public"."sys_user" (
   "user_id" int4 NOT NULL DEFAULT nextval('sys_user_user_id_seq'::regclass),
