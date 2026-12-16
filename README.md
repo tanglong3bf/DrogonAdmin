@@ -3,7 +3,7 @@
 基于 [Drogon 框架](https://github.com/drogonframework/drogon)和 Vue 3
 技术栈搭建的通用后台管理系统，部门 / 用户 / 角色 / 模块 / 菜单全套 CRUD。
 
-![version](https://img.shields.io/badge/version-0.7.0-blue?logo=semver&logoColor=white)
+![version](https://img.shields.io/badge/version-0.8.0-blue?logo=semver&logoColor=white)
 ![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=c%2B%2B&logoColor=white)
 ![Drogon](https://img.shields.io/badge/Drogon-1.9.11-success)
 ![Vue](https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vue.js&logoColor=white)
@@ -14,7 +14,7 @@
 ![license](https://img.shields.io/badge/license-MIT-green?logo=opensourceinitiative&logoColor=white)
 ![PRs](https://img.shields.io/badge/PRs-welcome-brightgreen)
 
-> **项目状态**：当前处于 **v0.7.0** 阶段，API 与表结构仍在演进中（尚未发布 v1.0）。权限校验逻辑未闭环，尚未达到可用状态。
+> **项目状态**：当前处于 **v0.8.0** 阶段，API 与表结构仍在演进中（尚未发布 v1.0）。
 
 ## 功能特性
 
