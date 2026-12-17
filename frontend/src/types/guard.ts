@@ -192,7 +192,13 @@ export function isModule(data: unknown): data is Module {
     isNumberField(data, 'sort_num') &&
     isNumberOrUndefinedField(data, 'parent_id') &&
     isArrayOrUndefinedField(data, 'children', isModule) &&
-    isArrayOrUndefinedField(data, 'priorities', isActionPriority)
+    isArrayOrUndefinedField(data, 'priorities', isActionPriority) &&
+    isArrayOrUndefinedField(data, 'dependency_priorities', isActionPriority) &&
+    isArrayOrUndefinedField(
+      data,
+      'dependency_action_ids',
+      (value: unknown) => typeof value === 'number'
+    )
   )
 }
 

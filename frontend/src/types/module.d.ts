@@ -31,7 +31,9 @@ export interface Module {
   children?: Module[] // 子模块
   child_count?: number // 子模块数量
   actions?: Action[] // 功能
-  priorities?: ActionPriority[] // 功能优先级
+  priorities?: ActionPriority[] // 本模块功能优先级
+  dependency_action_ids?: number[] // 跨模块前置功能ID
+  dependency_priorities?: ActionPriority[] // 跨模块前置依赖，high_id为外部功能，low_id为本模块功能
 }
 
 /**

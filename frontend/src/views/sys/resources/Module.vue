@@ -24,6 +24,8 @@ import {
 } from '@/api/module'
 import { VueDraggable } from 'vue-draggable-plus'
 import PermissionPriorityTopology from './components/PermissionPriorityTopology.vue'
+import DependencySelectDialog from './components/DependencySelectDialog.vue'
+import { flattenModuleTree } from '@/utils/module'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
@@ -458,12 +460,65 @@ const actionsForm = ref<FormInstance>()
 const sortableActionForm = reactive({
   module_id: 0, // 功能所属模块
   version: -1 as number, // 模块乐观锁版本号
-  actions: [] as Action[], // 功能列表
-  priorities: [] as ActionPriority[] // 功能优先级
+  actions: [] as Action[], // 本模块功能列表
+  priorities: [] as ActionPriority[], // 本模块功能优先级
+  dependencyActionIds: [] as number[], // 跨模块前置功能ID
+  dependencyPriorities: [] as ActionPriority[] // 跨模块依赖连线
 })
+
+/**
+ * 添加跨模块前置功能对话框
+ */
+const dependencyDialogVisible = ref(false)
+
+/**
+ * 已添加的外部前置功能，保持dependencyActionIds中的顺序
+ */
+const dependencyActions = computed(() => {
+  const actionMap = new Map<number, Action>()
+  flattenModuleTree(moduleTree.value).forEach(({ module }) => {
+    module.actions?.forEach(action => {
+      if (action.module_id !== sortableActionForm.module_id) {
+        actionMap.set(action.action_id, action)
+      }
+    })
+  })
+  return sortableActionForm.dependencyActionIds.flatMap(id => {
+    const action = actionMap.get(id)
+    return action ? [action] : []
+  })
+})
+
+/**
+ * 外部功能所属模块名称
+ */
+const getDependencyModuleName = (action: Action) => {
+  const match = flattenModuleTree(moduleTree.value).find(
+    ({ module }) => module.module_id === action.module_id
+  )
+  return match?.module.name ?? `模块 ${action.module_id}`
+}
+
+const removeDependencyAction = (actionId: number) => {
+  sortableActionForm.dependencyActionIds =
+    sortableActionForm.dependencyActionIds.filter(id => id !== actionId)
+  sortableActionForm.dependencyPriorities =
+    sortableActionForm.dependencyPriorities.filter(
+      link => link.high_id !== actionId && link.low_id !== actionId
+    )
+}
 
 // 功能分配对话框
 const actionDialogVisible = ref(false)
+
+/**
+ * 连线画布行中心
+ */
+const allRowCenters = computed(() =>
+  [...dependencyActions.value, ...sortableActionForm.actions].map(
+    (_, i) => i * 56 + 28
+  )
+)
 
 // 功能优先级
 const lowToHighs = computed(() => {
@@ -496,12 +551,18 @@ const assignActionBtn = (module_id: number) => {
   const priorities = (module.priorities || []).map(item => ({
     ...item
   }))
+  const dependencyActionIds = [...(module.dependency_action_ids ?? [])]
+  const dependencyPriorities = (module.dependency_priorities || []).map(
+    item => ({ ...item })
+  )
 
   // 所有数据就绪后，一次性更新响应式数据
   sortableActionForm.module_id = module_id
   sortableActionForm.version = module.version
   sortableActionForm.actions = actions
   sortableActionForm.priorities = priorities
+  sortableActionForm.dependencyActionIds = dependencyActionIds
+  sortableActionForm.dependencyPriorities = dependencyPriorities
 
   actionDialogVisible.value = true
 }
@@ -595,6 +656,14 @@ const removeAction = (action_id: number) => {
     ElMessage.warning('存在数据权限关联，无法删除')
     return
   }
+  if (
+    sortableActionForm.dependencyPriorities.some(
+      item => item.high_id === action_id || item.low_id === action_id
+    )
+  ) {
+    ElMessage.warning('存在跨模块前置依赖，无法删除')
+    return
+  }
   sortableActionForm.actions = sortableActionForm.actions?.filter(
     item => item.action_id !== action_id
   )
@@ -685,11 +754,20 @@ const assignSubmit = async () => {
       ElMessage.error('请检查表单数据')
       return
     }
+    // 未连线的跨模块节点无实际意义，不随请求提交
+    const connectedDependencyIds =
+      sortableActionForm.dependencyActionIds.filter(id =>
+        sortableActionForm.dependencyPriorities.some(
+          link => link.high_id === id
+        )
+      )
     await assignAction(
       sortableActionForm.module_id,
       sortableActionForm.version,
       sortableActionForm.actions,
-      sortableActionForm.priorities
+      sortableActionForm.priorities,
+      connectedDependencyIds,
+      sortableActionForm.dependencyPriorities
     )
     ElMessage.success('分配成功')
     await getModuleData()
@@ -861,6 +939,11 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
     width="650px"
     destroy-on-close
   >
+    <div class="dependency-toolbar">
+      <el-button type="primary" plain @click="dependencyDialogVisible = true">
+        添加跨模块前置功能
+      </el-button>
+    </div>
     <p style="margin-block: 0 15px; font-weight: bolder">
       <span style="margin-left: 55px">功能名称</span>
       <span style="margin-left: 110px">功能代码</span>
@@ -872,16 +955,51 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
       ><span style="margin-left: 55px">操作</span
       ><span style="margin-left: 55px">优先级</span>
     </p>
-    <div style="display: flex">
+    <div class="action-edit-layout">
       <el-form
         ref="actionsForm"
-        style="max-width: 653px"
+        class="action-edit-form"
         :model="sortableActionForm"
       >
         <div
+          v-for="action in dependencyActions"
+          :key="`dependency-${action.action_id}`"
+          class="dependency-action-row"
+        >
+          <div class="dependency-name-cell">
+            <span
+              class="dependency-source"
+              :title="getDependencyModuleName(action)"
+            >
+              {{ getDependencyModuleName(action) }}
+            </span>
+            <el-input :model-value="action.name" disabled />
+          </div>
+          <el-input
+            :model-value="action.code"
+            disabled
+            style="margin-left: 20px; margin-top: 12px; width: 100px"
+          />
+          <el-switch
+            :model-value="action.has_data_permission"
+            disabled
+            style="margin-left: 20px; margin-top: 16px"
+          />
+          <div class="dependency-remove">
+            <el-button
+              type="danger"
+              size="small"
+              plain
+              @click="removeDependencyAction(action.action_id)"
+            >
+              移除节点
+            </el-button>
+          </div>
+        </div>
+        <div
           v-for="(action, index) in sortableActionForm.actions"
           :key="action.action_id"
-          style="display: flex; align-items: flex-start; margin-bottom: 18px"
+          class="action-row"
         >
           <el-form-item
             :prop="'actions.' + index + '.name'"
@@ -956,17 +1074,30 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
           <el-button type="primary" @click="addAction">新增功能</el-button>
         </el-form-item>
       </el-form>
-      <permission-priority-topology
-        :actions="sortableActionForm.actions"
-        v-model="sortableActionForm.priorities"
-        style="margin-left: 10px"
-      />
+      <div class="priority-canvas">
+        <permission-priority-topology
+          :actions="sortableActionForm.actions"
+          :external-actions="dependencyActions"
+          :row-centers="allRowCenters"
+          v-model="sortableActionForm.priorities"
+          v-model:external-model-value="sortableActionForm.dependencyPriorities"
+        />
+      </div>
     </div>
     <template #footer>
       <el-button @click="assignCancel()">取 消</el-button>
       <el-button type="primary" @click="assignSubmit()">提 交</el-button>
     </template>
   </el-dialog>
+
+  <!-- 添加跨模块前置功能 -->
+  <dependency-select-dialog
+    v-model="dependencyDialogVisible"
+    :modules="moduleTree"
+    :current-module-id="sortableActionForm.module_id"
+    :exclude-action-ids="sortableActionForm.dependencyActionIds"
+    @confirm="ids => sortableActionForm.dependencyActionIds.push(...ids)"
+  />
 </template>
 
 <style scoped lang="scss">
@@ -1002,5 +1133,70 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
 
 :deep(.sortable-chosen) {
   cursor: pointer;
+}
+
+.dependency-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
+.action-edit-layout {
+  display: flex;
+  align-items: flex-start;
+}
+
+.action-edit-form {
+  flex: 0 0 auto;
+}
+
+.priority-canvas {
+  position: relative;
+  width: 100px;
+  height: 100%;
+  min-height: 100px;
+  margin-left: 10px;
+}
+
+.dependency-action-row {
+  display: flex;
+  align-items: flex-start;
+  height: 56px;
+  background: var(--el-fill-color-light);
+  border-radius: 4px;
+}
+
+.dependency-name-cell {
+  width: 186px;
+  flex-shrink: 0;
+}
+
+.action-row {
+  display: flex;
+  align-items: center;
+  height: 56px;
+}
+
+.action-row :deep(.el-form-item) {
+  height: 32px;
+  margin-bottom: 0;
+}
+
+.dependency-source {
+  display: block;
+  height: 12px;
+  max-width: 186px;
+  overflow: hidden;
+  color: var(--el-text-color-secondary);
+  font-size: 11px;
+  line-height: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dependency-remove {
+  margin-left: 40px;
+  margin-top: 16px;
 }
 </style>

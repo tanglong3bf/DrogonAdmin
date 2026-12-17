@@ -2,7 +2,7 @@ import { mock } from '@/utils/request'
 import mockConfig from './mock.config.json'
 import type { AxiosRequestConfig } from 'axios'
 import { ResponseBody } from '@/types/common'
-import { Module } from '@/types/module'
+import type { Module } from '@/types/module'
 
 const actions = [
   [],
