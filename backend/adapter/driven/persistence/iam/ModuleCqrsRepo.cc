@@ -76,6 +76,16 @@ vector<ModuleResponse> ModuleCqrsRepo::buildTree(const Result &dbResult) const
                 item.appendPriority(priority);
             }
         }
+        if (!row["dependency_priority_list"].isNull())
+        {
+            for (const auto &priorityRow :
+                 row["dependency_priority_list"].as<Json::Value>())
+            {
+                ActionPriorityResponse priority{
+                    ActionPriority{SysActionPriority{priorityRow}}};
+                item.appendDependencyPriority(priority);
+            }
+        }
         if (item.parentId())
         {
             auto *parent = findById(result, *item.parentId());

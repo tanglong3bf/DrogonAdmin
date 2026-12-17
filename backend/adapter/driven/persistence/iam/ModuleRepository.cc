@@ -436,6 +436,16 @@ Task<vector<Action>> ModuleRepository::getActionsByModuleId(
         ranges_utils::to<vector>();
 }
 
+Task<vector<ActionPriority>> ModuleRepository::getAllPriorities() const
+{
+    const auto prioritiesInDb = co_await actionPriorityMapper().findAll();
+    co_return prioritiesInDb |
+        views::transform([](const SysActionPriority &priority) {
+            return ActionPriority{priority};
+        }) |
+        ranges_utils::to<vector>();
+}
+
 inline SqlGenerator *ModuleRepository::sqlGenerator()
 {
     static const auto sqlGenerator_ = app().getPlugin<SqlGenerator>();

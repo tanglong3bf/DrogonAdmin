@@ -1,6 +1,7 @@
 #include "ModuleResponse.h"
 
 #include <drogon/HttpResponse.h>
+#include <algorithm>
 
 using namespace std;
 
@@ -65,6 +66,19 @@ Json::Value ModuleResponse::toJson() const
     {
         json["priorities"] = toJsonArray(actionPriorities_);
     }
+    if (dependencyActionIds_.size() > 0)
+    {
+        Json::Value ids(Json::arrayValue);
+        for (const auto id : dependencyActionIds_)
+        {
+            ids.append(id);
+        }
+        json["dependency_action_ids"] = ids;
+    }
+    if (dependencyPriorities_.size() > 0)
+    {
+        json["dependency_priorities"] = toJsonArray(dependencyPriorities_);
+    }
     return json;
 }
 
@@ -76,6 +90,18 @@ void ModuleResponse::appendAction(ActionResponse &action)
 void ModuleResponse::appendPriority(ActionPriorityResponse &priority)
 {
     actionPriorities_.emplace_back(priority);
+}
+
+void ModuleResponse::appendDependencyPriority(ActionPriorityResponse &priority)
+{
+    dependencyPriorities_.emplace_back(priority);
+    const auto highId = priority.highId();
+    if (std::find(dependencyActionIds_.begin(),
+                  dependencyActionIds_.end(),
+                  highId) == dependencyActionIds_.end())
+    {
+        dependencyActionIds_.push_back(highId);
+    }
 }
 
 void ModuleResponse::addChild(ModuleResponse &child)

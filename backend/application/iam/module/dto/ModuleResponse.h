@@ -34,10 +34,17 @@ class ModuleResponse
     GETTER(children)
     GETTER(actions)
     GETTER(actionPriorities)
+    GETTER(dependencyActionIds)
+    GETTER(dependencyPriorities)
 
     void appendAction(ActionResponse &action);
 
     void appendPriority(ActionPriorityResponse &priority);
+
+    /**
+     * @brief 新增一条跨模块依赖连线，同时收集去重的前置功能ID
+     */
+    void appendDependencyPriority(ActionPriorityResponse &priority);
 
     /**
      * @brief 新增一个子节点
@@ -60,4 +67,7 @@ class ModuleResponse
     std::vector<ModuleResponse> children_;                  ///< 子模块列表
     std::vector<ActionResponse> actions_;                   ///< 功能列表
     std::vector<ActionPriorityResponse> actionPriorities_;  ///< 功能优先级
+    std::vector<std::int64_t> dependencyActionIds_;  ///< 跨模块前置功能ID
+    std::vector<ActionPriorityResponse>
+        dependencyPriorities_;  ///< 跨模块依赖连线
 };

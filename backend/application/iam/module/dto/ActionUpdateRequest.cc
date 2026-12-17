@@ -4,6 +4,8 @@
 #include "common/util/ParamGetter.hpp"
 #include "common/util/rangesUtils.hpp"
 #include <drogon/HttpRequest.h>
+#include <string>
+#include <unordered_set>
 #include <utility>
 #include <ranges>
 
@@ -98,6 +100,86 @@ ActionUpdateRequest::ActionUpdateRequest(const Json::Value &json)
             if (highIter->second > lowIter->second)
             {
                 throw BusinessException("权限优先级应该满足排序的条件");
+            }
+        }
+    }
+
+    // 跨模块前置功能ID
+    if (json.isMember("dependency_action_ids"))
+    {
+        dependencyActionIds_ =
+            getParam<std::vector<std::int32_t>, true>(json,
+                                                      "dependency_action_ids",
+                                                      {1, -1});
+        unordered_set<std::int32_t> idsInReq;
+        for (const auto id : dependencyActionIds_)
+        {
+            if (!idsInReq.insert(id).second)
+            {
+                throw BusinessException("dependency_action_ids中存在重复项");
+            }
+        }
+    }
+    // 跨模块依赖连线
+    if (json.isMember("dependency_priorities"))
+    {
+        if (json["dependency_priorities"].type() != Json::arrayValue)
+        {
+            throw BusinessException("dependency_priorities必须是一个数组",
+                                    drogon::k422UnprocessableEntity);
+        }
+        unordered_set<std::string> keysInReq;
+        for (const auto &itemInReq : json["dependency_priorities"])
+        {
+            if (!itemInReq.isObject())
+            {
+                throw BusinessException("dependency_priorities的元素必须是对象",
+                                        drogon::k422UnprocessableEntity);
+            }
+            PriorityRequest priorityInReq{itemInReq};
+            const auto key = to_string(priorityInReq.highId()) + "_" +
+                             to_string(priorityInReq.lowId());
+            if (!keysInReq.insert(key).second)
+            {
+                throw BusinessException("dependency_priorities中存在重复项");
+            }
+            dependencyPriorities_.push_back(priorityInReq);
+        }
+    }
+    // 参数合法性检查
+    if (dependencyActionIds_.size() > 0 && dependencyPriorities_.size() == 0)
+    {
+        throw BusinessException(
+            "dependency_action_ids非空时，dependency_priorities不能为空");
+    }
+    if (dependencyPriorities_.size() > 0)
+    {
+        unordered_set<int64_t> dependencyIdSet;
+        unordered_set<int64_t> linkedHighs;
+        for (const auto id : dependencyActionIds_)
+        {
+            dependencyIdSet.insert(id);
+        }
+        for (const PriorityRequest &p : dependencyPriorities_)
+        {
+            if (!dependencyIdSet.contains(p.highId()))
+            {
+                throw BusinessException(
+                    "dependency_priorities中的high_id不属于跨模块前置功能");
+            }
+            if (!sortsMap.contains(p.lowId()))
+            {
+                throw BusinessException(
+                    "dependency_priorities中的low_id不存在");
+            }
+            linkedHighs.insert(p.highId());
+        }
+        for (const auto id : dependencyActionIds_)
+        {
+            if (!linkedHighs.contains(id))
+            {
+                throw BusinessException(
+                    "dependency_action_ids中的功能缺少对应的依赖连线");
             }
         }
     }

@@ -76,6 +76,41 @@ Task<> ModuleUpdater::updateActions(Module &module,
             *module.moduleId(), actionIds);
     }
 
+    // 跨模块前置依赖校验
+    vector<pair<int64_t, int64_t>> dependencyLinks;
+    dependencyLinks.reserve(request.dependencyPriorities().size());
+    for (const auto &p : request.dependencyPriorities())
+    {
+        dependencyLinks.emplace_back(p.highId(), p.lowId());
+    }
+    if (request.dependencyActionIds().size() > 0)
+    {
+        unordered_map<int64_t, bool> lowDataPermissions;
+        for (const auto &a : request.actions())
+        {
+            lowDataPermissions[a.actionId()] = a.hasDataPermission();
+        }
+        co_await moduleVerifier_->verifyDependencyActions(
+            *module.moduleId(),
+            request.dependencyActionIds(),
+            dependencyLinks,
+            lowDataPermissions);
+
+        // 环检测：本次提交的全部依赖边（本模块优先级 + 跨模块连线）
+        vector<pair<int64_t, int64_t>> allLinks;
+        allLinks.reserve(request.priorities().size() + dependencyLinks.size());
+        for (const auto &p : request.priorities())
+        {
+            allLinks.emplace_back(p.highId(), p.lowId());
+        }
+        allLinks.insert(allLinks.end(),
+                        dependencyLinks.begin(),
+                        dependencyLinks.end());
+        co_await moduleVerifier_->verifyDependencyNoCycle(*module.moduleId(),
+                                                          allLinks,
+                                                          dependencyLinks);
+    }
+
     // 存储ID到Action对象的映射
     unordered_map<int64_t, const Action *> newActionsMapping;
     const auto newActions = request.actions() |
@@ -96,16 +131,24 @@ Task<> ModuleUpdater::updateActions(Module &module,
     // 更新actions
     module.updateActions(newActionsMapping, updatedBy);
 
-    // 更新priorities
-    module.updatePriorities(request.priorities() |
-                                views::transform([module](
-                                                     const PriorityRequest &p) {
-                                    return ActionPriority{p.highId(),
-                                                          p.lowId(),
-                                                          *module.moduleId()};
-                                }) |
-                                ranges_utils::to<vector>(),
-                            updatedBy);
+    // 更新priorities：本模块优先级与跨模块连线合并后全量覆盖，
+    // module_id均为当前模块（跨模块行的low端属于当前模块）
+    vector<ActionPriority> mergedPriorities;
+    mergedPriorities.reserve(request.priorities().size() +
+                             dependencyLinks.size());
+    for (const auto &p : request.priorities())
+    {
+        mergedPriorities.emplace_back(p.highId(),
+                                      p.lowId(),
+                                      *module.moduleId());
+    }
+    for (const auto &p : request.dependencyPriorities())
+    {
+        mergedPriorities.emplace_back(p.highId(),
+                                      p.lowId(),
+                                      *module.moduleId());
+    }
+    module.updatePriorities(std::move(mergedPriorities), updatedBy);
 
     co_return;
 }
