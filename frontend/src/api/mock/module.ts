@@ -250,6 +250,8 @@ if (mockConfig.module.get_module_tree) {
                     {
                       actions: actions[4],
                       priorities: actionPriority[4],
+                      dependency_action_ids: [2],
+                      dependency_priorities: [{ high_id: 2, low_id: 8 }],
                       module_id: 4,
                       name: '用户管理',
                       parent_id: 2,
