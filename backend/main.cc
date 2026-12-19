@@ -1,3 +1,4 @@
+#include "common/advices/SecurityHeaders.h"
 #include "common/exception/BusinessException.h"
 #include "common/filter/EndpointPermissions.h"
 #include "common/filter/LoginCheckFilter.h"
@@ -56,6 +57,9 @@ int main(int argc, char *argv[])
 "\n";
         // clang-format on
     });
+
+    // 统一安全响应头与请求ID：静态头、X-Request-ID生成与注入、头像缓存豁免
+    registerSecurityHeaders();
 
     const auto getAllowOrigin = []() -> unordered_set<string> & {
         static auto config = app().getCustomConfig();
