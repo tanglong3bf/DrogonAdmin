@@ -11,7 +11,13 @@ import {
 import { computed, onMounted, reactive, ref } from 'vue'
 import { getDeptTree } from '@/api/department'
 import { deleteRole, getRoleList, newRole, updateRole } from '@/api/role'
-import type { Role, RoleFormData, RoleQueryParams } from '@/types/role'
+import type {
+  NewRoleData,
+  Role,
+  RoleFormData,
+  RoleQueryParams,
+  UpdateRoleData
+} from '@/types/role'
 import type { Pagination } from '@/types/common'
 import { DialogType, QuotaType, RelationType } from '@/types/enums'
 import { useAuthStore } from '@/stores/auth'
@@ -193,7 +199,16 @@ const submit = async (form?: FormInstance) => {
     return
   }
   if (dialogType.value === DialogType.ADD) {
-    await newRole(role)
+    const data: NewRoleData = {
+      name: role.name!,
+      code: role.code!,
+      description: role.description,
+      quota_type: role.quota_type!,
+      user_quota: role.user_quota,
+      relation_type: role.relation_type!,
+      dept_ids: role.dept_ids
+    }
+    await newRole(data)
     await handleQuery()
     dialogVisible.value = false
     resetRoleForm()
@@ -211,7 +226,7 @@ const submit = async (form?: FormInstance) => {
     const relationTypeChanged = role.relation_type !== oldRole?.relation_type
 
     // 构造参数
-    const data: RoleFormData = {
+    const data: UpdateRoleData = {
       name: nameChanged ? role.name : undefined,
       code: codeChanged ? role.code : undefined,
       description: descChanged

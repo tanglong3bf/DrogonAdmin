@@ -1,10 +1,11 @@
 import request, { validateResponse } from '@/utils/request'
 import type {
+  NewRoleData,
   PermissionConfig,
   Role,
-  RoleFormData,
   RoleOption,
-  RoleQueryParams
+  RoleQueryParams,
+  UpdateRoleData
 } from '@/types/role'
 import { PaginatedResponse } from '@/types/common'
 import {
@@ -26,7 +27,7 @@ export const getRoleList = (queryParams: RoleQueryParams) => {
 /**
  * 新增一个角色
  */
-export const newRole = (data: RoleFormData) => {
+export const newRole = (data: NewRoleData) => {
   return request.post('/role', {
     code: data.code,
     name: data.name,
@@ -41,8 +42,8 @@ export const newRole = (data: RoleFormData) => {
 /**
  * 更新角色
  */
-export const updateRole = (role_id: number, role: RoleFormData) => {
-  return request.patch(`/role/${role_id}`, { ...role, role_id: undefined })
+export const updateRole = (role_id: number, role: UpdateRoleData) => {
+  return request.patch(`/role/${role_id}`, role)
 }
 
 /**

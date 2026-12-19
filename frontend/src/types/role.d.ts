@@ -43,6 +43,36 @@ export interface RoleFormData {
   dept_ids?: number[] | null
 }
 
+/**
+ * 新增角色参数
+ */
+export interface NewRoleData {
+  name: string // 角色名称
+  code: string // 角色代码
+  description?: string | null // 描述
+  quota_type: QuotaType // 用户配额类型
+  user_quota?: number | null // 配额数（quota_type 受限时必填）
+  relation_type: RelationType // 部门关联类型
+  dept_ids?: number[] | null // 关联部门ID列表（relation_type 非自由关联时必填）
+}
+
+/**
+ * 更新角色参数
+ *
+ * undefined 表示不更新
+ * null 表示清空
+ */
+export interface UpdateRoleData {
+  version: number // 乐观锁版本号
+  name?: string // 角色名称
+  code?: string // 角色代码
+  description?: string | null // 描述
+  quota_type?: QuotaType // 用户配额类型
+  user_quota?: number | null // 配额数
+  relation_type?: RelationType // 部门关联类型
+  dept_ids?: number[] | null // 关联部门ID列表
+}
+
 export interface RoleOption {
   role_id: number
   name: string
