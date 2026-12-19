@@ -345,6 +345,29 @@ Task<size_t> RoleRepository::countPermissionByActionIds(
     co_return co_await permissionMapper().count(criteria);
 }
 
+Task<vector<PermissionConfig>> RoleRepository::getPermissionConfigsByActionIds(
+    const int32_t roleId,
+    const vector<int32_t> &actionIds) const
+{
+    if (actionIds.empty())
+    {
+        co_return vector<PermissionConfig>{};
+    }
+    Criteria criteria{SysPermission::Cols::_role_id, roleId};
+    criteria = criteria && Criteria{SysPermission::Cols::_action_id,
+                                    CompareOperator::In,
+                                    actionIds};
+    const auto permissionsInDb = co_await permissionMapper().findBy(criteria);
+    co_return permissionsInDb |
+        views::transform([](const SysPermission &permission) {
+            return PermissionConfig{permission.getValueOfActionId(),
+                                    permission.getValueOfEnabled() != 0,
+                                    static_cast<Scope>(
+                                        permission.getValueOfScope())};
+        }) |
+        ranges_utils::to<vector>();
+}
+
 Task<> RoleRepository::savePermissions(const Role &role,
                                        const int32_t updatedBy) const
 {

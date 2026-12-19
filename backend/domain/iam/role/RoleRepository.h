@@ -129,6 +129,14 @@ class RoleRepository : public DrAdminObject<RoleRepository>
         const std::vector<int32_t> &actionIds) const;
 
     /**
+     * @brief 获取指定角色对指定功能列表的授权配置
+     * 用于跨模块前置功能的优先级校验，未配置的功能不在返回结果中（视为未启用）
+     */
+    drogon::Task<std::vector<PermissionConfig>> getPermissionConfigsByActionIds(
+        std::int32_t roleId,
+        const std::vector<std::int32_t> &actionIds) const;
+
+    /**
      * @brief 保存指定角色的权限配置，同时递增角色版本号
      */
     drogon::Task<> savePermissions(const Role &role,

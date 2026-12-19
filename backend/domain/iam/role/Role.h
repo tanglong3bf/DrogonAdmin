@@ -62,11 +62,15 @@ class Role : public AuditableEntity, public ChangeableEntity
 
     /**
      * @brief 差量更新指定模块下的权限配置，并校验功能优先级核心规则
+     *
+     * @param externalPermissions 跨模块前置功能在该角色下的现有授权配置
      */
-    bool updatePermissions(std::int32_t moduleId,
-                           const std::vector<PermissionConfig> &permissions,
-                           const std::vector<PermissionPriority> &priorities,
-                           std::int32_t updatedBy);
+    bool updatePermissions(
+        std::int32_t moduleId,
+        const std::vector<PermissionConfig> &permissions,
+        const std::vector<PermissionPriority> &priorities,
+        const std::vector<PermissionConfig> &externalPermissions,
+        std::int32_t updatedBy);
 
     void remove(std::int32_t deletedBy);
 
@@ -110,7 +114,8 @@ class Role : public AuditableEntity, public ChangeableEntity
     std::unordered_map<std::int32_t, PermissionConfig>
     validatePermissionsPriority(
         const std::vector<PermissionConfig> &permissions,
-        const std::vector<PermissionPriority> &priorities) const;
+        const std::vector<PermissionPriority> &priorities,
+        const std::vector<PermissionConfig> &externalPermissions) const;
 
   private:
     // 新增时没有id

@@ -239,7 +239,8 @@ bool Role::updateRoleDepts(const vector<int32_t> &newDeptIds,
 
 unordered_map<int32_t, PermissionConfig> Role::validatePermissionsPriority(
     const vector<PermissionConfig> &permissions,
-    const vector<PermissionPriority> &priorities) const
+    const vector<PermissionPriority> &priorities,
+    const vector<PermissionConfig> &externalPermissions) const
 {
     // 未启用时授权范围固定为不限制
     const auto desired =
@@ -253,9 +254,28 @@ unordered_map<int32_t, PermissionConfig> Role::validatePermissionsPriority(
         }) |
         ranges_utils::to<unordered_map<int32_t, PermissionConfig>>();
 
-    const auto isEnabled = [&desired](int32_t actionId) {
+    // 跨模块前置功能不在本次提交范围内，按其在该角色下的现有授权参与校验
+    const unordered_map<int32_t, PermissionConfig> external =
+        externalPermissions |
+        views::transform([](const PermissionConfig &permission) {
+            return make_pair(permission.actionId(), permission);
+        }) |
+        ranges_utils::to<unordered_map<int32_t, PermissionConfig>>();
+
+    const auto findConfig =
+        [&desired, &external](int32_t actionId) -> const PermissionConfig * {
         const auto iter = desired.find(actionId);
-        return iter != desired.end() && iter->second.enabled();
+        if (iter != desired.end())
+        {
+            return &iter->second;
+        }
+        const auto extIter = external.find(actionId);
+        return extIter != external.end() ? &extIter->second : nullptr;
+    };
+
+    const auto isEnabled = [&](int32_t actionId) {
+        const auto *config = findConfig(actionId);
+        return config != nullptr && config->enabled();
     };
 
     // 启用下级功能时，必须同时启用其上级功能
@@ -274,12 +294,9 @@ unordered_map<int32_t, PermissionConfig> Role::validatePermissionsPriority(
         bool changed = false;
         for (const auto &priority : priorities)
         {
-            Scope highScope = Scope::All;
-            const auto highIter = desired.find(priority.highId());
-            if (highIter != desired.end())
-            {
-                highScope = highIter->second.scope();
-            }
+            const auto *highConfig = findConfig(priority.highId());
+            const Scope highScope =
+                highConfig != nullptr ? highConfig->scope() : Scope::All;
             const Scope candidate =
                 max(highScope, widestAllowed[priority.highId()]);
             auto &allowed = widestAllowed[priority.lowId()];
@@ -310,14 +327,18 @@ unordered_map<int32_t, PermissionConfig> Role::validatePermissionsPriority(
     return desired;
 }
 
-bool Role::updatePermissions(const int32_t moduleId,
-                             const vector<PermissionConfig> &permissions,
-                             const vector<PermissionPriority> &priorities,
-                             const int32_t updatedBy)
+bool Role::updatePermissions(
+    const int32_t moduleId,
+    const vector<PermissionConfig> &permissions,
+    const vector<PermissionPriority> &priorities,
+    const vector<PermissionConfig> &externalPermissions,
+    const int32_t updatedBy)
 {
     assert(roleId_.has_value());
 
-    const auto desired = validatePermissionsPriority(permissions, priorities);
+    const auto desired = validatePermissionsPriority(permissions,
+                                                     priorities,
+                                                     externalPermissions);
 
     // 差量对齐：删除多余、更新已有
     bool isUpdated = false;

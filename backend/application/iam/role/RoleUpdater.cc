@@ -141,10 +141,33 @@ Task<> RoleUpdater::updatePermissions(Role &role,
         }) |
         ranges_utils::to<vector>();
 
+    // 跨模块前置功能（high_id 不属于当前模块）不在本次提交范围内，
+    // 需按角色现有授权状态参与优先级校验
+    const unordered_set<int32_t> moduleActionIds =
+        actions | ranges::views::transform([](const Action &action) {
+            return static_cast<int32_t>(action.actionId());
+        }) |
+        ranges_utils::to<unordered_set<int32_t>>();
+    unordered_set<int32_t> externalHighIdSet;
+    for (const auto &priority : priorities)
+    {
+        const auto highId = static_cast<int32_t>(priority.highId());
+        if (!moduleActionIds.contains(highId))
+        {
+            externalHighIdSet.insert(highId);
+        }
+    }
+    const vector<int32_t> externalHighIds(externalHighIdSet.begin(),
+                                          externalHighIdSet.end());
+    const auto externalPermissions =
+        co_await roleRepository_->getPermissionConfigsByActionIds(
+            *role.roleId(), externalHighIds);
+
     // 更新权限（优先级核心规则在聚合根内校验）
     role.updatePermissions(moduleId,
                            permissionConfigs,
                            permissionPriorities,
+                           externalPermissions,
                            updatedBy);
 
     co_return;
