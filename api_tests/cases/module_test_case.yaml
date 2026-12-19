@@ -539,4 +539,739 @@ module_cases:
         $.code: lt 0
         $.error: 指定的功能id不存在
   # }}}
+  # 更新功能-跨模块前置依赖 {{{
+  - name: 跨模块依赖-正常提交
+    sql_file: module/cross_module_dependency.sql
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 0
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [4]
+      dependency_priorities:
+        - high_id: 4
+          low_id: 2
+    params: ''
+    expect:
+      status_code: 204
+  - name: 跨模块依赖-回读校验
+    url: http://localhost:8000/module/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].actions: 3
+        len:$.data[0].priorities: 1
+        len:$.data[0].dependency_action_ids: 1
+        $.data[0].dependency_action_ids[0]: 4
+        len:$.data[0].dependency_priorities: 1
+        $.data[0].dependency_priorities[0].high_id: 4
+        $.data[0].dependency_priorities[0].low_id: 2
+    validate_schema: module_tree.yaml
+  - name: 跨模块依赖-空数组清空
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 1
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: []
+      dependency_priorities: []
+    params: ''
+    expect:
+      status_code: 204
+  - name: 跨模块依赖-检查清空结果
+    url: http://localhost:8000/module/tree
+    method: GET
+    json: {}
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data[0].dependency_action_ids: 0
+        len:$.data[0].dependency_priorities: 0
+        len:$.data[0].priorities: 1
+    validate_schema: module_tree.yaml
+  - name: 跨模块依赖-前置功能不存在
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [999]
+      dependency_priorities:
+        - high_id: 999
+          low_id: 2
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定的跨模块前置功能不存在
+  - name: 跨模块依赖-前置功能属于当前模块
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [3]
+      dependency_priorities:
+        - high_id: 3
+          low_id: 2
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 跨模块前置功能不能属于当前模块
+  - name: 跨模块依赖-非数据权限依赖数据权限节点
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [4]
+      dependency_priorities:
+        - high_id: 4
+          low_id: 1
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 非数据权限节点不可依赖于数据权限节点
+  - name: 跨模块依赖-缺少依赖连线
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [4]
+      dependency_priorities: []
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: dependency_action_ids非空时，dependency_priorities不能为空
+  - name: 跨模块依赖-high_id不属于前置功能
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [4]
+      dependency_priorities:
+        - high_id: 6
+          low_id: 2
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: dependency_priorities中的high_id不属于跨模块前置功能
+  - name: 跨模块依赖-low_id不存在
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [4]
+      dependency_priorities:
+        - high_id: 4
+          low_id: 99
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: dependency_priorities中的low_id不存在
+  - name: 跨模块依赖-未连线的前置ID
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [4, 6]
+      dependency_priorities:
+        - high_id: 4
+          low_id: 2
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: dependency_action_ids中的功能缺少对应的依赖连线
+  - name: 跨模块依赖-前置功能ID重复
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [4, 4]
+      dependency_priorities:
+        - high_id: 4
+          low_id: 2
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: dependency_action_ids中存在重复项
+  - name: 跨模块依赖-依赖连线重复
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [4]
+      dependency_priorities:
+        - high_id: 4
+          low_id: 2
+        - high_id: 4
+          low_id: 2
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: dependency_priorities中存在重复项
+  - name: 跨模块依赖-前置功能ID非数组
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: 4
+      dependency_priorities:
+        - high_id: 4
+          low_id: 2
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: dependency_action_ids必须是一个数组
+  - name: 跨模块依赖-前置功能ID元素非整数
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [4, 'x']
+      dependency_priorities:
+        - high_id: 4
+          low_id: 2
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 数组dependency_action_ids的元素必须是整数
+  - name: 跨模块依赖-依赖连线非数组
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [4]
+      dependency_priorities: {}
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: dependency_priorities必须是一个数组
+  - name: 跨模块依赖-依赖连线元素非对象
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [4]
+      dependency_priorities: ['x']
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: dependency_priorities的元素必须是对象
+  - name: 跨模块依赖-重建前置依赖
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 2
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [4]
+      dependency_priorities:
+        - high_id: 4
+          low_id: 2
+    params: ''
+    expect:
+      status_code: 204
+  - name: 跨模块依赖-二级成环
+    url: http://localhost:8000/module/2/actions
+    method: PUT
+    json:
+      version: 0
+      actions:
+        - action_id: 4
+          name: 功能-4
+          code: action-4
+          has_data_permission: true
+          sort_num: 0
+        - action_id: 5
+          name: 功能-5
+          code: action-5
+          has_data_permission: false
+          sort_num: 1
+      priorities:
+        - high_id: 4
+          low_id: 5
+      dependency_action_ids: [2]
+      dependency_priorities:
+        - high_id: 2
+          low_id: 4
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 跨模块前置依赖存在循环，请检查依赖连线
+  - name: 跨模块依赖-三级成环前置
+    url: http://localhost:8000/module/2/actions
+    method: PUT
+    json:
+      version: 0
+      actions:
+        - action_id: 4
+          name: 功能-4
+          code: action-4
+          has_data_permission: true
+          sort_num: 0
+        - action_id: 5
+          name: 功能-5
+          code: action-5
+          has_data_permission: false
+          sort_num: 1
+      priorities:
+        - high_id: 4
+          low_id: 5
+      dependency_action_ids: [6]
+      dependency_priorities:
+        - high_id: 6
+          low_id: 4
+    params: ''
+    expect:
+      status_code: 204
+  - name: 跨模块依赖-三级成环
+    url: http://localhost:8000/module/3/actions
+    method: PUT
+    json:
+      version: 0
+      actions:
+        - action_id: 6
+          name: 功能-6
+          code: action-6
+          has_data_permission: true
+          sort_num: 0
+      priorities: []
+      dependency_action_ids: [2]
+      dependency_priorities:
+        - high_id: 2
+          low_id: 6
+    params: ''
+    expect:
+      status_code: 400
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 跨模块前置依赖存在循环，请检查依赖连线
+  - name: 跨模块依赖-前置功能ID为0
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 3
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [0]
+      dependency_priorities:
+        - high_id: 0
+          low_id: 2
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: dependency_action_ids的部分值超出期望范围
+  - name: 跨模块依赖-连线缺少high_id
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 3
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [4]
+      dependency_priorities:
+        - low_id: 2
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 缺少必备参数：high_id
+  - name: 跨模块依赖-前置非数据权限组合合法
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 3
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: true
+          sort_num: 1
+        - action_id: 3
+          name: 功能-3
+          code: action-3
+          has_data_permission: true
+          sort_num: 2
+      priorities:
+        - high_id: 2
+          low_id: 3
+      dependency_action_ids: [5]
+      dependency_priorities:
+        - high_id: 5
+          low_id: 2
+    params: ''
+    expect:
+      status_code: 204
+  # }}}
 # vim: set foldmethod=marker foldlevel=0:
