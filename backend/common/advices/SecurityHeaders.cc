@@ -38,6 +38,11 @@ void registerSecurityHeaders()
                                 req->attributes()->get<std::string>(
                                     "requestId"));
             }
+            // 401按RFC 9110 §11.1声明认证方案；403不带此头
+            if (resp->statusCode() == drogon::k401Unauthorized)
+            {
+                resp->addHeader("WWW-Authenticate", "Bearer");
+            }
             static const std::string imgPrefix =
                 drogon::app()
                     .getCustomConfig()
