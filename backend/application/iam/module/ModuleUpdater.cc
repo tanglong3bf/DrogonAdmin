@@ -3,10 +3,10 @@
 #include "domain/iam/module/Action.h"
 #include "domain/iam/module/ActionPriority.h"
 #include "common/util/rangesUtils.hpp"
-#include <vector>
+#include <ranges>
 #include <unordered_map>
 #include <unordered_set>
-#include <ranges>
+#include <vector>
 #include <cstdint>
 
 using namespace std;
@@ -48,21 +48,10 @@ Task<> ModuleUpdater::updateActions(Module &module,
         throw BusinessException{"更新期间数据发生变化，更新失败"};
     }
     // 全部的code
-    auto codes =
-        request.actions() |
-        views::transform([](const ActionRequest &a) { return a.code(); }) |
-        ranges_utils::to<vector>();
-    // 已有id
-    auto ids = request.actions() | views::filter([](const ActionRequest &a) {
-                   return a.actionId() < INT32_MAX;
-               }) |
-               views::transform([](const ActionRequest &a) {
-                   return static_cast<int32_t>(a.actionId());
-               }) |
-               ranges_utils::to<vector>();
-    co_await moduleVerifier_->verifyActionCodesNotDuplicated(ids, codes);
-
-    const vector<int32_t> actionIds =
+    auto codes = request.actions() | views::transform(&ActionRequest::code) |
+                 ranges_utils::to<vector>();
+    // 已有id（小于INT32_MAX的为数据库中的既有记录）
+    const vector<int32_t> existingActionIds =
         request.actions() | views::filter([](const ActionRequest &a) {
             return a.actionId() < INT32_MAX;
         }) |
@@ -70,11 +59,13 @@ Task<> ModuleUpdater::updateActions(Module &module,
             return static_cast<int32_t>(a.actionId());
         }) |
         ranges_utils::to<vector>();
+    co_await moduleVerifier_->verifyActionCodesNotDuplicated(existingActionIds,
+                                                             codes);
 
-    if (actionIds.size() > 0)
+    if (existingActionIds.size() > 0)
     {
         co_await moduleVerifier_->verifyActionsBelongsToModule(
-            *module.moduleId(), actionIds);
+            *module.moduleId(), existingActionIds);
     }
 
     // 本次将被删除的功能：菜单引用、跨模块前置引用均需拦截
@@ -97,13 +88,18 @@ Task<> ModuleUpdater::updateActions(Module &module,
             *module.moduleId(), deletedActionIds);
     }
 
+    // 连线统一转为 (high_id, low_id) 对，后续校验与存储均复用
+    const auto toPair = [](const PriorityRequest &p) {
+        return make_pair(p.highId(), p.lowId());
+    };
+    const vector<pair<int64_t, int64_t>> priorityLinks =
+        request.priorities() | views::transform(toPair) |
+        ranges_utils::to<vector>();
+    const vector<pair<int64_t, int64_t>> dependencyLinks =
+        request.dependencyPriorities() | views::transform(toPair) |
+        ranges_utils::to<vector>();
+
     // 跨模块前置依赖校验
-    vector<pair<int64_t, int64_t>> dependencyLinks;
-    dependencyLinks.reserve(request.dependencyPriorities().size());
-    for (const auto &p : request.dependencyPriorities())
-    {
-        dependencyLinks.emplace_back(p.highId(), p.lowId());
-    }
     if (request.dependencyActionIds().size() > 0)
     {
         unordered_map<int64_t, bool> lowDataPermissions;
@@ -118,12 +114,7 @@ Task<> ModuleUpdater::updateActions(Module &module,
             lowDataPermissions);
 
         // 环检测：本次提交的全部依赖边（本模块优先级 + 跨模块连线）
-        vector<pair<int64_t, int64_t>> allLinks;
-        allLinks.reserve(request.priorities().size() + dependencyLinks.size());
-        for (const auto &p : request.priorities())
-        {
-            allLinks.emplace_back(p.highId(), p.lowId());
-        }
+        vector<pair<int64_t, int64_t>> allLinks = priorityLinks;
         allLinks.insert(allLinks.end(),
                         dependencyLinks.begin(),
                         dependencyLinks.end());
@@ -155,19 +146,14 @@ Task<> ModuleUpdater::updateActions(Module &module,
     // 更新priorities：本模块优先级与跨模块连线合并后全量覆盖，
     // module_id均为当前模块（跨模块行的low端属于当前模块）
     vector<ActionPriority> mergedPriorities;
-    mergedPriorities.reserve(request.priorities().size() +
-                             dependencyLinks.size());
-    for (const auto &p : request.priorities())
+    mergedPriorities.reserve(priorityLinks.size() + dependencyLinks.size());
+    for (const auto &[highId, lowId] : priorityLinks)
     {
-        mergedPriorities.emplace_back(p.highId(),
-                                      p.lowId(),
-                                      *module.moduleId());
+        mergedPriorities.emplace_back(highId, lowId, *module.moduleId());
     }
-    for (const auto &p : request.dependencyPriorities())
+    for (const auto &[highId, lowId] : dependencyLinks)
     {
-        mergedPriorities.emplace_back(p.highId(),
-                                      p.lowId(),
-                                      *module.moduleId());
+        mergedPriorities.emplace_back(highId, lowId, *module.moduleId());
     }
     module.updatePriorities(std::move(mergedPriorities), updatedBy);
 
