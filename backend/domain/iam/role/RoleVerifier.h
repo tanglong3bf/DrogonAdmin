@@ -57,7 +57,7 @@ class RoleVerifier : public DrAdminObject<RoleVerifier>
     /**
      * @brief 验证角色的用户数量限制是否满足要求
      */
-    drogon::Task<> checkQuota(const Role &role, const Role &oldData) const;
+    drogon::Task<> checkQuota(const Role &role) const;
 
     /**
      * @brief 验证指定功能没有被任何角色使用

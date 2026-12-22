@@ -21,8 +21,6 @@ Task<> RoleUpdater::updateRole(Role &role,
         throw BusinessException{"更新期间数据发生变化，更新失败",
                                 drogon::k409Conflict};
     }
-    const Role oldData = role;
-
     // 验证
     if (request.name() && role.name() != *request.name())
     {
@@ -81,7 +79,7 @@ Task<> RoleUpdater::updateRole(Role &role,
 
     if (isQuotaUpdated)
     {
-        co_await roleVerifier_->checkQuota(role, oldData);
+        co_await roleVerifier_->checkQuota(role);
     }
 }
 

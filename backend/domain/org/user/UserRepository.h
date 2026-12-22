@@ -80,12 +80,6 @@ class UserRepository : public DrAdminObject<UserRepository>
     countUsersWithRolePerDepartment(const std::int32_t roleId) const;
 
     /**
-     * @brief 使用当前角色的用户所在的部门id列表
-     */
-    drogon::Task<std::vector<std::int32_t>> getDeptIdsByRoleId(
-        const std::int32_t roleId) const;
-
-    /**
      * @brief 统计分配了指定角色但不属于指定部门的用户数量
      */
     drogon::Task<std::size_t> countByRoleNotInDepts(

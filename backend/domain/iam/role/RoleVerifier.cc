@@ -185,16 +185,8 @@ Task<> RoleVerifier::verifyDeptRolesAllowedForNewUser(
 
 // QuotaType // 无数量限制、总量限制、每部门限制
 // UserQuota // 数量
-// RelationType // 所有部门、白名单、黑名单
-// RoleDepts // 具体的部门列表
-Task<> RoleVerifier::checkQuota(const Role &role,
-                                const Role & /* ignore */) const
+Task<> RoleVerifier::checkQuota(const Role &role) const
 {
-    const auto deptIds = role.roleDepts() |
-                         views::transform([](const RoleDept &roleDept) {
-                             return roleDept.deptId();
-                         }) |
-                         ranges_utils::to<vector>();
     if (role.quotaType() == QuotaType::TotalLimit)
     {
         // 检查所有使用当前角色的用户数量是否超过限制
@@ -225,39 +217,6 @@ Task<> RoleVerifier::checkQuota(const Role &role,
                     << ", 已使用=" << deptCount
                     << ", quota=" << *role.userQuota();
                 throw BusinessException("使用当前角色的用户数量已达限制",
-                                        drogon::k409Conflict);
-            }
-        }
-    }
-    // 使用当前角色的用户所在的部门id列表
-    const std::vector<std::int32_t> usedDeptIds =
-        co_await userRepository_->getDeptIdsByRoleId(*role.roleId());
-    if (role.relationType() == RelationType::Whitelist)
-    {
-        // 检查所有使用当前角色的用户是否都在白名单部门中
-        for (const auto &deptId : usedDeptIds)
-        {
-            if (find(deptIds.begin(), deptIds.end(), deptId) == deptIds.end())
-            {
-                LOG_WARN << "角色校验失败：使用当前角色的用户不在白名单部门中，"
-                            "roleId="
-                         << *role.roleId() << ", deptId=" << deptId;
-                throw BusinessException("使用当前角色的用户不在白名单部门中",
-                                        drogon::k409Conflict);
-            }
-        }
-    }
-    else if (role.relationType() == RelationType::Blacklist)
-    {
-        // 检查所有使用当前角色的用户是否都不在黑名单部门中
-        for (const auto &deptId : usedDeptIds)
-        {
-            if (find(deptIds.begin(), deptIds.end(), deptId) != deptIds.end())
-            {
-                LOG_WARN
-                    << "角色校验失败：使用当前角色的用户在黑名单部门中，roleId="
-                    << *role.roleId() << ", deptId=" << deptId;
-                throw BusinessException("使用当前角色的用户在黑名单部门中",
                                         drogon::k409Conflict);
             }
         }

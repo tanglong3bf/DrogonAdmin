@@ -273,20 +273,6 @@ Task<unordered_map<int32_t, size_t>> UserRepository::
     co_return result;
 }
 
-Task<vector<int32_t>> UserRepository::getDeptIdsByRoleId(
-    const int32_t roleId) const
-{
-    const auto sql = sqlGenerator()->getSql("get_dept_ids_by_role_id",
-                                            {{"role_id", roleId}});
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
-    vector<int32_t> deptIds;
-    for (const auto &row : dbResult)
-    {
-        deptIds.push_back(row["dept_id"].as<int32_t>());
-    }
-    co_return deptIds;
-}
-
 Task<size_t> UserRepository::countByRoleNotInDepts(
     const int32_t roleId,
     const vector<int32_t> &deptIds) const
