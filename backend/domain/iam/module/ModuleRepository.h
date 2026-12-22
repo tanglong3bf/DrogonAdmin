@@ -22,6 +22,8 @@ class ModuleRepository : public DrAdminObject<ModuleRepository>
     using SysActionPriorityMapper = drogon::orm::CoroMapper<SysActionPriority>;
     using SysPermission = drogon_model::drogon_admin_db::SysPermission;
     using SysPermissionMapper = drogon::orm::CoroMapper<SysPermission>;
+    using ActionIdMapping =
+        std::pair<std::vector<std::int64_t>, std::vector<std::int32_t>>;
 
   public:
     /**
@@ -115,6 +117,28 @@ class ModuleRepository : public DrAdminObject<ModuleRepository>
         const std::vector<std::int32_t> &highActionIds) const;
 
   private:
+    /**
+     * @brief 按multi_*系列SQL模板批量落库（组装data数组+执行）
+     */
+    drogon::Task<drogon::orm::Result> execMulti(
+        const DbClientPtr &dbClient,
+        const std::string &sqlKey,
+        const std::vector<Json::Value> &rows) const;
+
+    /**
+     * @brief 存储功能行（新增/更新/软删），级联删除被删功能的权限行，
+     *        返回新增功能的临时id与真实id映射
+     */
+    drogon::Task<ActionIdMapping> saveActions(const DbClientPtr &trans,
+                                              const Module &module) const;
+
+    /**
+     * @brief 存储功能优先级行，把新增功能的临时id替换为真实id
+     */
+    drogon::Task<> savePriorities(const DbClientPtr &trans,
+                                  const Module &module,
+                                  const ActionIdMapping &actionIds) const;
+
     static SqlGenerator *sqlGenerator();
     static SysModuleMapper moduleMapper(
         const DbClientPtr &dbClient = drogon::app().getDbClient());
