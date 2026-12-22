@@ -13,3 +13,5 @@ enum class Status : int16_t
 };
 
 std::string toString(const Status &status);
+
+Status statusFromValue(std::int32_t value);
