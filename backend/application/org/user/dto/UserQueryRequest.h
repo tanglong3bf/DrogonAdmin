@@ -3,7 +3,7 @@
 #include "domain/org/user/Sex.h"
 #include "domain/org/user/Status.h"
 #include "common/util/Utilities.hpp"
-#include <drogon/Attribute.h>
+#include "common/util/ResponseHints.hpp"
 #include <optional>
 #include <string>
 #include <cstdint>
@@ -22,7 +22,7 @@ struct UserQueryRequest
                      const std::string &status,
                      const std::string &page,
                      const std::string &pageSize,
-                     const drogon::AttributesPtr &attr);
+                     ResponseHints &hints);
 
     GETTER(username)
     GETTER(nickname)

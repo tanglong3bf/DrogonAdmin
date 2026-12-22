@@ -9,9 +9,9 @@ using namespace drogon;
 Task<PaginatedResponse<UserResponse>> UserService::getUserList(
     const UserQueryRequest &request,
     const DataScope &dataScope,
-    const AttributesPtr &attr) const
+    ResponseHints &hints) const
 {
-    co_return co_await userCqrsRepo_->getUserPage(request, dataScope, attr);
+    co_return co_await userCqrsRepo_->getUserPage(request, dataScope, hints);
 }
 
 Task<> UserService::createUser(const UserCreateRequest &request,

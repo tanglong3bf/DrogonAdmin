@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ResponseHints.hpp"
 #include <drogon/HttpResponse.h>
 #include <json/value.h>
 #include <string>
@@ -26,12 +27,12 @@ template <typename T>
 class ApiResponse
 {
   public:
-    explicit ApiResponse(const T &data, const drogon::AttributesPtr &attr)
-        : data_{data}
+    explicit ApiResponse(const T &data, const ResponseHints &hints)
+        : data_{data},
+          message_{hints.messages()},
+          warning_{hints.warnings()},
+          error_{hints.errors()}
     {
-        message_ = attr->get<std::vector<std::string>>("message");
-        warning_ = attr->get<std::vector<std::string>>("warning");
-        error_ = attr->get<std::vector<std::string>>("error");
     }
 
     Json::Value toJson() const

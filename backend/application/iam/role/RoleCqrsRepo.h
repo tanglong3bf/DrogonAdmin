@@ -30,7 +30,7 @@ class RoleCqrsRepo : public DrAdminObject<RoleCqrsRepo>
      */
     drogon::Task<PaginatedResponse<RoleResponse>> getRolePage(
         const RoleQueryRequest &request,
-        const drogon::AttributesPtr &attr) const;
+        ResponseHints &hints) const;
 
     /**
      * @brief 获取指定部门可分配的角色

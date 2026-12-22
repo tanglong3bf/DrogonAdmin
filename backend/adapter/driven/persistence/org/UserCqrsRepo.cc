@@ -1,7 +1,7 @@
 #include "application/org/user/UserCqrsRepo.h"
 
 #include "adapter/driven/persistence/ScopeCriteria.h"
-#include "common/util/AttrUtils.hpp"
+
 #include "common/util/rangesUtils.hpp"
 #include <drogon/HttpAppFramework.h>
 #include <drogon/orm/Criteria.h>
@@ -24,7 +24,7 @@ Task<size_t> UserCqrsRepo::countByQueryReq(const UserQueryRequest &request,
 Task<PaginatedResponse<UserResponse>> UserCqrsRepo::getUserPage(
     const UserQueryRequest &request,
     const DataScope &dataScope,
-    const AttributesPtr &attr) const
+    ResponseHints &hints) const
 {
     const auto scopeCriteria = buildScopeCriteria(dataScope,
                                                   SysUser::Cols::_dept_id,
@@ -40,7 +40,7 @@ Task<PaginatedResponse<UserResponse>> UserCqrsRepo::getUserPage(
     const size_t page = maxPage < request.page() ? maxPage : request.page();
     if (page != request.page())
     {
-        addWarning(attr, "查询页码超出范围，已自动调整到最后一页");
+        hints.addWarning("查询页码超出范围，已自动调整到最后一页");
     }
 
     const auto sysUserList =

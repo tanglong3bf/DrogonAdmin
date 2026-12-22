@@ -26,7 +26,7 @@ class UserService : public DrAdminObject<UserService>
     drogon::Task<PaginatedResponse<UserResponse>> getUserList(
         const UserQueryRequest &request,
         const DataScope &dataScope,
-        const drogon::AttributesPtr &attr) const;
+        ResponseHints &hints) const;
 
     /**
      * @brief 新增用户

@@ -18,6 +18,7 @@ Task<HttpResponsePtr> UserController::list(const HttpRequestPtr req,
                                            const string pageSize) const
 {
     const auto &attr = req->getAttributes();
+    ResponseHints hints;
     UserQueryRequest request{username,
                              nickname,
                              sex,
@@ -27,12 +28,12 @@ Task<HttpResponsePtr> UserController::list(const HttpRequestPtr req,
                              status,
                              page,
                              pageSize,
-                             attr};
+                             hints};
     const auto dataScope =
         co_await dataScopeResolver_->resolve(attr, "user:query");
     const auto paginated =
-        co_await userService_->getUserList(request, dataScope, attr);
-    const auto response = ApiResponse{paginated, attr};
+        co_await userService_->getUserList(request, dataScope, hints);
+    const auto response = ApiResponse{paginated, hints};
     co_return toResponse(response);
 }
 

@@ -39,7 +39,7 @@ class RoleService : public DrAdminObject<RoleService>
      */
     drogon::Task<PaginatedResponse<RoleResponse>> getRoleList(
         const RoleQueryRequest &request,
-        const drogon::AttributesPtr &attr) const;
+        ResponseHints &hints) const;
 
     /**
      * @brief 创建角色

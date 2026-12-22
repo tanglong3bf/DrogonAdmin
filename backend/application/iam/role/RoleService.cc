@@ -20,9 +20,9 @@ Task<> RoleService::deleteExcludingDept(const std::int32_t deptId,
 
 Task<PaginatedResponse<RoleResponse>> RoleService::getRoleList(
     const RoleQueryRequest &request,
-    const AttributesPtr &attr) const
+    ResponseHints &hints) const
 {
-    co_return co_await roleCqrsRepo_->getRolePage(request, attr);
+    co_return co_await roleCqrsRepo_->getRolePage(request, hints);
 }
 
 Task<> RoleService::createRole(const RoleCreateRequest &request,

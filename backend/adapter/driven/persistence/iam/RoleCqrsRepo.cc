@@ -1,6 +1,5 @@
 #include "application/iam/role/RoleCqrsRepo.h"
 
-#include "common/util/AttrUtils.hpp"
 #include "common/util/rangesUtils.hpp"
 #include "domain/models/SysPermission.h"
 #include <drogon/HttpAppFramework.h>
@@ -35,7 +34,7 @@ Task<size_t> RoleCqrsRepo::countByNameAndDeptId(
 
 Task<PaginatedResponse<RoleResponse>> RoleCqrsRepo::getRolePage(
     const RoleQueryRequest &request,
-    const AttributesPtr &attr) const
+    ResponseHints &hints) const
 {
     const size_t count =
         co_await countByNameAndDeptId(request.name(), request.deptId());
@@ -49,7 +48,7 @@ Task<PaginatedResponse<RoleResponse>> RoleCqrsRepo::getRolePage(
     const size_t page = maxPage < request.page() ? maxPage : request.page();
     if (page != request.page())
     {
-        addWarning(attr, "查询页码超出范围，已自动调整到最后一页");
+        hints.addWarning("查询页码超出范围，已自动调整到最后一页");
     }
 
     ParamList params;

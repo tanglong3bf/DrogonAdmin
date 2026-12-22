@@ -23,7 +23,7 @@ class UserCqrsRepo : public DrAdminObject<UserCqrsRepo>
     drogon::Task<PaginatedResponse<UserResponse>> getUserPage(
         const UserQueryRequest &request,
         const DataScope &dataScope,
-        const drogon::AttributesPtr &attr) const;
+        ResponseHints &hints) const;
 
   protected:
     drogon::orm::Criteria buildCriteria(const UserQueryRequest &request) const;
