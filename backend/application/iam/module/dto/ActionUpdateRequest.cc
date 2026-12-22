@@ -28,161 +28,178 @@ ActionUpdateRequest fromRequest(const HttpRequest &req)
 }
 };  // namespace drogon
 
-ActionUpdateRequest::ActionUpdateRequest(const Json::Value &json)
+namespace
 {
-    if (json.isMember("actions") &&
-        json["actions"].type() == Json::arrayValue &&
-        json["actions"].size() > 0)
+// 优先级连线复合键：(high_id, low_id)
+const auto priorityKey = [](const PriorityRequest &p) {
+    return make_pair(p.highId(), p.lowId());
+};
+
+void parseActions(const Json::Value &json, vector<ActionRequest> &actions)
+{
+    if (!(json.isMember("actions") &&
+          json["actions"].type() == Json::arrayValue &&
+          json["actions"].size() > 0))
     {
-        for (const auto &itemInReq : json["actions"])
-        {
-            // 参数合法性检查
-            for (const auto &itemProcessed : actions_)
-            {
-                if (itemProcessed.actionId() ==
-                    itemInReq["action_id"].asInt64())
-                {
-                    throw BusinessException("actions中存在重复项");
-                }
-                else if (itemProcessed.code() == itemInReq["code"].asString())
-                {
-                    throw BusinessException("请求体中存在重复的code");
-                }
-                else if (itemProcessed.name() == itemInReq["name"].asString())
-                {
-                    throw BusinessException("请求体中存在重复的name");
-                }
-            }
-            actions_.emplace_back(itemInReq);
-        }
+        return;
     }
-    if (json.isMember("priorities") &&
-        json["priorities"].type() == Json::arrayValue &&
-        json["priorities"].size() > 0)
+    for (const auto &itemInReq : json["actions"])
     {
-        for (const auto &itemInReq : json["priorities"])
-        {
-            // 参数合法性检查
-            for (const auto &itemProcessed : priorities_)
-            {
-                if (itemProcessed.highId() == itemInReq["high_id"].asInt64() &&
-                    itemProcessed.lowId() == itemInReq["low_id"].asInt64())
-                {
-                    throw BusinessException("priorities中存在重复项");
-                }
-            }
-            priorities_.emplace_back(itemInReq);
-        }
+        actions.emplace_back(itemInReq);
     }
-    // 参数合法性检查
-    if (actions_.size() == 0 && priorities_.size() > 0)
+    if (ranges_utils::hasDuplicate(actions, &ActionRequest::actionId))
+    {
+        throw BusinessException("actions中存在重复项");
+    }
+    if (ranges_utils::hasDuplicate(actions, &ActionRequest::code))
+    {
+        throw BusinessException("请求体中存在重复的code");
+    }
+    if (ranges_utils::hasDuplicate(actions, &ActionRequest::name))
+    {
+        throw BusinessException("请求体中存在重复的name");
+    }
+}
+
+void parsePriorities(const Json::Value &json,
+                     vector<PriorityRequest> &priorities)
+{
+    if (!(json.isMember("priorities") &&
+          json["priorities"].type() == Json::arrayValue &&
+          json["priorities"].size() > 0))
+    {
+        return;
+    }
+    for (const auto &itemInReq : json["priorities"])
+    {
+        priorities.emplace_back(itemInReq);
+    }
+    if (ranges_utils::hasDuplicate(priorities, priorityKey))
+    {
+        throw BusinessException("priorities中存在重复项");
+    }
+}
+
+map<int64_t, int32_t> buildSortsMap(const vector<ActionRequest> &actions)
+{
+    return actions | views::transform([](const ActionRequest &a) {
+               return make_pair(a.actionId(), a.sortNum());
+           }) |
+           ranges_utils::to<map<int64_t, int32_t>>();
+}
+
+void validatePriorities(const vector<ActionRequest> &actions,
+                        const vector<PriorityRequest> &priorities,
+                        const map<int64_t, int32_t> &sortsMap)
+{
+    if (actions.size() == 0 && priorities.size() > 0)
     {
         throw BusinessException("actions为空时，priorities也应为空");
     }
-    map<int64_t, int32_t> sortsMap;
-    if (actions_.size() > 0)
+    for (const PriorityRequest &p : priorities)
     {
-        sortsMap = actions_ | views::transform([](const ActionRequest &a) {
-                       return make_pair(a.actionId(), a.sortNum());
-                   }) |
-                   ranges_utils::to<map<int64_t, int32_t>>();
-    }
-    if (priorities_.size() > 0)
-    {
-        for (const PriorityRequest &p : priorities_)
+        const auto highIter = sortsMap.find(p.highId());
+        const auto lowIter = sortsMap.find(p.lowId());
+        if (highIter == sortsMap.end() || lowIter == sortsMap.end())
         {
-            const auto highIter = sortsMap.find(p.highId());
-            const auto lowIter = sortsMap.find(p.lowId());
-            if (highIter == sortsMap.end() || lowIter == sortsMap.end())
-            {
-                throw BusinessException("priorities中的action_id不存在");
-            }
-            if (highIter->second > lowIter->second)
-            {
-                throw BusinessException("权限优先级应该满足排序的条件");
-            }
+            throw BusinessException("priorities中的action_id不存在");
+        }
+        if (highIter->second > lowIter->second)
+        {
+            throw BusinessException("权限优先级应该满足排序的条件");
         }
     }
+}
 
-    // 跨模块前置功能ID
-    if (json.isMember("dependency_action_ids"))
+void parseDependencyActionIds(const Json::Value &json,
+                              vector<int32_t> &dependencyActionIds)
+{
+    if (!json.isMember("dependency_action_ids"))
     {
-        dependencyActionIds_ =
-            getParam<std::vector<std::int32_t>, true>(json,
-                                                      "dependency_action_ids",
-                                                      {1, -1});
-        unordered_set<std::int32_t> idsInReq;
-        for (const auto id : dependencyActionIds_)
-        {
-            if (!idsInReq.insert(id).second)
-            {
-                throw BusinessException("dependency_action_ids中存在重复项");
-            }
-        }
+        return;
     }
-    // 跨模块依赖连线
-    if (json.isMember("dependency_priorities"))
+    dependencyActionIds =
+        getParam<vector<int32_t>, true>(json, "dependency_action_ids", {1, -1});
+    if (ranges_utils::hasDuplicate(dependencyActionIds, std::identity{}))
     {
-        if (json["dependency_priorities"].type() != Json::arrayValue)
+        throw BusinessException("dependency_action_ids中存在重复项");
+    }
+}
+
+void parseDependencyPriorities(const Json::Value &json,
+                               vector<PriorityRequest> &dependencyPriorities)
+{
+    if (!json.isMember("dependency_priorities"))
+    {
+        return;
+    }
+    if (json["dependency_priorities"].type() != Json::arrayValue)
+    {
+        throw BusinessException("dependency_priorities必须是一个数组",
+                                drogon::k422UnprocessableEntity);
+    }
+    for (const auto &itemInReq : json["dependency_priorities"])
+    {
+        if (!itemInReq.isObject())
         {
-            throw BusinessException("dependency_priorities必须是一个数组",
+            throw BusinessException("dependency_priorities的元素必须是对象",
                                     drogon::k422UnprocessableEntity);
         }
-        unordered_set<std::string> keysInReq;
-        for (const auto &itemInReq : json["dependency_priorities"])
-        {
-            if (!itemInReq.isObject())
-            {
-                throw BusinessException("dependency_priorities的元素必须是对象",
-                                        drogon::k422UnprocessableEntity);
-            }
-            PriorityRequest priorityInReq{itemInReq};
-            const auto key = to_string(priorityInReq.highId()) + "_" +
-                             to_string(priorityInReq.lowId());
-            if (!keysInReq.insert(key).second)
-            {
-                throw BusinessException("dependency_priorities中存在重复项");
-            }
-            dependencyPriorities_.push_back(priorityInReq);
-        }
+        dependencyPriorities.emplace_back(itemInReq);
     }
-    // 参数合法性检查
-    if (dependencyActionIds_.size() > 0 && dependencyPriorities_.size() == 0)
+    if (ranges_utils::hasDuplicate(dependencyPriorities, priorityKey))
+    {
+        throw BusinessException("dependency_priorities中存在重复项");
+    }
+}
+
+void validateDependencyLinks(
+    const vector<int32_t> &dependencyActionIds,
+    const vector<PriorityRequest> &dependencyPriorities,
+    const map<int64_t, int32_t> &sortsMap)
+{
+    if (dependencyActionIds.size() > 0 && dependencyPriorities.size() == 0)
     {
         throw BusinessException(
             "dependency_action_ids非空时，dependency_priorities不能为空");
     }
-    if (dependencyPriorities_.size() > 0)
+    const unordered_set<int64_t> dependencyIdSet(dependencyActionIds.begin(),
+                                                 dependencyActionIds.end());
+    unordered_set<int64_t> linkedHighs;
+    for (const PriorityRequest &p : dependencyPriorities)
     {
-        unordered_set<int64_t> dependencyIdSet;
-        unordered_set<int64_t> linkedHighs;
-        for (const auto id : dependencyActionIds_)
+        if (!dependencyIdSet.contains(p.highId()))
         {
-            dependencyIdSet.insert(id);
+            throw BusinessException(
+                "dependency_priorities中的high_id不属于跨模块前置功能");
         }
-        for (const PriorityRequest &p : dependencyPriorities_)
+        if (!sortsMap.contains(p.lowId()))
         {
-            if (!dependencyIdSet.contains(p.highId()))
-            {
-                throw BusinessException(
-                    "dependency_priorities中的high_id不属于跨模块前置功能");
-            }
-            if (!sortsMap.contains(p.lowId()))
-            {
-                throw BusinessException(
-                    "dependency_priorities中的low_id不存在");
-            }
-            linkedHighs.insert(p.highId());
+            throw BusinessException("dependency_priorities中的low_id不存在");
         }
-        for (const auto id : dependencyActionIds_)
+        linkedHighs.insert(p.highId());
+    }
+    for (const auto id : dependencyActionIds)
+    {
+        if (!linkedHighs.contains(id))
         {
-            if (!linkedHighs.contains(id))
-            {
-                throw BusinessException(
-                    "dependency_action_ids中的功能缺少对应的依赖连线");
-            }
+            throw BusinessException(
+                "dependency_action_ids中的功能缺少对应的依赖连线");
         }
     }
+}
+}  // namespace
 
+ActionUpdateRequest::ActionUpdateRequest(const Json::Value &json)
+{
+    parseActions(json, actions_);
+    parsePriorities(json, priorities_);
+    const map<int64_t, int32_t> sortsMap = buildSortsMap(actions_);
+    validatePriorities(actions_, priorities_, sortsMap);
+    parseDependencyActionIds(json, dependencyActionIds_);
+    parseDependencyPriorities(json, dependencyPriorities_);
+    validateDependencyLinks(dependencyActionIds_,
+                            dependencyPriorities_,
+                            sortsMap);
     version_ = getParam<int32_t, true>(json, "version", {0, -1});
 }
