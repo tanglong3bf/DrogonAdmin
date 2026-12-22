@@ -86,19 +86,19 @@ Task<> UserRepository::save(User &user) const
 
             // 关联数据
             Json::Value toInsert{Json::arrayValue};
-            Json::Value toDelete{Json::arrayValue};
+            vector<int32_t> deleteRoleIds;
 
             for (auto &userRole : user.userRoles())
             {
                 const auto status = userRole.changingStatus();
-                const auto item = static_cast<SysUserRole>(userRole);
                 switch (status)
                 {
                     case ChangingStatus::NEW:
-                        toInsert.append(item.toJson());
+                        toInsert.append(
+                            static_cast<SysUserRole>(userRole).toJson());
                         break;
                     case ChangingStatus::DELETED:
-                        toDelete.append(item.toJson());
+                        deleteRoleIds.push_back(userRole.roleId());
                         break;
                     case ChangingStatus::UNCHANGED:
                         // 未做更改，无需操作数据库
@@ -115,12 +115,14 @@ Task<> UserRepository::save(User &user) const
                                            {{"data", toInsert}});
                 co_await trans->execSqlCoro(insertSql);
             }
-            if (toDelete.size() > 0)
+            if (deleteRoleIds.size() > 0)
             {
-                const auto deleteSql =
-                    sqlGenerator()->getSql("multi_delete_user_role",
-                                           {{"data", toDelete}});
-                co_await trans->execSqlCoro(deleteSql);
+                const auto criteria =
+                    Criteria{SysUserRole::Cols::_user_id, *user.userId()} &&
+                    Criteria{SysUserRole::Cols::_role_id,
+                             CompareOperator::In,
+                             deleteRoleIds};
+                co_await userRoleMapper(trans).deleteBy(criteria);
             }
             co_return;
         }
