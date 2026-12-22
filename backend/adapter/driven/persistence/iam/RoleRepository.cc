@@ -71,10 +71,8 @@ Task<> RoleRepository::saveRoleDepts(const vector<RoleDept> &roleDeptList,
     if (toDelete.size() > 0)
     {
         const auto deptIdsView =
-            toDelete | views::transform([](const auto &data) {
-                return data.getValueOfDeptId();
-            });
-        vector<std::int32_t> deptIds(deptIdsView.begin(), deptIdsView.end());
+            toDelete | views::transform(&SysRoleDept::getValueOfDeptId);
+        vector<int32_t> deptIds(deptIdsView.begin(), deptIdsView.end());
         auto criteria =
             Criteria{SysRoleDept::Cols::_role_id,
                      toDelete[0].getValueOfRoleId()} &&
@@ -179,18 +177,14 @@ Task<> RoleRepository::save(Role &role) const
             {
                 co_return;
             }
-            // 关联数据转json
-            Json::Value data{Json::arrayValue};
-            for (const auto &dept : roleDepts)
-            {
-                Json::Value json{Json::objectValue};
-                json["role_id"] = *dept.roleId();
-                json["dept_id"] = dept.deptId();
-                data.append(json);
-            }
-            const auto sql2 = sqlGenerator()->getSql("multi_delete_role_dept",
-                                                     {{"data", data}});
-            co_await trans->execSqlCoro(sql2);
+            const auto deptIdsView =
+                roleDepts | views::transform(&RoleDept::deptId);
+            vector<int32_t> deptIds(deptIdsView.begin(), deptIdsView.end());
+            co_await roleDeptMapper(trans).deleteBy(
+                Criteria{SysRoleDept::Cols::_role_id, *role.roleId()} &&
+                Criteria{SysRoleDept::Cols::_dept_id,
+                         CompareOperator::In,
+                         deptIds});
             co_return;
         }
         case ChangingStatus::UPDATED:
@@ -218,16 +212,15 @@ Task<> RoleRepository::save(Role &role) const
                 co_return;
             }
 
-            // 关联数据转json
-            Json::Value toDelete{Json::arrayValue};
             Json::Value newDepts{Json::arrayValue};
+            vector<std::int32_t> deleteDeptIds;
             for (const auto &dept : role.roleDepts())
             {
-                Json::Value json{Json::objectValue};
-                json["role_id"] = *dept.roleId();
-                json["dept_id"] = dept.deptId();
                 if (dept.isNew())
                 {
+                    Json::Value json{Json::objectValue};
+                    json["role_id"] = *dept.roleId();
+                    json["dept_id"] = dept.deptId();
                     json["created_by"] = *dept.createdBy();
                     json["created_time"] =
                         dept.createdTime()->toDbStringLocal();
@@ -235,24 +228,24 @@ Task<> RoleRepository::save(Role &role) const
                 }
                 else if (dept.isDeleted())
                 {
-                    toDelete.append(json);
+                    deleteDeptIds.push_back(dept.deptId());
                 }
             }
 
-            // 获取sql并执行
-            if (toDelete.size() > 0)
-            {
-                auto deleteSql =
-                    sqlGenerator()->getSql("multi_delete_role_dept",
-                                           {{"data", toDelete}});
-                co_await trans->execSqlCoro(deleteSql);
-            }
             if (newDepts.size() > 0)
             {
                 auto insertSql =
                     sqlGenerator()->getSql("multi_insert_role_dept",
                                            {{"data", newDepts}});
                 co_await trans->execSqlCoro(insertSql);
+            }
+            if (deleteDeptIds.size() > 0)
+            {
+                co_await roleDeptMapper(trans).deleteBy(
+                    Criteria{SysRoleDept::Cols::_role_id, *role.roleId()} &&
+                    Criteria{SysRoleDept::Cols::_dept_id,
+                             CompareOperator::In,
+                             deleteDeptIds});
             }
             co_return;
         }
