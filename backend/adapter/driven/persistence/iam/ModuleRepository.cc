@@ -141,6 +141,21 @@ Task<> ModuleRepository::save(const Module &module,
                                                {{"data", data}});
                     co_await trans->execSqlCoro(sql);
                 }
+                if (deletedActions.size() > 0)
+                {
+                    // 级联清理被删功能的权限行
+                    vector<int32_t> deletedActionIds =
+                        deletedActions |
+                        views::transform(
+                            [](const SysAction &action) -> int32_t {
+                                return action.getValueOfActionId();
+                            }) |
+                        ranges_utils::to<vector>();
+                    co_await permissionMapper(trans).deleteBy(
+                        Criteria{SysPermission::Cols::_action_id,
+                                 CompareOperator::In,
+                                 deletedActionIds});
+                }
             }
             if (module.priorities().size() > 0)
             {
@@ -446,6 +461,25 @@ Task<vector<ActionPriority>> ModuleRepository::getAllPriorities() const
         ranges_utils::to<vector>();
 }
 
+Task<size_t> ModuleRepository::countDependencyReferences(
+    const int32_t excludeModuleId,
+    const vector<int32_t> &highActionIds) const
+{
+    assert(highActionIds.size() > 0);
+
+    const auto priorities = co_await actionPriorityMapper().findBy(Criteria{
+        SysActionPriority::Cols::_high_id, CompareOperator::In, highActionIds});
+    size_t count = 0;
+    for (const auto &priority : priorities)
+    {
+        if (priority.getValueOfModuleId() != excludeModuleId)
+        {
+            ++count;
+        }
+    }
+    co_return count;
+}
+
 inline SqlGenerator *ModuleRepository::sqlGenerator()
 {
     static const auto sqlGenerator_ = app().getPlugin<SqlGenerator>();
@@ -468,4 +502,10 @@ inline CoroMapper<SysActionPriority> ModuleRepository::actionPriorityMapper(
     const DbClientPtr &dbClient)
 {
     return CoroMapper<SysActionPriority>{dbClient};
+}
+
+inline CoroMapper<SysPermission> ModuleRepository::permissionMapper(
+    const DbClientPtr &dbClient)
+{
+    return CoroMapper<SysPermission>{dbClient};
 }

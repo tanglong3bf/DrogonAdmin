@@ -158,6 +158,25 @@ Task<> ModuleVerifier::verifyDependencyActions(
     }
 }
 
+Task<> ModuleVerifier::verifyActionsNotReferencedAsDependency(
+    const std::int32_t moduleId,
+    const vector<std::int32_t> &actionIds) const
+{
+    assert(actionIds.size() > 0);
+
+    const auto count =
+        co_await moduleRepository_->countDependencyReferences(moduleId,
+                                                              actionIds);
+    if (count > 0)
+    {
+        LOG_WARN << "模块校验失败：功能被其他模块引用为前置功能，moduleId="
+                 << moduleId << ", actionIds 数量=" << actionIds.size()
+                 << ", 引用边数量=" << count;
+        throw BusinessException("功能已被其他模块引用为前置功能",
+                                drogon::k409Conflict);
+    }
+}
+
 Task<> ModuleVerifier::verifyDependencyNoCycle(
     const std::int32_t moduleId,
     const vector<pair<int64_t, int64_t>> &allLinks,

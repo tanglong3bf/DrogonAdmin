@@ -1274,4 +1274,90 @@ module_cases:
     expect:
       status_code: 204
   # }}}
+  # 删除功能守卫与级联 {{{
+  - name: 删功能-被引用为前置拦截
+    sql_file: module/action_delete_guard.sql
+    url: http://localhost:8000/module/3/actions
+    method: PUT
+    json:
+      version: 0
+      actions: []
+      priorities: []
+    params: ''
+    expect:
+      status_code: 409
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 功能已被其他模块引用为前置功能
+  - name: 删功能-被菜单使用拦截
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 0
+      actions:
+        - action_id: 1
+          name: 功能-1
+          code: action-1
+          has_data_permission: false
+          sort_num: 0
+      priorities: []
+    params: ''
+    expect:
+      status_code: 409
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 功能已被使用
+  - name: 删功能-已授权功能删除成功
+    url: http://localhost:8000/module/1/actions
+    method: PUT
+    json:
+      version: 0
+      actions:
+        - action_id: 2
+          name: 功能-2
+          code: action-2
+          has_data_permission: false
+          sort_num: 1
+      priorities: []
+    params: ''
+    expect:
+      status_code: 204
+  - name: 删功能-检查权限行级联清理
+    url: http://localhost:8000/role/1/permission
+    method: GET
+    json: {}
+    params: module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 0
+    validate_schema: permission_list.yaml
+  - name: 删模块-功能被引用为前置拦截
+    url: http://localhost:8000/module/3
+    method: DELETE
+    json: {}
+    params: version=0
+    expect:
+      status_code: 409
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 功能已被其他模块引用为前置功能
+  - name: 删模块-引用方删除成功
+    url: http://localhost:8000/module/2
+    method: DELETE
+    json: {}
+    params: version=0
+    expect:
+      status_code: 204
+  - name: 删功能-解除引用后删除成功
+    url: http://localhost:8000/module/3/actions
+    method: PUT
+    json:
+      version: 0
+      actions: []
+      priorities: []
+    params: ''
+    expect:
+      status_code: 204
+  # }}}
 # vim: set foldmethod=marker foldlevel=0:

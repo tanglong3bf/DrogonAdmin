@@ -73,6 +73,13 @@ class ModuleVerifier : public DrAdminObject<ModuleVerifier>
         const std::vector<std::pair<std::int64_t, std::int64_t>> &crossLinks)
         const;
 
+    /**
+     * @brief 校验指定功能未被其他模块引用为前置功能
+     */
+    drogon::Task<> verifyActionsNotReferencedAsDependency(
+        std::int32_t moduleId,
+        const std::vector<std::int32_t> &actionIds) const;
+
   private:
     ModuleRepositoryPtr moduleRepository_{
         drogon::DrClassMap::getSingleInstance<ModuleRepository>()};

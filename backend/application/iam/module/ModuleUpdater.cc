@@ -5,6 +5,7 @@
 #include "common/util/rangesUtils.hpp"
 #include <vector>
 #include <unordered_map>
+#include <unordered_set>
 #include <ranges>
 #include <cstdint>
 
@@ -74,6 +75,26 @@ Task<> ModuleUpdater::updateActions(Module &module,
     {
         co_await moduleVerifier_->verifyActionsBelongsToModule(
             *module.moduleId(), actionIds);
+    }
+
+    // 本次将被删除的功能：菜单引用、跨模块前置引用均需拦截
+    const unordered_set<int64_t> keptActionIds =
+        request.actions() |
+        views::transform([](const ActionRequest &a) { return a.actionId(); }) |
+        ranges_utils::to<unordered_set<int64_t>>();
+    vector<int32_t> deletedActionIds;
+    for (const Action &a : module.actions())
+    {
+        if (!keptActionIds.contains(static_cast<int64_t>(a.actionId())))
+        {
+            deletedActionIds.emplace_back(a.actionId());
+        }
+    }
+    if (deletedActionIds.size() > 0)
+    {
+        co_await menuVerifier_->verifyActionNotUsed(deletedActionIds);
+        co_await moduleVerifier_->verifyActionsNotReferencedAsDependency(
+            *module.moduleId(), deletedActionIds);
     }
 
     // 跨模块前置依赖校验

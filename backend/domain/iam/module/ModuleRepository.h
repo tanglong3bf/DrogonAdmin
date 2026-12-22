@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Module.h"
+#include "domain/models/SysPermission.h"
 #include "common/framework/DrAdminObject.hpp"
 #include "SqlGenerator/src/SqlGenerator.h"
 #include <drogon/HttpAppFramework.h>
@@ -19,6 +20,8 @@ class ModuleRepository : public DrAdminObject<ModuleRepository>
     using SysActionMapper = drogon::orm::CoroMapper<SysAction>;
     using SysActionPriority = drogon_model::drogon_admin_db::SysActionPriority;
     using SysActionPriorityMapper = drogon::orm::CoroMapper<SysActionPriority>;
+    using SysPermission = drogon_model::drogon_admin_db::SysPermission;
+    using SysPermissionMapper = drogon::orm::CoroMapper<SysPermission>;
 
   public:
     /**
@@ -104,6 +107,13 @@ class ModuleRepository : public DrAdminObject<ModuleRepository>
      */
     drogon::Task<std::vector<ActionPriority>> getAllPriorities() const;
 
+    /**
+     * @brief 统计指定功能作为前置功能被其他模块引用的边数量
+     */
+    drogon::Task<std::size_t> countDependencyReferences(
+        std::int32_t excludeModuleId,
+        const std::vector<std::int32_t> &highActionIds) const;
+
   private:
     static SqlGenerator *sqlGenerator();
     static SysModuleMapper moduleMapper(
@@ -111,6 +121,8 @@ class ModuleRepository : public DrAdminObject<ModuleRepository>
     static SysActionMapper actionMapper(
         const DbClientPtr &dbClient = drogon::app().getDbClient());
     static SysActionPriorityMapper actionPriorityMapper(
+        const DbClientPtr &dbClient = drogon::app().getDbClient());
+    static SysPermissionMapper permissionMapper(
         const DbClientPtr &dbClient = drogon::app().getDbClient());
 };
 

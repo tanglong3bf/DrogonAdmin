@@ -169,6 +169,10 @@ Task<> RoleRepository::save(Role &role) const
                 throw BusinessException{"删除期间数据发生变化，删除失败"};
             }
 
+            // 级联删除角色的全部权限行
+            co_await permissionMapper(trans).deleteBy(
+                Criteria{SysPermission::Cols::_role_id, *role.roleId()});
+
             // 处理关联数据
             auto roleDepts = role.roleDepts();
             if (roleDepts.size() == 0)
