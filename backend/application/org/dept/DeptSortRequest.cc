@@ -49,6 +49,11 @@ DeptSortRequest::DeptSortRequest(const Json::Value &json)
         throw BusinessException("缺少必备参数：depts",
                                 drogon::k422UnprocessableEntity);
     }
+    if (drogon_admin::ranges_utils::hasDuplicate(depts_, &DeptSortItem::deptId))
+    {
+        throw BusinessException("depts中存在重复项",
+                                drogon::k422UnprocessableEntity);
+    }
 }
 
 vector<int32_t> DeptSortRequest::deptIds() const

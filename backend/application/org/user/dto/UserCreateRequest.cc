@@ -1,6 +1,7 @@
 #include "UserCreateRequest.h"
 
 #include "common/util/ParamGetter.hpp"
+#include "common/util/rangesUtils.hpp"
 #include "common/exception/BusinessException.h"
 #include <drogon/HttpRequest.h>
 #include <regex>
@@ -80,4 +81,10 @@ UserCreateRequest::UserCreateRequest(const Json::Value &json)
     status_ = static_cast<Status>(status);
 
     roleIds_ = getParam<vector<int32_t>>(json, "role_ids");
+    if (roleIds_ &&
+        drogon_admin::ranges_utils::hasDuplicate(*roleIds_, std::identity{}))
+    {
+        throw BusinessException("role_ids中存在重复项",
+                                drogon::k422UnprocessableEntity);
+    }
 }

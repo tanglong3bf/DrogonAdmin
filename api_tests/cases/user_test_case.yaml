@@ -1083,5 +1083,19 @@ user_cases:
         $.code: lt 0
         $.error: 删除期间数据发生变化，删除失败
     # }}}
+  # role_ids查重 {{{
+  - name: 更新用户-role_ids存在重复项
+    url: http://localhost:8000/user/13
+    method: PATCH
+    json:
+      role_ids: [5, 5]
+      version: 0
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: role_ids中存在重复项
+  # }}}
   # }}}
 # vim: set foldmethod=marker foldlevel=0:

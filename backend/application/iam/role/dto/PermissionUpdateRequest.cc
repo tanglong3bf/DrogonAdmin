@@ -2,6 +2,7 @@
 
 #include "common/exception/BusinessException.h"
 #include "common/util/ParamGetter.hpp"
+#include "common/util/rangesUtils.hpp"
 #include <drogon/HttpRequest.h>
 #include <utility>
 
@@ -37,16 +38,13 @@ PermissionUpdateRequest::PermissionUpdateRequest(const Json::Value &json)
     }
     for (const auto &itemInReq : json["permissions"])
     {
-        PermissionRequest item{itemInReq};
-        // 参数合法性检查
-        for (const auto &itemProcessed : permissions_)
-        {
-            if (itemProcessed.actionId() == item.actionId())
-            {
-                throw BusinessException("permissions中存在重复项",
-                                        drogon::k422UnprocessableEntity);
-            }
-        }
-        permissions_.push_back(std::move(item));
+        permissions_.emplace_back(itemInReq);
+    }
+    // 参数合法性检查
+    if (drogon_admin::ranges_utils::hasDuplicate(permissions_,
+                                                 &PermissionRequest::actionId))
+    {
+        throw BusinessException("permissions中存在重复项",
+                                drogon::k422UnprocessableEntity);
     }
 }

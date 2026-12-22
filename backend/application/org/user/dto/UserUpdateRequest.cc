@@ -1,6 +1,8 @@
 #include "UserUpdateRequest.h"
 
 #include "common/util/ParamGetter.hpp"
+#include "common/util/rangesUtils.hpp"
+#include "common/exception/BusinessException.h"
 #include <drogon/HttpRequest.h>
 
 using namespace std;
@@ -43,4 +45,10 @@ UserUpdateRequest::UserUpdateRequest(const Json::Value &json)
     }
     version_ = getParam<int32_t, true>(json, "version", {0, -1});
     roleIds_ = getParam<std::vector<int32_t>>(json, "role_ids", {0, -1});
+    if (roleIds_ &&
+        drogon_admin::ranges_utils::hasDuplicate(*roleIds_, std::identity{}))
+    {
+        throw BusinessException("role_ids中存在重复项",
+                                drogon::k422UnprocessableEntity);
+    }
 }
