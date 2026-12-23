@@ -121,11 +121,10 @@ Task<> ModuleService::updateActions(const std::int32_t moduleId,
 
     co_await moduleUpdater_->updateActions(*module, request, updatedBy);
 
+    try
     {
-        const auto trans = co_await app().getDbClient()->newTransactionCoro();
-        try
-        {
-            co_await moduleRepository_->save(*module, trans);
+        co_await unitOfWork_->execute([&module, this](const Tx &tx) -> Task<> {
+            co_await moduleRepository_->save(*module, tx);
             // 跨聚合清理：删除的功能所引用的权限行
             const vector<int32_t> deletedActionIds =
                 module->actions() | views::filter([](const Action &action) {
@@ -136,14 +135,14 @@ Task<> ModuleService::updateActions(const std::int32_t moduleId,
                 }) |
                 ranges_utils::to<vector>();
             co_await roleService_->deletePermissionsByActionIds(
-                deletedActionIds, trans);
-        }
-        catch (const DrogonDbException &e)
-        {
-            LOG_ERROR << e.base().what();
-            trans->rollback();
-            throw BusinessException("功能更新失败");
-        }
+                deletedActionIds, tx);
+            co_return;
+        });
+    }
+    catch (const DrogonDbException &e)
+    {
+        LOG_ERROR << e.base().what();
+        throw BusinessException("功能更新失败");
     }
     LOG_INFO << "功能更新成功：moduleId=" << moduleId
              << ", updatedBy=" << updatedBy;

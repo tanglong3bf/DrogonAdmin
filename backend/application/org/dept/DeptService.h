@@ -9,6 +9,7 @@
 #include "application/iam/role/RoleService.h"
 #include "domain/iam/role/DataScope.h"
 #include "domain/org/dept/DeptHandler.h"
+#include "common/framework/UnitOfWork.h"
 #include <drogon/utils/coroutine.h>
 
 class DeptService : public DrAdminObject<DeptService>
@@ -67,6 +68,8 @@ class DeptService : public DrAdminObject<DeptService>
         drogon::DrClassMap::getSingleInstance<DeptHandler>()};
     RoleServicePtr roleService_{
         drogon::DrClassMap::getSingleInstance<RoleService>()};
+    UnitOfWorkPtr unitOfWork_{
+        drogon::DrClassMap::getSingleInstance<UnitOfWork>()};
 };
 
 using DeptServicePtr = std::shared_ptr<DeptService>;
