@@ -2,7 +2,6 @@
 
 #include "MenuResponse.h"
 #include "common/framework/DrAdminObject.hpp"
-#include "SqlGenerator/src/SqlGenerator.h"
 #include <drogon/orm/DbClient.h>
 #include <drogon/utils/coroutine.h>
 #include <memory>
@@ -43,10 +42,6 @@ class MenuCqrsRepo : public DrAdminObject<MenuCqrsRepo>
      */
     std::vector<MenuResponse> buildTree(
         const drogon::orm::Result &dbResult) const;
-
-  private:
-    static tl::sql::SqlGenerator *sqlGenerator();
-    static drogon::orm::DbClientPtr dbClient();
 };
 
 using MenuCqrsRepoPtr = std::shared_ptr<MenuCqrsRepo>;

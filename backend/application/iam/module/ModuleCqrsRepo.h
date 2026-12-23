@@ -2,7 +2,6 @@
 
 #include "dto/ModuleResponse.h"
 #include "common/framework/DrAdminObject.hpp"
-#include "SqlGenerator/src/SqlGenerator.h"
 #include <memory>
 
 /**
@@ -28,10 +27,6 @@ class ModuleCqrsRepo : public DrAdminObject<ModuleCqrsRepo>
      */
     std::vector<ModuleResponse> buildTree(
         const drogon::orm::Result &dbResult) const;
-
-  private:
-    static tl::sql::SqlGenerator *sqlGenerator();
-    static drogon::orm::DbClientPtr dbClient();
 };
 
 using ModuleCqrsRepoPtr = std::shared_ptr<ModuleCqrsRepo>;

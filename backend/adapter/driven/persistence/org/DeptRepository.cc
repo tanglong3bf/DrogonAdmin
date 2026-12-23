@@ -2,6 +2,7 @@
 
 #include "SqlGenerator/src/SqlGenerator.h"
 #include "common/exception/BusinessException.h"
+#include "common/framework/DbCommon.h"
 #include "common/util/rangesUtils.hpp"
 #include <drogon/orm/CoroMapper.h>
 #include <drogon/orm/Criteria.h>
@@ -16,6 +17,14 @@ using namespace drogon_model::drogon_admin_db;
 using namespace tl;
 using namespace tl::sql;
 using namespace drogon_admin;
+
+namespace
+{
+CoroMapper<SysDept> deptMapper(const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysDept>{dbClient};
+}
+}  // namespace
 
 Task<std::optional<std::int32_t>> DeptRepository::getMaxSubDeptSortNum(
     const optional<std::int32_t> parentId,
@@ -203,16 +212,4 @@ Task<> DeptRepository::multiSave(const vector<Dept> &depts,
         trans->rollback();
         throw BusinessException{"更新期间数据发生变化，更新失败"};
     }
-}
-
-inline SqlGenerator *DeptRepository::sqlGenerator()
-{
-    static const auto sqlGenerator_ = app().getPlugin<SqlGenerator>();
-    return sqlGenerator_;
-}
-
-inline CoroMapper<SysDept> DeptRepository::deptMapper(
-    const DbClientPtr &dbClient)
-{
-    return CoroMapper<SysDept>{dbClient};
 }

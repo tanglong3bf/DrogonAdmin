@@ -1,17 +1,12 @@
 #pragma once
 
 #include "Menu.h"
-#include "domain/models/SysMenu.h"
 #include "common/framework/DrAdminObject.hpp"
-#include "SqlGenerator/src/SqlGenerator.h"
 #include <drogon/HttpAppFramework.h>
 #include <drogon/utils/coroutine.h>
 
 class MenuRepository : public DrAdminObject<MenuRepository>
 {
-    using SqlGenerator = tl::sql::SqlGenerator;
-    using SysMenu = drogon_model::drogon_admin_db::SysMenu;
-    using SysMenuMapper = drogon::orm::CoroMapper<SysMenu>;
     using DbClientPtr = drogon::orm::DbClientPtr;
 
   public:
@@ -68,11 +63,6 @@ class MenuRepository : public DrAdminObject<MenuRepository>
         std::int32_t menuId,
         std::int32_t parentId,
         const DbClientPtr & = drogon::app().getDbClient()) const;
-
-  private:
-    static SqlGenerator *sqlGenerator();
-    static SysMenuMapper menuMapper(
-        const DbClientPtr &dbClient = drogon::app().getDbClient());
 };
 
 using MenuRepositoryPtr = std::shared_ptr<MenuRepository>;

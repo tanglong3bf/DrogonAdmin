@@ -1,12 +1,10 @@
 #pragma once
 
 #include "Dept.h"
-#include "domain/models/SysDept.h"
+#include "common/framework/DbCommon.h"
 #include "common/framework/DrAdminObject.hpp"
-#include "SqlGenerator/src/SqlGenerator.h"
-#include <drogon/orm/CoroMapper.h>
-#include <drogon/utils/coroutine.h>
 #include <drogon/HttpAppFramework.h>
+#include <drogon/utils/coroutine.h>
 #include <memory>
 
 /**
@@ -15,9 +13,6 @@
 class DeptRepository : public DrAdminObject<DeptRepository>
 {
     using DbClientPtr = drogon::orm::DbClientPtr;
-    using SysDept = drogon_model::drogon_admin_db::SysDept;
-    using SysDeptMapper = drogon::orm::CoroMapper<SysDept>;
-    using SqlGenerator = tl::sql::SqlGenerator;
 
   public:
     /**
@@ -66,15 +61,9 @@ class DeptRepository : public DrAdminObject<DeptRepository>
     /**
      * @brief 批量存储部门（新增、更新、删除）
      */
-    drogon::Task<> multiSave(
-        const std::vector<Dept> &depts,
-        const std::vector<std::int32_t> &versions,
-        const DbClientPtr & = drogon::app().getDbClient()) const;
-
-  private:
-    static SqlGenerator *sqlGenerator();
-    static SysDeptMapper deptMapper(
-        const DbClientPtr &dbClient = drogon::app().getDbClient());
+    drogon::Task<> multiSave(const std::vector<Dept> &depts,
+                             const std::vector<std::int32_t> &versions,
+                             const DbClientPtr &dbClient = ::dbClient()) const;
 };
 
 using DeptRepositoryPtr = std::shared_ptr<DeptRepository>;

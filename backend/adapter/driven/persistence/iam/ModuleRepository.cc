@@ -1,5 +1,6 @@
 #include "domain/iam/module/ModuleRepository.h"
 
+#include "common/framework/DbCommon.h"
 #include "common/util/rangesUtils.hpp"
 #include <ranges>
 
@@ -9,6 +10,25 @@ using namespace drogon::orm;
 using namespace drogon_model::drogon_admin_db;
 using namespace tl::sql;
 using namespace drogon_admin;
+
+namespace
+{
+CoroMapper<SysModule> moduleMapper(const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysModule>{dbClient};
+}
+
+CoroMapper<SysAction> actionMapper(const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysAction>{dbClient};
+}
+
+CoroMapper<SysActionPriority> actionPriorityMapper(
+    const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysActionPriority>{dbClient};
+}
+}  // namespace
 
 Task<> ModuleRepository::save(const Module &module,
                               const DbClientPtr &dbClient) const
@@ -458,28 +478,4 @@ Task<> ModuleRepository::savePriorities(const DbClientPtr &trans,
                     }) |
                 ranges_utils::to<vector>());
     }
-}
-
-inline SqlGenerator *ModuleRepository::sqlGenerator()
-{
-    static const auto sqlGenerator_ = app().getPlugin<SqlGenerator>();
-    return sqlGenerator_;
-}
-
-inline CoroMapper<SysModule> ModuleRepository::moduleMapper(
-    const DbClientPtr &dbClient)
-{
-    return CoroMapper<SysModule>{dbClient};
-}
-
-inline CoroMapper<SysAction> ModuleRepository::actionMapper(
-    const DbClientPtr &dbClient)
-{
-    return CoroMapper<SysAction>{dbClient};
-}
-
-inline CoroMapper<SysActionPriority> ModuleRepository::actionPriorityMapper(
-    const DbClientPtr &dbClient)
-{
-    return CoroMapper<SysActionPriority>{dbClient};
 }

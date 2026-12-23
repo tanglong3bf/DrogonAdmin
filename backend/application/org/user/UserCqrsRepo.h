@@ -12,9 +12,6 @@
 class UserCqrsRepo : public DrAdminObject<UserCqrsRepo>
 {
     using SysUser = drogon_model::drogon_admin_db::SysUser;
-    using UserMapper = drogon::orm::CoroMapper<SysUser>;
-    using SysUserRole = drogon_model::drogon_admin_db::SysUserRole;
-    using UserRoleMapper = drogon::orm::CoroMapper<SysUserRole>;
 
   public:
     /**
@@ -39,9 +36,6 @@ class UserCqrsRepo : public DrAdminObject<UserCqrsRepo>
     drogon::Task<std::size_t> countByQueryReq(
         const UserQueryRequest &request,
         const drogon::orm::Criteria &scopeCriteria) const;
-
-    static UserMapper userMapper();
-    static UserRoleMapper userRoleMapper();
 };
 
 using UserCqrsRepoPtr = std::shared_ptr<UserCqrsRepo>;

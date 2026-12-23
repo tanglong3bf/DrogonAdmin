@@ -2,7 +2,6 @@
 
 #include "Module.h"
 #include "common/framework/DrAdminObject.hpp"
-#include "SqlGenerator/src/SqlGenerator.h"
 #include <drogon/HttpAppFramework.h>
 #include <drogon/utils/coroutine.h>
 
@@ -12,13 +11,6 @@
 class ModuleRepository : public DrAdminObject<ModuleRepository>
 {
     using DbClientPtr = drogon::orm::DbClientPtr;
-    using SqlGenerator = tl::sql::SqlGenerator;
-    using SysModule = drogon_model::drogon_admin_db::SysModule;
-    using SysModuleMapper = drogon::orm::CoroMapper<SysModule>;
-    using SysAction = drogon_model::drogon_admin_db::SysAction;
-    using SysActionMapper = drogon::orm::CoroMapper<SysAction>;
-    using SysActionPriority = drogon_model::drogon_admin_db::SysActionPriority;
-    using SysActionPriorityMapper = drogon::orm::CoroMapper<SysActionPriority>;
     using ActionIdMapping =
         std::pair<std::vector<std::int64_t>, std::vector<std::int32_t>>;
 
@@ -134,14 +126,6 @@ class ModuleRepository : public DrAdminObject<ModuleRepository>
     drogon::Task<> savePriorities(const DbClientPtr &trans,
                                   const Module &module,
                                   const ActionIdMapping &actionIds) const;
-
-    static SqlGenerator *sqlGenerator();
-    static SysModuleMapper moduleMapper(
-        const DbClientPtr &dbClient = drogon::app().getDbClient());
-    static SysActionMapper actionMapper(
-        const DbClientPtr &dbClient = drogon::app().getDbClient());
-    static SysActionPriorityMapper actionPriorityMapper(
-        const DbClientPtr &dbClient = drogon::app().getDbClient());
 };
 
 using ModuleRepositoryPtr = std::shared_ptr<ModuleRepository>;

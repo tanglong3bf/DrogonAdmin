@@ -1,6 +1,7 @@
 #include "domain/iam/menu/MenuRepository.h"
 
 #include "common/exception/BusinessException.h"
+#include "common/framework/DbCommon.h"
 #include "common/framework/domain/ChangeableEntity.h"
 #include "common/util/rangesUtils.hpp"
 #include <drogon/orm/CoroMapper.h>
@@ -14,8 +15,15 @@ using namespace drogon_admin;
 using namespace drogon_model::drogon_admin_db;
 using namespace tl::sql;
 
-Task<std::optional<Menu>> MenuRepository::getById(
-    const std::int32_t menuId) const
+namespace
+{
+CoroMapper<SysMenu> menuMapper(const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysMenu>{dbClient};
+}
+}  // namespace
+
+Task<optional<Menu>> MenuRepository::getById(const int32_t menuId) const
 {
     Criteria criteria{SysMenu::Cols::_deleted_by, CompareOperator::IsNull};
     criteria = criteria && Criteria{SysMenu::Cols::_menu_id, menuId};
@@ -25,15 +33,15 @@ Task<std::optional<Menu>> MenuRepository::getById(
         const auto sysMenu = co_await menuMapper().findOne(criteria);
         co_return Menu{sysMenu};
     }
-    catch (const orm::UnexpectedRows & /*ignore*/)
+    catch (const UnexpectedRows & /*ignore*/)
     {
-        co_return std::nullopt;
+        co_return nullopt;
     }
 }
 
-Task<std::size_t> MenuRepository::countNameByParentId(
+Task<size_t> MenuRepository::countNameByParentId(
     const string &name,
-    const optional<std::int32_t> &parentId) const
+    const optional<int32_t> &parentId) const
 {
     Criteria criteria{SysMenu::Cols::_deleted_by, CompareOperator::IsNull};
     criteria = criteria && Criteria{SysMenu::Cols::_name, name};
@@ -56,22 +64,20 @@ Task<> MenuRepository::save(Menu &menu) const
     {
         case ChangingStatus::NEW:
         {
-            auto trans =
-                co_await drogon::app().getDbClient()->newTransactionCoro();
+            auto trans = co_await dbClient()->newTransactionCoro();
             const auto sysMenu = static_cast<SysMenu>(menu);
             co_await menuMapper(trans).insert(sysMenu);
             break;
         }
         case ChangingStatus::DELETED:
         {
-            const auto result =
-                co_await drogon::app().getDbClient()->execSqlCoro(
-                    "UPDATE sys_menu SET deleted_by = $1, deleted_time = $2, "
-                    "version = version + 1 WHERE menu_id = $3 AND version = $4",
-                    *menu.deletedBy(),
-                    *menu.deletedTime(),
-                    *menu.menuId(),
-                    menu.version());
+            const auto result = co_await dbClient()->execSqlCoro(
+                "UPDATE sys_menu SET deleted_by = $1, deleted_time = $2, "
+                "version = version + 1 WHERE menu_id = $3 AND version = $4",
+                *menu.deletedBy(),
+                *menu.deletedTime(),
+                *menu.menuId(),
+                menu.version());
             if (result.affectedRows() == 0)
             {
                 throw BusinessException{"删除期间数据发生变化，删除失败"};
@@ -80,15 +86,14 @@ Task<> MenuRepository::save(Menu &menu) const
         }
         case ChangingStatus::UPDATED:
         {
-            const auto trans =
-                co_await drogon::app().getDbClient()->newTransactionCoro();
+            const auto trans = co_await dbClient()->newTransactionCoro();
             const auto result = co_await trans->execSqlCoro(
                 "UPDATE sys_menu SET name = $1, type = $2, parent_id = $3, "
                 "path = $4, icon = $5, component = $6, sort_num = $7, "
                 "action_id = $8, version = version + 1, updated_by = $9, "
                 "updated_time = $10 WHERE menu_id = $11 AND version = $12",
                 menu.name(),
-                static_cast<std::int16_t>(menu.type()),
+                static_cast<int16_t>(menu.type()),
                 menu.parentId(),
                 menu.path(),
                 menu.icon(),
@@ -111,8 +116,8 @@ Task<> MenuRepository::save(Menu &menu) const
     }
 }
 
-Task<std::optional<std::int32_t>> MenuRepository::getMaxSubMenuSortNum(
-    const std::optional<std::int32_t> parentId,
+Task<optional<std::int32_t>> MenuRepository::getMaxSubMenuSortNum(
+    const optional<std::int32_t> parentId,
     const DbClientPtr &dbClient) const
 {
     ParamList paramList;
@@ -127,13 +132,13 @@ Task<std::optional<std::int32_t>> MenuRepository::getMaxSubMenuSortNum(
     const auto dbResult = co_await dbClient->execSqlCoro(sql);
     if (dbResult[0][0].isNull())
     {
-        co_return std::nullopt;
+        co_return nullopt;
     }
-    co_return dbResult[0][0].as<std::int32_t>();
+    co_return dbResult[0][0].as<int32_t>();
 }
 
-Task<std::size_t> MenuRepository::countByActionIds(
-    const vector<std::int32_t> &actionIds) const
+Task<size_t> MenuRepository::countByActionIds(
+    const vector<int32_t> &actionIds) const
 {
     Criteria criteria{SysMenu::Cols::_deleted_by, CompareOperator::IsNull};
     criteria =
@@ -157,11 +162,11 @@ Task<bool> MenuRepository::isAncestorOrSelf(const int32_t menuId,
         sqlGenerator()->getSql("count_menu_ancestor",
                                {{"menu_id", menuId}, {"parent_id", parentId}});
     const auto dbResult = co_await dbClient->execSqlCoro(sql);
-    co_return dbResult[0][0].as<std::int64_t>() > 0;
+    co_return dbResult[0][0].as<int64_t>() > 0;
 }
 
 Task<vector<Menu>> MenuRepository::getByParentId(
-    const optional<std::int32_t> &parentId) const
+    const optional<int32_t> &parentId) const
 {
     Criteria criteria{SysMenu::Cols::_deleted_by, CompareOperator::IsNull};
     criteria =
@@ -218,16 +223,4 @@ Task<> MenuRepository::multiSave(const vector<Menu> &menus,
         trans->rollback();
         throw BusinessException{"更新期间数据发生变化，更新失败"};
     }
-}
-
-inline SqlGenerator *MenuRepository::sqlGenerator()
-{
-    static const auto sqlGenerator_ = app().getPlugin<SqlGenerator>();
-    return sqlGenerator_;
-}
-
-inline CoroMapper<SysMenu> MenuRepository::menuMapper(
-    const DbClientPtr &dbClient)
-{
-    return CoroMapper<SysMenu>{dbClient};
 }

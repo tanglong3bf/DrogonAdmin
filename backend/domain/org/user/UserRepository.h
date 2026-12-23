@@ -1,27 +1,17 @@
 #pragma once
 
-#include <memory>
-#include <unordered_map>
-#include <drogon/orm/CoroMapper.h>
-#include <drogon/utils/coroutine.h>
-#include "SqlGenerator/src/SqlGenerator.h"
-#include "common/framework/DrAdminObject.hpp"
-#include "domain/models/SysUser.h"
-#include "domain/models/SysUserRole.h"
 #include "User.h"
+#include "common/framework/DrAdminObject.hpp"
+#include <drogon/utils/coroutine.h>
+#include <memory>
+#include <string>
+#include <unordered_map>
 
 /**
  * @brief 用户仓库
  */
 class UserRepository : public DrAdminObject<UserRepository>
 {
-    using DbClientPtr = drogon::orm::DbClientPtr;
-    using SqlGenerator = tl::sql::SqlGenerator;
-    using SysUser = drogon_model::drogon_admin_db::SysUser;
-    using UserMapper = drogon::orm::CoroMapper<SysUser>;
-    using SysUserRole = drogon_model::drogon_admin_db::SysUserRole;
-    using UserRoleMapper = drogon::orm::CoroMapper<SysUserRole>;
-
   public:
     /**
      * @brief 统计指定部门有多少用户
@@ -107,14 +97,6 @@ class UserRepository : public DrAdminObject<UserRepository>
     drogon::Task<std::optional<User>> getByUsername(
         std::string_view username,
         bool withRelation = false) const;
-
-  private:
-    static SqlGenerator *sqlGenerator();
-    static DbClientPtr dbClient();
-    static UserMapper userMapper(
-        const std::shared_ptr<drogon::orm::Transaction> trans = nullptr);
-    static UserRoleMapper userRoleMapper(
-        const std::shared_ptr<drogon::orm::Transaction> trans = nullptr);
 };
 
 using UserRepositoryPtr = std::shared_ptr<UserRepository>;

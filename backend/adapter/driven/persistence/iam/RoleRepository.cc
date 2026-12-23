@@ -1,5 +1,6 @@
 #include "domain/iam/role/RoleRepository.h"
 
+#include "common/framework/DbCommon.h"
 #include "common/framework/domain/ChangeableEntity.h"
 #include "common/util/plugins/RelationQuery/src/RelationQuery.hpp"
 #include "common/util/rangesUtils.hpp"
@@ -15,6 +16,26 @@ using namespace drogon_model::drogon_admin_db;
 using namespace tl;
 using namespace tl::sql;
 using namespace drogon_admin;
+
+namespace
+{
+CoroMapper<SysRole> roleMapper(const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysRole>{dbClient};
+}
+
+CoroMapper<SysRoleDept> roleDeptMapper(
+    const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysRoleDept>{dbClient};
+}
+
+CoroMapper<SysPermission> permissionMapper(
+    const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysPermission>{dbClient};
+}
+}  // namespace
 
 Task<size_t> RoleRepository::countBelongDept(const std::int32_t deptId,
                                              const DbClientPtr &dbClient) const
@@ -264,10 +285,9 @@ Task<optional<Role>> RoleRepository::getById(int32_t roleId,
     optional<Role> role;
     if (hasFlag(relationFlags, RoleRelationFlags::Depts))
     {
-        static const auto relationQuery = app().getPlugin<RelationQuery>();
         const auto query = Query<SysRole>("r").hasMany<SysRoleDept>(
             JoinOn("r.role_id", "rd.role_id"), "rd");
-        const auto roleInDb = co_await relationQuery->findByCoro(
+        const auto roleInDb = co_await relationQuery()->findByCoro(
             query,
             "r.role_id = " + to_string(roleId) + " AND r.deleted_by IS NULL");
         if (roleInDb.empty())
@@ -315,15 +335,13 @@ drogon::Task<std::vector<Role>> RoleRepository::getByIds(
         co_return std::vector<Role>{};
     }
 
-    static const auto relationQuery = app().getPlugin<RelationQuery>();
-
     const auto query = Query<SysRole>("r").hasMany<SysRoleDept>(
         JoinOn("r.role_id", "rd.role_id"), "rd");
     const auto rolesInDb =
-        co_await relationQuery->findByCoro(query,
-                                           "r.role_id IN (" +
-                                               idListToString(roleIds) +
-                                               ") AND r.deleted_by IS NULL");
+        co_await relationQuery()->findByCoro(query,
+                                             "r.role_id IN (" +
+                                                 idListToString(roleIds) +
+                                                 ") AND r.deleted_by IS NULL");
 
     co_return rolesInDb | views::transform([this](const auto &roleInDb) {
         const auto &[role, roleDepts] = roleInDb;
@@ -476,28 +494,4 @@ std::string RoleRepository::idListToString(
     }
     result.pop_back();
     return result;
-}
-
-inline SqlGenerator *RoleRepository::sqlGenerator()
-{
-    static const auto sqlGenerator_ = app().getPlugin<SqlGenerator>();
-    return sqlGenerator_;
-}
-
-inline CoroMapper<SysRole> RoleRepository::roleMapper(
-    const DbClientPtr &dbClient)
-{
-    return CoroMapper<SysRole>{dbClient};
-}
-
-inline CoroMapper<SysRoleDept> RoleRepository::roleDeptMapper(
-    const DbClientPtr &dbClient)
-{
-    return CoroMapper<SysRoleDept>{dbClient};
-}
-
-inline CoroMapper<SysPermission> RoleRepository::permissionMapper(
-    const DbClientPtr &dbClient)
-{
-    return CoroMapper<SysPermission>{dbClient};
 }

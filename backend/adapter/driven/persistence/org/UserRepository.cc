@@ -1,6 +1,7 @@
 #include "domain/org/user/UserRepository.h"
 
 #include "common/exception/BusinessException.h"
+#include "common/framework/DbCommon.h"
 #include "common/framework/domain/ChangeableEntity.h"
 #include "RelationQuery/src/RelationQuery.hpp"
 #include <drogon/orm/Exception.h>
@@ -12,6 +13,20 @@ using namespace drogon;
 using namespace drogon::orm;
 using namespace drogon_model::drogon_admin_db;
 using namespace tl::sql;
+
+namespace
+{
+CoroMapper<SysUser> userMapper(const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysUser>{dbClient};
+}
+
+CoroMapper<SysUserRole> userRoleMapper(
+    const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysUserRole>{dbClient};
+}
+}  // namespace
 
 Task<size_t> UserRepository::countByDept(const int32_t deptId) const
 {
@@ -178,14 +193,12 @@ Task<> UserRepository::updatePassword(User &user) const
 Task<optional<User>> UserRepository::getById(const int32_t userId,
                                              bool withRelation) const
 {
-    static const auto relationQuery = app().getPlugin<RelationQuery>();
-
     if (withRelation)
     {
         auto query = Query<SysUser>("u").hasMany<SysUserRole>(
             JoinOn("u.user_id", "ur.user_id"), "ur");
 
-        const auto userInDb = co_await relationQuery->findByCoro(
+        const auto userInDb = co_await relationQuery()->findByCoro(
             query,
             "u.user_id = " + to_string(userId) + " AND u.deleted_by IS NULL");
 
@@ -337,14 +350,12 @@ Task<map<int32_t, size_t>> UserRepository::countUsersPerRoleInDepartment(
 Task<optional<User>> UserRepository::getByUsername(string_view username,
                                                    bool withRelation) const
 {
-    static const auto relationQuery = app().getPlugin<RelationQuery>();
-
     if (withRelation)
     {
         auto query = Query<SysUser>("u").hasMany<SysUserRole>(
             JoinOn("u.user_id", "ur.user_id"), "ur");
 
-        const auto userInDb = co_await relationQuery->findByCoro(
+        const auto userInDb = co_await relationQuery()->findByCoro(
             query,
             "u.username = '" + string(username) + "' AND u.deleted_by IS NULL");
 
@@ -372,28 +383,4 @@ Task<optional<User>> UserRepository::getByUsername(string_view username,
             co_return nullopt;
         }
     }
-}
-
-inline SqlGenerator *UserRepository::sqlGenerator()
-{
-    static const auto sqlGenerator_ = app().getPlugin<SqlGenerator>();
-    return sqlGenerator_;
-}
-
-inline DbClientPtr UserRepository::dbClient()
-{
-    static const DbClientPtr dbClient_ = app().getDbClient();
-    return dbClient_;
-}
-
-inline CoroMapper<SysUser> UserRepository::userMapper(
-    const shared_ptr<Transaction> trans)
-{
-    return CoroMapper<SysUser>{trans == nullptr ? dbClient() : trans};
-}
-
-inline CoroMapper<SysUserRole> UserRepository::userRoleMapper(
-    const shared_ptr<Transaction> trans)
-{
-    return CoroMapper<SysUserRole>{trans == nullptr ? dbClient() : trans};
 }

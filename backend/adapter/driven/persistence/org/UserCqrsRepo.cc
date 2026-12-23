@@ -2,6 +2,7 @@
 
 #include "adapter/driven/persistence/ScopeCriteria.h"
 
+#include "common/framework/DbCommon.h"
 #include "common/util/rangesUtils.hpp"
 #include <drogon/HttpAppFramework.h>
 #include <drogon/orm/Criteria.h>
@@ -12,6 +13,20 @@ using namespace drogon;
 using namespace drogon::orm;
 using namespace drogon_model::drogon_admin_db;
 using namespace drogon_admin;
+
+namespace
+{
+CoroMapper<SysUser> userMapper(const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysUser>{dbClient};
+}
+
+CoroMapper<SysUserRole> userRoleMapper(
+    const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysUserRole>{dbClient};
+}
+}  // namespace
 
 Task<size_t> UserCqrsRepo::countByQueryReq(const UserQueryRequest &request,
                                            const Criteria &scopeCriteria) const
@@ -138,16 +153,4 @@ vector<UserResponse> UserCqrsRepo::buildUserResponseList(
         userResponseList.push_back(UserResponse{user});
     }
     return userResponseList;
-}
-
-inline CoroMapper<SysUser> UserCqrsRepo::userMapper()
-{
-    static CoroMapper<SysUser> userMapper{app().getDbClient()};
-    return userMapper;
-}
-
-inline CoroMapper<SysUserRole> UserCqrsRepo::userRoleMapper()
-{
-    static CoroMapper<SysUserRole> userRoleMapper{app().getDbClient()};
-    return userRoleMapper;
 }

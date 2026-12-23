@@ -2,14 +2,11 @@
 
 #include "Role.h"
 #include "RoleDept.h"
-#include "domain/models/SysPermission.h"
+#include "domain/models/SysRole.h"
 #include "domain/models/SysRoleDept.h"
 #include "common/framework/DrAdminObject.hpp"
-#include "SqlGenerator/src/SqlGenerator.h"
 #include <drogon/HttpAppFramework.h>
-#include <drogon/orm/CoroMapper.h>
 #include <drogon/utils/coroutine.h>
-#include <memory>
 #include <vector>
 
 /**
@@ -57,13 +54,8 @@ constexpr RoleRelationFlags &operator|=(RoleRelationFlags &lhs,
 class RoleRepository : public DrAdminObject<RoleRepository>
 {
     using DbClientPtr = drogon::orm::DbClientPtr;
-    using SqlGenerator = tl::sql::SqlGenerator;
     using SysRole = drogon_model::drogon_admin_db::SysRole;
-    using RoleMapper = drogon::orm::CoroMapper<SysRole>;
     using SysRoleDept = drogon_model::drogon_admin_db::SysRoleDept;
-    using RoleDeptMapper = drogon::orm::CoroMapper<SysRoleDept>;
-    using SysPermission = drogon_model::drogon_admin_db::SysPermission;
-    using PermissionMapper = drogon::orm::CoroMapper<SysPermission>;
 
   public:
     /**
@@ -154,17 +146,7 @@ class RoleRepository : public DrAdminObject<RoleRepository>
         const std::vector<SysRole> &sysRoleList) const;
     std::vector<RoleDept> buildRoleDeptList(
         const std::vector<SysRoleDept> &sysRoleDeptList) const;
-
     std::string idListToString(const std::vector<std::int32_t> &roleIds) const;
-
-  private:
-    static SqlGenerator *sqlGenerator();
-    static RoleMapper roleMapper(
-        const DbClientPtr &dbClient = drogon::app().getDbClient());
-    static RoleDeptMapper roleDeptMapper(
-        const DbClientPtr &dbClient = drogon::app().getDbClient());
-    static PermissionMapper permissionMapper(
-        const DbClientPtr &dbClient = drogon::app().getDbClient());
 };
 
 using RoleRepositoryPtr = std::shared_ptr<RoleRepository>;

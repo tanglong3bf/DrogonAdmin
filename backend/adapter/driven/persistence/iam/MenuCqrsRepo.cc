@@ -1,24 +1,13 @@
 #include "application/iam/menu/MenuCqrsRepo.h"
 
+#include "common/framework/DbCommon.h"
 #include <drogon/HttpAppFramework.h>
 
 using namespace std;
 using namespace drogon;
 using namespace drogon::orm;
-using namespace tl::sql;
 using namespace drogon_model::drogon_admin_db;
-
-SqlGenerator *MenuCqrsRepo::sqlGenerator()
-{
-    static auto *plugin = app().getPlugin<SqlGenerator>();
-    return plugin;
-}
-
-DbClientPtr MenuCqrsRepo::dbClient()
-{
-    static auto dbClient = app().getDbClient();
-    return dbClient;
-}
+using namespace tl::sql;
 
 Task<vector<MenuResponse>> MenuCqrsRepo::getMenuTree() const
 {
