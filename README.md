@@ -3,26 +3,29 @@
 基于 [Drogon 框架](https://github.com/drogonframework/drogon)和 Vue 3
 技术栈搭建的通用后台管理系统，部门 / 用户 / 角色 / 模块 / 菜单全套 CRUD。
 
-![version](https://img.shields.io/badge/version-0.8.0-blue?logo=semver&logoColor=white)
+![version](https://img.shields.io/badge/version-0.8.1-blue?logo=semver&logoColor=white)
 ![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=c%2B%2B&logoColor=white)
 ![Drogon](https://img.shields.io/badge/Drogon-1.9.11-success)
 ![Vue](https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vue.js&logoColor=white)
 ![Element Plus](https://img.shields.io/badge/Element%20Plus-2.13-409EFF?logo=element&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-8.6-DC382D?logo=redis&logoColor=white)
-![tests](https://img.shields.io/badge/pytest-640%20passing-2ea44f?logo=pytest&logoColor=white)
+![tests](https://img.shields.io/badge/pytest-683%20passing-2ea44f?logo=pytest&logoColor=white)
 ![license](https://img.shields.io/badge/license-MIT-green?logo=opensourceinitiative&logoColor=white)
 ![PRs](https://img.shields.io/badge/PRs-welcome-brightgreen)
 
-> **项目状态**：当前处于 **v0.8.0** 阶段，API 与表结构仍在演进中（尚未发布 v1.0）。
+> **项目状态**：当前处于 **v0.8.1** 阶段，API 与表结构仍在演进中（尚未发布 v1.0）。
 
 ## 功能特性
 
 - **组织架构**：部门树（树形 CRUD + 排序 + 乐观锁）、用户管理
 - **资源管理**：模块树、菜单树
+- **权限授权**：角色权限分配（功能开关 + 数据范围配置）、端点级 RBAC 拦截、菜单与按钮按权限过滤
+- **数据权限**：全部数据 / 本部门及子部门 / 本部门 / 仅本人四种范围，查询自动过滤、越界写操作拦截
+- **功能依赖**：功能优先级关系校验，支持跨模块前置功能配置与环检测
 - **认证安全**：双 token（access + refresh）、登出黑名单、图形验证码、登录失败 5 次锁 15 分钟、用户名不存在时跑 dummy
   BCrypt 防时序攻击
-- **接口测试**：pytest 黑盒用例 568 个，按业务模块组织夹具 SQL
+- **接口测试**：pytest 黑盒用例 683 个，按业务模块组织夹具 SQL
 
 ## 适用场景
 
@@ -102,6 +105,8 @@ docker run -d --name drogon-admin-redis -p 6379:6379 redis:8.6.1
 psql -h localhost -U admin -d drogon_admin_db -f ./backend/init.sql
 ```
 
+初始化后默认管理员账号为 `admin123`，密码 `123456`，登录后请尽快在个人中心修改。
+
 准备数据模型类：
 
 ```bash
@@ -138,6 +143,8 @@ yarn dev    # 默认 http://localhost:5173
 4. 启动后端；
 
 详细的测试环境准备见 [api_tests/how_to_test.md](api_tests/how_to_test.md)。
+
+测试时后端支持以 `--test-auth` 参数启动，开启鉴权旁路后可通过 `X-Test-Token` 请求头模拟任意用户身份。此时默认跳过鉴权，建议仅用于手动测试。
 
 ```bash
 psql -h localhost -U admin -d postgres -c "CREATE DATABASE da_test_db"
@@ -202,6 +209,11 @@ DrogonAdmin/
 - `resources/`（字体资源，用于图形验证码）
 
 生产环境建议修改 `config.json` 中 `run_as_daemon` 为 `true`，让 Drogon 以守护进程方式后台运行。
+
+前后端分离部署时，跨域地址需要两边同步：
+
+- 后端 `config.json` 的 `custom_config.allowOrigin`：默认只放行 `http://localhost:5173`，改为前端实际域名；
+- 前端 `.env.production` 的 `VITE_API_BASE_URL`：改为后端实际地址（同源反向代理部署可留空相对路径）。
 
 在目标机器上运行：
 
