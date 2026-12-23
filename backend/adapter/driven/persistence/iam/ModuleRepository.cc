@@ -1,5 +1,6 @@
 #include "domain/iam/module/ModuleRepository.h"
 
+#include "common/exception/BusinessException.h"
 #include "common/framework/DbCommon.h"
 #include "common/util/rangesUtils.hpp"
 #include <ranges>

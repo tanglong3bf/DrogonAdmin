@@ -1,6 +1,7 @@
 #include "MenuController.h"
 
 #include "common/exception/BusinessException.h"
+#include "common/util/ParamUtils.hpp"
 #include <drogon/utils/Utilities.h>
 #include <drogon/HttpTypes.h>
 

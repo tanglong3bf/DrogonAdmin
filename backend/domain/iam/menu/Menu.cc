@@ -1,5 +1,7 @@
 #include "Menu.h"
 
+#include "common/exception/BusinessException.h"
+
 using namespace std;
 using namespace trantor;
 using namespace drogon_model::drogon_admin_db;

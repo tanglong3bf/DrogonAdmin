@@ -8,7 +8,7 @@
 #include "domain/models/SysRole.h"
 #include "common/framework/domain/AuditableEntity.h"
 #include "common/framework/domain/ChangeableEntity.h"
-#include "common/util/ParamGetter.hpp"
+#include "common/util/NullableValue.hpp"
 #include "domain/models/SysRoleDept.h"
 #include <unordered_map>
 

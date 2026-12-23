@@ -1,10 +1,13 @@
 #include "domain/iam/role/RoleRepository.h"
 
+#include "common/exception/BusinessException.h"
 #include "common/framework/DbCommon.h"
 #include "common/framework/domain/ChangeableEntity.h"
 #include "common/util/plugins/RelationQuery/src/RelationQuery.hpp"
 #include "common/util/rangesUtils.hpp"
+#include "domain/models/SysPermission.h"
 #include <drogon/HttpAppFramework.h>
+#include <drogon/orm/CoroMapper.h>
 #include <drogon/orm/Criteria.h>
 #include <trantor/utils/Date.h>
 #include <ranges>

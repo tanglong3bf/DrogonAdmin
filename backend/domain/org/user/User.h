@@ -7,7 +7,7 @@
 #include "UserRole.h"
 #include "domain/models/SysUser.h"
 #include "domain/models/SysUserRole.h"
-#include "common/util/ParamGetter.hpp"
+#include "common/util/NullableValue.hpp"
 #include "common/framework/domain/AuditableEntity.h"
 #include "common/framework/domain/ChangeableEntity.h"
 #include <optional>

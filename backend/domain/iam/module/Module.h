@@ -2,7 +2,7 @@
 
 #include "Action.h"
 #include "ActionPriority.h"
-#include "common/util/ParamGetter.hpp"
+#include "common/util/NullableValue.hpp"
 #include "domain/models/SysModule.h"
 #include "common/framework/domain/AuditableEntity.h"
 #include "common/framework/domain/ChangeableEntity.h"
