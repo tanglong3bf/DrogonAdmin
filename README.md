@@ -62,6 +62,17 @@ Libraries:
   hiredis: yes
 ```
 
+### FreeType
+
+图形验证码用 FreeType 渲染 PNG，编译前需安装：
+
+```bash
+# Ubuntu
+sudo apt install libfreetype-dev
+```
+
+渲染字体默认使用仓库自带的 `backend/resources/fonts/DejaVuSansMono.ttf`（CMake 配置阶段自动复制到构建目录），无需额外准备。
+
 ### PostgreSQL
 
 ```bash
