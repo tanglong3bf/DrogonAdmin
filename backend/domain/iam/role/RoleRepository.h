@@ -142,6 +142,13 @@ class RoleRepository : public DrAdminObject<RoleRepository>
     drogon::Task<> savePermissions(const Role &role,
                                    std::int32_t updatedBy) const;
 
+    /**
+     * @brief 删除引用指定功能的权限行
+     */
+    drogon::Task<> deletePermissionsByActionIds(
+        const std::vector<std::int32_t> &actionIds,
+        const DbClientPtr &dbClient = drogon::app().getDbClient()) const;
+
   protected:
     std::vector<Role> buildRoleList(
         const std::vector<SysRole> &sysRoleList) const;

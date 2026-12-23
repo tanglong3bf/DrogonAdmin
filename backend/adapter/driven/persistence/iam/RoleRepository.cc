@@ -333,6 +333,18 @@ drogon::Task<std::vector<Role>> RoleRepository::getByIds(
     }) | ranges_utils::to<std::vector>();
 }
 
+Task<> RoleRepository::deletePermissionsByActionIds(
+    const vector<int32_t> &actionIds,
+    const DbClientPtr &dbClient) const
+{
+    if (actionIds.size() == 0)
+    {
+        co_return;
+    }
+    co_await permissionMapper(dbClient).deleteBy(Criteria{
+        SysPermission::Cols::_action_id, CompareOperator::In, actionIds});
+}
+
 Task<size_t> RoleRepository::countPermissionByActionIds(
     const vector<int32_t> &actionIds) const
 {

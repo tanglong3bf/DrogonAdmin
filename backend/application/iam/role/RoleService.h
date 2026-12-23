@@ -32,7 +32,16 @@ class RoleService : public DrAdminObject<RoleService>
      */
     drogon::Task<> deleteExcludingDept(
         const std::int32_t deptId,
-        const drogon::orm::DbClientPtr & = drogon::app().getDbClient()) const;
+        const drogon::orm::DbClientPtr &dbClient =
+            drogon::app().getDbClient()) const;
+
+    /**
+     * @brief 删除功能时，清理引用这些功能的权限行
+     */
+    drogon::Task<> deletePermissionsByActionIds(
+        const std::vector<std::int32_t> &actionIds,
+        const drogon::orm::DbClientPtr &dbClient =
+            drogon::app().getDbClient()) const;
 
     /**
      * @brief 带条件分页查询角色列表

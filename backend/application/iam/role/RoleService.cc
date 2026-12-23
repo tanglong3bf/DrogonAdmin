@@ -18,6 +18,15 @@ Task<> RoleService::deleteExcludingDept(const std::int32_t deptId,
              << ", 清理数量=" << roleDepts.size();
 }
 
+Task<> RoleService::deletePermissionsByActionIds(
+    const vector<int32_t> &actionIds,
+    const DbClientPtr &dbClient) const
+{
+    co_await roleRepository_->deletePermissionsByActionIds(actionIds, dbClient);
+    LOG_INFO << "删除功能关联：清理功能引用的权限行，功能数="
+             << actionIds.size();
+}
+
 Task<PaginatedResponse<RoleResponse>> RoleService::getRoleList(
     const RoleQueryRequest &request,
     ResponseHints &hints) const

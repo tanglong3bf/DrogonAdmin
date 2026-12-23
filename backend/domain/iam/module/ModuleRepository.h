@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Module.h"
-#include "domain/models/SysPermission.h"
 #include "common/framework/DrAdminObject.hpp"
 #include "SqlGenerator/src/SqlGenerator.h"
 #include <drogon/HttpAppFramework.h>
@@ -20,8 +19,6 @@ class ModuleRepository : public DrAdminObject<ModuleRepository>
     using SysActionMapper = drogon::orm::CoroMapper<SysAction>;
     using SysActionPriority = drogon_model::drogon_admin_db::SysActionPriority;
     using SysActionPriorityMapper = drogon::orm::CoroMapper<SysActionPriority>;
-    using SysPermission = drogon_model::drogon_admin_db::SysPermission;
-    using SysPermissionMapper = drogon::orm::CoroMapper<SysPermission>;
     using ActionIdMapping =
         std::pair<std::vector<std::int64_t>, std::vector<std::int32_t>>;
 
@@ -126,8 +123,7 @@ class ModuleRepository : public DrAdminObject<ModuleRepository>
         const std::vector<Json::Value> &rows) const;
 
     /**
-     * @brief 存储功能行（新增/更新/软删），级联删除被删功能的权限行，
-     *        返回新增功能的临时id与真实id映射
+     * @brief 存储功能行（新增/更新/软删），返回新增功能的临时id与真实id映射
      */
     drogon::Task<ActionIdMapping> saveActions(const DbClientPtr &trans,
                                               const Module &module) const;
@@ -145,8 +141,6 @@ class ModuleRepository : public DrAdminObject<ModuleRepository>
     static SysActionMapper actionMapper(
         const DbClientPtr &dbClient = drogon::app().getDbClient());
     static SysActionPriorityMapper actionPriorityMapper(
-        const DbClientPtr &dbClient = drogon::app().getDbClient());
-    static SysPermissionMapper permissionMapper(
         const DbClientPtr &dbClient = drogon::app().getDbClient());
 };
 

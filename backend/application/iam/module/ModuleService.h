@@ -8,6 +8,7 @@
 #include "ModuleCqrsRepo.h"
 #include "ModuleAssembler.h"
 #include "ModuleUpdater.h"
+#include "application/iam/role/RoleService.h"
 #include "domain/iam/module/ModuleHandler.h"
 #include "domain/iam/module/ModuleRepository.h"
 #include "common/framework/DrAdminObject.hpp"
@@ -68,6 +69,8 @@ class ModuleService : public DrAdminObject<ModuleService>
         drogon::DrClassMap::getSingleInstance<ModuleAssembler>()};
     ModuleUpdaterPtr moduleUpdater_{
         drogon::DrClassMap::getSingleInstance<ModuleUpdater>()};
+    RoleServicePtr roleService_{
+        drogon::DrClassMap::getSingleInstance<RoleService>()};
 };
 
 using ModuleServicePtr = std::shared_ptr<ModuleService>;

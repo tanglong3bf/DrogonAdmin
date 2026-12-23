@@ -21,9 +21,7 @@ Task<> ModuleRepository::save(const Module &module,
             co_return;
         case ChangingStatus::DELETED:
         {
-            auto trans = co_await dbClient->newTransactionCoro();
-
-            const auto result = co_await trans->execSqlCoro(
+            const auto result = co_await dbClient->execSqlCoro(
                 "UPDATE sys_module SET deleted_by = $1, deleted_time = "
                 "$2, version = version + 1 WHERE module_id = $3 "
                 "AND "
@@ -34,7 +32,6 @@ Task<> ModuleRepository::save(const Module &module,
                 module.version());
             if (result.affectedRows() != 1)
             {
-                trans->rollback();
                 throw BusinessException{"删除期间数据发生变化，删除失败"};
             }
 
@@ -46,11 +43,11 @@ Task<> ModuleRepository::save(const Module &module,
                         return static_cast<SysAction>(action).toJson();
                     }) |
                     ranges_utils::to<vector>();
-                co_await execMulti(trans, "multi_update_action", rows);
+                co_await execMulti(dbClient, "multi_update_action", rows);
             }
             if (module.priorities().size() > 0)
             {
-                co_await actionPriorityMapper(trans).deleteBy(
+                co_await actionPriorityMapper(dbClient).deleteBy(
                     Criteria{SysActionPriority::Cols::_module_id,
                              module.moduleId()});
             }
@@ -58,21 +55,18 @@ Task<> ModuleRepository::save(const Module &module,
         }
         case ChangingStatus::UPDATED:
         {
-            auto trans = co_await dbClient->newTransactionCoro();
-
             const auto sysModule = static_cast<SysModule>(module);
             const string sql =
                 sqlGenerator()->getSql("update_module",
                                        {{"data", sysModule.toJson()}});
-            const auto result = co_await trans->execSqlCoro(sql);
+            const auto result = co_await dbClient->execSqlCoro(sql);
             if (result.affectedRows() != 1)
             {
-                trans->rollback();
                 throw BusinessException{"更新期间数据发生变化，更新失败"};
             }
 
-            const auto actionIds = co_await saveActions(trans, module);
-            co_await savePriorities(trans, module, actionIds);
+            const auto actionIds = co_await saveActions(dbClient, module);
+            co_await savePriorities(dbClient, module, actionIds);
             co_return;
         }
         case ChangingStatus::UNCHANGED:
@@ -388,18 +382,6 @@ Task<ModuleRepository::ActionIdMapping> ModuleRepository::saveActions(
             }
             co_await execMulti(trans, "multi_update_action", rows);
         }
-        if (deletedActions.size() > 0)
-        {
-            // 级联清理被删功能的权限行
-            const vector<int32_t> deletedActionIds =
-                deletedActions |
-                views::transform(&SysAction::getValueOfActionId) |
-                ranges_utils::to<vector<int32_t>>();
-            co_await permissionMapper(trans).deleteBy(
-                Criteria{SysPermission::Cols::_action_id,
-                         CompareOperator::In,
-                         deletedActionIds});
-        }
     }
 
     co_return make_pair(std::move(newActionIds), std::move(realActionIds));
@@ -500,10 +482,4 @@ inline CoroMapper<SysActionPriority> ModuleRepository::actionPriorityMapper(
     const DbClientPtr &dbClient)
 {
     return CoroMapper<SysActionPriority>{dbClient};
-}
-
-inline CoroMapper<SysPermission> ModuleRepository::permissionMapper(
-    const DbClientPtr &dbClient)
-{
-    return CoroMapper<SysPermission>{dbClient};
 }
