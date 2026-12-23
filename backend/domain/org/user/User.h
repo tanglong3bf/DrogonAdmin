@@ -6,11 +6,10 @@
 #include "Status.h"
 #include "UserRole.h"
 #include "domain/models/SysUser.h"
+#include "domain/models/SysUserRole.h"
 #include "common/util/ParamGetter.hpp"
 #include "common/framework/domain/AuditableEntity.h"
 #include "common/framework/domain/ChangeableEntity.h"
-#include <drogon/HttpRequest.h>
-#include "domain/models/SysUserRole.h"
 #include <optional>
 #include <string>
 #include <vector>

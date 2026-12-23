@@ -1,9 +1,6 @@
 #include "User.h"
 
 #include "common/exception/BusinessException.h"
-#include <drogon/HttpAppFramework.h>
-#include <drogon/MultiPart.h>
-#include <drogon/HttpResponse.h>
 #include "common/util/Utilities.hpp"
 #include "common/util/rangesUtils.hpp"
 #include "common/util/third_party/BCryptCpp/BCrypt.h"
