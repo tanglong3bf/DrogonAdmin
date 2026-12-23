@@ -3,7 +3,7 @@
 #include <vector>
 #include "common/framework/domain/AuditableEntity.h"
 #include "common/framework/domain/ChangeableEntity.h"
-#include "common/util/ParamGetter.hpp"
+#include "common/util/NullableValue.hpp"
 #include "domain/models/SysMenu.h"
 
 enum class MenuType : int16_t

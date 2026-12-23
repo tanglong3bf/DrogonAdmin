@@ -14,10 +14,10 @@ Task<HttpResponsePtr> RoleController::list(const HttpRequestPtr req,
                                            const string page,
                                            const string pageSize) const
 {
-    const auto &attr = req->getAttributes();
-    RoleQueryRequest request{name, deptId, page, pageSize, attr};
-    const auto paginated = co_await roleService_->getRoleList(request, attr);
-    const auto response = ApiResponse(paginated, attr);
+    ResponseHints hints;
+    RoleQueryRequest request{name, deptId, page, pageSize, hints};
+    const auto paginated = co_await roleService_->getRoleList(request, hints);
+    const auto response = ApiResponse(paginated, hints);
     co_return toResponse(response);
 }
 

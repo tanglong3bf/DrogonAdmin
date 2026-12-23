@@ -39,8 +39,6 @@ class DeptCqrsRepo : public DrAdminObject<DeptCqrsRepo>
      */
     drogon::Task<std::shared_ptr<const std::vector<Dept>>> getCachedDepts();
 
-    static drogon::orm::DbClientPtr dbClient();
-
     std::mutex cacheMtx_;
     std::shared_ptr<const std::vector<Dept>> cache_;
     // 代际号：写操作递增，重建结果仅当代际未变才写回，

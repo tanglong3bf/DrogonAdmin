@@ -2,7 +2,13 @@
 import { deleteUser, getUserList, newUser, updateUser } from '@/api/user'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import { Pagination } from '@/types/common'
-import type { User, UserFormData, UserQueryParams } from '@/types/user'
+import type {
+  NewUserData,
+  UpdateUserData,
+  User,
+  UserFormData,
+  UserQueryParams
+} from '@/types/user'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Department } from '@/types/department'
 import { getDeptTree } from '@/api/department'
@@ -249,7 +255,17 @@ const submit = (form?: FormInstance) => {
       if (user.role_ids && user.role_ids.length === 0) {
         user.role_ids = undefined
       }
-      await newUser(user)
+      const data: NewUserData = {
+        username: user.username!,
+        nickname: user.nickname!,
+        sex: user.sex!,
+        dept_id: user.dept_id!,
+        phone_number: user.phone_number,
+        email: user.email,
+        status: user.status!,
+        role_ids: user.role_ids
+      }
+      await newUser(data)
       await handleQuery()
       dialogVisible.value = false
       resetUserForm()
@@ -271,7 +287,7 @@ const submit = (form?: FormInstance) => {
       const statusChanged = user.status !== oldUser?.status
 
       // 构造参数
-      const data: UserFormData = {
+      const data: UpdateUserData = {
         nickname: nicknameChanged ? user.nickname : undefined,
         sex: sexChanged ? user.sex : undefined,
         dept_id: deptIdChanged ? user.dept_id : undefined,

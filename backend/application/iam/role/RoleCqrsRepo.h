@@ -5,10 +5,8 @@
 #include "dto/EnabledPermissionResponse.h"
 #include "dto/PermissionResponse.h"
 #include "dto/RoleResponse.h"
-#include "domain/models/SysRole.h"
 #include "common/framework/DrAdminObject.hpp"
 #include "common/util/PaginatedResponse.hpp"
-#include "SqlGenerator/src/SqlGenerator.h"
 #include <drogon/orm/DbClient.h>
 #include <drogon/utils/coroutine.h>
 #include <string>
@@ -19,18 +17,13 @@
  */
 class RoleCqrsRepo : public DrAdminObject<RoleCqrsRepo>
 {
-    using SysRole = drogon_model::drogon_admin_db::SysRole;
-    using RoleMapper = drogon::orm::CoroMapper<SysRole>;
-    using SysRoleDept = drogon_model::drogon_admin_db::SysRoleDept;
-    using RoleDeptMapper = drogon::orm::CoroMapper<SysRoleDept>;
-
   public:
     /**
      * @brief 带条件分页查询角色列表
      */
     drogon::Task<PaginatedResponse<RoleResponse>> getRolePage(
         const RoleQueryRequest &request,
-        const drogon::AttributesPtr &attr) const;
+        ResponseHints &hints) const;
 
     /**
      * @brief 获取指定部门可分配的角色
@@ -86,11 +79,6 @@ class RoleCqrsRepo : public DrAdminObject<RoleCqrsRepo>
     drogon::Task<std::size_t> countByNameAndDeptId(
         const std::optional<std::string> &name,
         const std::optional<std::int32_t> &deptId) const;
-
-    static tl::sql::SqlGenerator *sqlGenerator();
-    static drogon::orm::DbClientPtr dbClient();
-    static RoleMapper roleMapper();
-    static RoleDeptMapper roleDeptMapper();
 };
 
 using RoleCqrsRepoPtr = std::shared_ptr<RoleCqrsRepo>;

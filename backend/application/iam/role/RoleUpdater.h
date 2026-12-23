@@ -5,6 +5,7 @@
 #include "domain/iam/module/ModuleRepository.h"
 #include "domain/iam/module/ModuleVerifier.h"
 #include "domain/iam/role/Permission.h"
+#include "domain/iam/role/RoleRepository.h"
 #include "domain/iam/role/RoleVerifier.h"
 #include "domain/org/dept/DeptVerifier.h"
 #include "domain/org/user/UserVerifier.h"
@@ -47,6 +48,8 @@ class RoleUpdater : public DrAdminObject<RoleUpdater>
         drogon::DrClassMap::getSingleInstance<ModuleVerifier>()};
     ModuleRepositoryPtr moduleRepository_{
         drogon::DrClassMap::getSingleInstance<ModuleRepository>()};
+    RoleRepositoryPtr roleRepository_{
+        drogon::DrClassMap::getSingleInstance<RoleRepository>()};
 };
 
 using RoleUpdaterPtr = std::shared_ptr<RoleUpdater>;

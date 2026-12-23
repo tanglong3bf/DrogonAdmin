@@ -1,5 +1,6 @@
 #include "ModuleHandler.h"
 
+#include "common/exception/BusinessException.h"
 #include "common/util/rangesUtils.hpp"
 #include <ranges>
 
@@ -14,7 +15,8 @@ Task<> ModuleHandler::deleteModule(Module &module,
     // 校验
     if (module.version() != version)
     {
-        throw BusinessException("删除期间数据发生变化，删除失败", drogon::k409Conflict);
+        throw BusinessException("删除期间数据发生变化，删除失败",
+                                drogon::k409Conflict);
     }
     // 检查没有子模块
     co_await moduleVerifier_->verifyNoSubmodule(*module.moduleId());
@@ -31,6 +33,9 @@ Task<> ModuleHandler::deleteModule(Module &module,
         co_await roleVerifier_->verifyActionNotUsed(actionIds);
         // 检查模块的功能没有被菜单使用
         co_await menuVerifier_->verifyActionNotUsed(actionIds);
+        // 检查模块的功能没有被其他模块引用为前置功能
+        co_await moduleVerifier_->verifyActionsNotReferencedAsDependency(
+            *module.moduleId(), actionIds);
     }
 
     // 标记删除
@@ -121,7 +126,8 @@ void ModuleHandler::validateModuleIdsInAllModules(
     {
         if (allModuleIds.count(moduleId) == 0)
         {
-            throw BusinessException{"部分模块不是指定模块的子模块", drogon::k409Conflict};
+            throw BusinessException{"部分模块不是指定模块的子模块",
+                                    drogon::k409Conflict};
         }
     }
 }

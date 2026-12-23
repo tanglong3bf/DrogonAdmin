@@ -1,6 +1,6 @@
 #include "application/iam/role/RoleCqrsRepo.h"
 
-#include "common/util/AttrUtils.hpp"
+#include "common/framework/DbCommon.h"
 #include "common/util/rangesUtils.hpp"
 #include "domain/models/SysPermission.h"
 #include <drogon/HttpAppFramework.h>
@@ -13,6 +13,15 @@ using namespace drogon::orm;
 using namespace drogon_model::drogon_admin_db;
 using namespace tl::sql;
 using namespace drogon_admin;
+
+namespace
+{
+CoroMapper<SysRoleDept> roleDeptMapper(
+    const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysRoleDept>{dbClient};
+}
+}  // namespace
 
 Task<size_t> RoleCqrsRepo::countByNameAndDeptId(
     const optional<string> &name,
@@ -35,7 +44,7 @@ Task<size_t> RoleCqrsRepo::countByNameAndDeptId(
 
 Task<PaginatedResponse<RoleResponse>> RoleCqrsRepo::getRolePage(
     const RoleQueryRequest &request,
-    const AttributesPtr &attr) const
+    ResponseHints &hints) const
 {
     const size_t count =
         co_await countByNameAndDeptId(request.name(), request.deptId());
@@ -49,7 +58,7 @@ Task<PaginatedResponse<RoleResponse>> RoleCqrsRepo::getRolePage(
     const size_t page = maxPage < request.page() ? maxPage : request.page();
     if (page != request.page())
     {
-        addWarning(attr, "查询页码超出范围，已自动调整到最后一页");
+        hints.addWarning("查询页码超出范围，已自动调整到最后一页");
     }
 
     ParamList params;
@@ -219,26 +228,4 @@ Task<vector<EnabledPermissionResponse>> RoleCqrsRepo::
                             row["scope"].as<std::int16_t>());
     }
     co_return result;
-}
-
-SqlGenerator *RoleCqrsRepo::sqlGenerator()
-{
-    static auto *plugin = app().getPlugin<SqlGenerator>();
-    return plugin;
-}
-
-DbClientPtr RoleCqrsRepo::dbClient()
-{
-    static auto dbClient = app().getDbClient();
-    return dbClient;
-}
-
-inline CoroMapper<SysRole> RoleCqrsRepo::roleMapper()
-{
-    return CoroMapper<SysRole>{dbClient()};
-}
-
-inline CoroMapper<SysRoleDept> RoleCqrsRepo::roleDeptMapper()
-{
-    return CoroMapper<SysRoleDept>{dbClient()};
 }

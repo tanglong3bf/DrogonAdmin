@@ -4,6 +4,7 @@
 #include "dto/ActionUpdateRequest.h"
 #include "domain/iam/module/Module.h"
 #include "domain/iam/module/ModuleVerifier.h"
+#include "domain/iam/menu/MenuVerifier.h"
 #include "common/framework/DrAdminObject.hpp"
 #include <drogon/utils/coroutine.h>
 
@@ -30,6 +31,8 @@ class ModuleUpdater : public DrAdminObject<ModuleUpdater>
   private:
     ModuleVerifierPtr moduleVerifier_{
         drogon::DrClassMap::getSingleInstance<ModuleVerifier>()};
+    MenuVerifierPtr menuVerifier_{
+        drogon::DrClassMap::getSingleInstance<MenuVerifier>()};
 };
 
 using ModuleUpdaterPtr = std::shared_ptr<ModuleUpdater>;

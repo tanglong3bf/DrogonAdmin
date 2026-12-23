@@ -1,7 +1,6 @@
 #include "MenuUpdater.h"
 
 #include "common/exception/BusinessException.h"
-#include "domain/models/SysMenu.h"
 
 using namespace std;
 using namespace drogon;
@@ -69,10 +68,6 @@ Task<> MenuUpdater::updateMenu(Menu &menu,
                              request.path(),
                              request.component(),
                              updatedBy);
-
-    LOG_DEBUG << drogon_model::drogon_admin_db::SysMenu(menu)
-                     .toJson()
-                     .toStyledString();
 
     co_return;
 }

@@ -10,14 +10,14 @@ import {
 } from '@/api/role'
 import { getModuleTree } from '@/api/module'
 import { PermissionScope } from '@/types/enums'
-import type { Module, ActionPriority } from '@/types/module'
+import type { Module, ActionPriority, Action } from '@/types/module'
 import type { PermissionConfig, Role } from '@/types/role'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
 
 /**
- * 是否拥有任一角色操作权限
+ * 是否拥有任一权限操作权限
  */
 const hasOperationPermission = computed(() =>
   ['permission:update'].some(authStore.hasPermission)
@@ -131,6 +131,96 @@ const buildRows = (
 }
 
 /**
+ * 跨模块前置功能行：来自其他模块、只读展示，不参与保存
+ */
+interface DependencyRow extends PermissionConfig {
+  source_module: string
+}
+
+/**
+ * 当前模块的跨模块前置功能行（置顶展示）
+ */
+const dependencyRows = ref<DependencyRow[]>([])
+
+/**
+ * 表格实际渲染的行：前置行在前，本模块行在后
+ */
+const displayRows = computed<PermissionConfig[]>(() => [
+  ...dependencyRows.value,
+  ...permissionList.value
+])
+
+/**
+ * 在模块树中定位某 action 所属模块
+ */
+const findActionOwner = (
+  list: Module[],
+  actionId: number
+): { module: Module; action: Action } | undefined => {
+  for (const node of list) {
+    const action = (node.actions ?? []).find(a => a.action_id === actionId)
+    if (action) return { module: node, action }
+    if (node.children) {
+      const hit = findActionOwner(node.children, actionId)
+      if (hit) return hit
+    }
+  }
+  return undefined
+}
+
+/**
+ * 加载当前模块的跨模块前置功能行
+ * 按所属模块调权限接口取该角色的授权状态，接口无记录时视为未授权
+ */
+const loadDependencyRows = async (
+  roleId: number,
+  module: Module,
+  isCancelled: () => boolean
+) => {
+  const depIds = module.dependency_action_ids ?? []
+  if (depIds.length === 0) {
+    dependencyRows.value = []
+    return
+  }
+  // 按前置功能所属模块分组
+  const owners = new Map<number, { module: Module; actionIds: number[] }>()
+  for (const id of depIds) {
+    const owner = findActionOwner(moduleTree.value, id)
+    if (!owner) continue
+    const entry =
+      owners.get(owner.module.module_id) ??
+      { module: owner.module, actionIds: [] as number[] }
+    entry.actionIds.push(id)
+    owners.set(owner.module.module_id, entry)
+  }
+  const rows: DependencyRow[] = []
+  for (const entry of owners.values()) {
+    let granted: PermissionConfig[] = []
+    try {
+      granted = await getPermissionList(roleId, entry.module.module_id)
+    } catch {
+      granted = []
+    }
+    if (isCancelled()) return
+    for (const id of entry.actionIds) {
+      const action = entry.module.actions?.find(a => a.action_id === id)
+      if (!action) continue
+      const cfg = granted.find(g => g.action_id === id)
+      rows.push({
+        action_id: id,
+        name: action.name,
+        code: action.code,
+        has_data_permission: action.has_data_permission,
+        enabled: cfg?.enabled ?? false,
+        scope: cfg?.scope ?? PermissionScope.All,
+        source_module: entry.module.name
+      })
+    }
+  }
+  dependencyRows.value = rows
+}
+
+/**
  * 按 action_id 查找功能行
  */
 const findRow = (actionId: number) =>
@@ -193,12 +283,14 @@ watch(
 
     if (!selectedRole.value || !selectedModule.value) {
       permissionList.value = []
+      dependencyRows.value = []
       return
     }
 
     permissionLoading.value = true
     // 先清空，避免切换时短暂展示上一个角色/模块的数据
     permissionList.value = []
+    dependencyRows.value = []
     try {
       const list = await getPermissionList(
         selectedRole.value.role_id,
@@ -208,6 +300,11 @@ watch(
         return
       }
       permissionList.value = buildRows(selectedModule.value, list)
+      await loadDependencyRows(
+        selectedRole.value.role_id,
+        selectedModule.value,
+        () => cancelled
+      )
     } finally {
       if (!cancelled) {
         permissionLoading.value = false
@@ -251,10 +348,23 @@ const currentPriorities = computed<ActionPriority[]>(
 )
 
 /**
- * 某 action 的直接上级 / 直接下级
+ * 按 action_id 查找行（含顶部只读的跨模块前置行）
  */
-const getParents = (actionId: number) =>
-  currentPriorities.value.filter(p => p.low_id === actionId).map(p => p.high_id)
+const findAnyRow = (actionId: number) =>
+  findRow(actionId) ??
+  dependencyRows.value.find(row => row.action_id === actionId)
+
+/**
+ * 某 action 的直接上级（含跨模块前置）/ 直接下级
+ */
+const getParents = (actionId: number) => [
+  ...currentPriorities.value
+    .filter(p => p.low_id === actionId)
+    .map(p => p.high_id),
+  ...(selectedModule.value?.dependency_priorities ?? [])
+    .filter(p => p.low_id === actionId)
+    .map(p => p.high_id)
+]
 
 const getChildren = (actionId: number) =>
   currentPriorities.value.filter(p => p.high_id === actionId).map(p => p.low_id)
@@ -267,7 +377,7 @@ const getWidestAllowedScope = (actionId: number): PermissionScope => {
   if (parents.length === 0) return PermissionScope.All // 链起点，不限制
   let widest = PermissionScope.All
   for (const highId of parents) {
-    const scope = findRow(highId)?.scope
+    const scope = findAnyRow(highId)?.scope
     if (scope !== undefined) {
       // 不能比上级宽，也不能超过上级自身允许的最宽 scope（递归向上）
       widest = Math.max(widest, scope, getWidestAllowedScope(highId))
@@ -299,12 +409,12 @@ const hasEnabledChild = (actionId: number): boolean =>
   )
 
 /**
- * 检查某 action 是否有"禁用的上级"
+ * 检查某 action 是否有"禁用的上级"（含跨模块前置）
  * 有则下级不能启用
  */
 const hasDisabledParent = (actionId: number): boolean =>
   getParents(actionId).some(
-    highId => findRow(highId)?.enabled !== true || hasDisabledParent(highId)
+    highId => findAnyRow(highId)?.enabled !== true || hasDisabledParent(highId)
   )
 
 /**
@@ -323,6 +433,7 @@ const handleScopeChange = (
  */
 const actionListRef = ref<HTMLElement>()
 const priorityLines = ref<string[]>([])
+const dependencyLines = ref<string[]>([])
 const priorityDots = ref<Array<{ id: number; x: number; y: number }>>([])
 const svgSize = ref({ width: 0, height: 0 })
 
@@ -332,12 +443,12 @@ const computePriorityLines = async (attempt = 0) => {
   if (!listEl) return
   const listRect = listEl.getBoundingClientRect()
   const centerMap = new Map<number, number>()
-  // el-table 的行顺序与 permissionList 一致，用行下标对应 action_id
+  // el-table 的行顺序与 displayRows 一致，用行下标对应 action_id
   const rows = Array.from(
     listEl.querySelectorAll<HTMLElement>('.el-table__body tr')
   )
   rows.forEach((rowEl, index) => {
-    const row = permissionList.value[index]
+    const row = displayRows.value[index]
     const rowRect = rowEl.getBoundingClientRect()
     if (!row || rowRect.height === 0) return
     centerMap.set(
@@ -348,8 +459,8 @@ const computePriorityLines = async (attempt = 0) => {
 
   // 表格行可能分帧渲染，行数未对齐时下一帧重试
   if (
-    permissionList.value.length > 0 &&
-    centerMap.size < permissionList.value.length &&
+    displayRows.value.length > 0 &&
+    centerMap.size < displayRows.value.length &&
     attempt < 20
   ) {
     requestAnimationFrame(() => computePriorityLines(attempt + 1))
@@ -383,8 +494,18 @@ const computePriorityLines = async (attempt = 0) => {
     tmpLines.push({ y1, y2, controlX })
   }
 
+  // 跨模块前置连线：high_id 为顶部只读前置行，low_id 为本模块行
+  const depTmpLines: LineTmp[] = []
+  for (const p of selectedModule.value?.dependency_priorities ?? []) {
+    const y1 = centerMap.get(p.high_id)
+    const y2 = centerMap.get(p.low_id)
+    if (y1 === undefined || y2 === undefined) continue
+    const rawControlX = dotX + (y2 - y1) / 2.5 - 20
+    depTmpLines.push({ y1, y2, controlX: Math.max(dotX, rawControlX) })
+  }
+
   // 找到最大的 controlX（曲线最右凸出的位置）
-  const maxControlX = tmpLines.reduce(
+  const maxControlX = [...tmpLines, ...depTmpLines].reduce(
     (max, l) => Math.max(max, l.controlX),
     dotX
   )
@@ -398,12 +519,16 @@ const computePriorityLines = async (attempt = 0) => {
       `M ${dotX} ${l.y1} C ${l.controlX} ${l.y1}, ${l.controlX} ${l.y2}, ${dotX} ${l.y2}`
     )
   }
+  dependencyLines.value = depTmpLines.map(
+    l =>
+      `M ${dotX} ${l.y1} C ${l.controlX} ${l.y1}, ${l.controlX} ${l.y2}, ${dotX} ${l.y2}`
+  )
   priorityLines.value = lines
   priorityDots.value = dots
   svgSize.value = { width: svgW, height: listHeight }
 }
 
-watch(permissionList, () => computePriorityLines(), {
+watch([permissionList, dependencyRows], () => computePriorityLines(), {
   immediate: true,
   flush: 'post'
 })
@@ -576,21 +701,33 @@ onMounted(() => {
             :style="{ paddingRight: svgSize.width + 'px' }"
           >
             <el-table
-              :data="permissionList"
+              :data="displayRows"
               row-key="action_id"
               size="small"
               stripe
+              :row-class-name="
+                ({ row }) => (row.source_module ? 'dependency-row' : '')
+              "
             >
               <el-table-column label="功能名称" min-width="120">
                 <template #default="{ row }">
                   {{ row.name }}
+                  <el-tag
+                    v-if="row.source_module"
+                    size="small"
+                    type="info"
+                    effect="light"
+                    class="dep-tag"
+                  >
+                    {{ row.source_module }}
+                  </el-tag>
                 </template>
               </el-table-column>
               <el-table-column prop="code" label="功能代码" min-width="110" />
               <el-table-column label="是否允许" width="90" align="center">
                 <template #default="{ row }">
                   <el-switch
-                    :disabled="!hasOperationPermission"
+                    :disabled="!hasOperationPermission || !!row.source_module"
                     :model-value="row.enabled"
                     @change="
                       (val: string | number | boolean) =>
@@ -607,6 +744,7 @@ onMounted(() => {
                     class="action-item-select"
                     :disabled="
                       !hasOperationPermission ||
+                      !!row.source_module ||
                       !row.enabled ||
                       !row.has_data_permission
                     "
@@ -629,11 +767,20 @@ onMounted(() => {
             </el-table>
             <!-- 优先级连线层 -->
             <svg
-              v-if="priorityLines.length > 0"
+              v-if="priorityLines.length > 0 || dependencyLines.length > 0"
               class="priority-lines"
               :width="svgSize.width"
               :height="svgSize.height"
             >
+              <path
+                v-for="(line, idx) in dependencyLines"
+                :key="`dep-${idx}`"
+                :d="line"
+                stroke="#409eff"
+                stroke-width="1.5"
+                stroke-dasharray="5 4"
+                fill="none"
+              />
               <path
                 v-for="(line, idx) in priorityLines"
                 :key="idx"
@@ -748,6 +895,12 @@ onMounted(() => {
   width: 132px;
 }
 
+.dep-tag {
+  margin-left: 6px;
+  transform: scale(0.85);
+  transform-origin: left center;
+}
+
 :deep(.el-table) {
   --el-table-border-color: var(--el-border-color-lighter);
   font-size: 13px;
@@ -764,6 +917,15 @@ onMounted(() => {
 
   .cell {
     padding: 0 10px;
+  }
+
+  // 跨模块前置功能行：警告色背景，优先级压过 stripe
+  tr.dependency-row > td.el-table__cell {
+    background-color: var(--el-color-warning-light-9) !important;
+  }
+
+  tr.dependency-row:hover > td.el-table__cell {
+    background-color: var(--el-color-warning-light-8) !important;
   }
 }
 

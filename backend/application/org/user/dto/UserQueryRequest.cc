@@ -2,7 +2,6 @@
 
 #include "common/exception/BusinessException.h"
 #include "common/util/ParamUtils.hpp"
-#include "common/util/AttrUtils.hpp"
 #include <drogon/utils/Utilities.h>
 
 using namespace std;
@@ -18,7 +17,7 @@ UserQueryRequest::UserQueryRequest(const string &username,
                                    const string &status,
                                    const string &page,
                                    const string &pageSize,
-                                   const AttributesPtr &attr)
+                                   ResponseHints &hints)
     : username_{nullopt},
       nickname_{nullopt},
       sex_{nullopt},
@@ -115,14 +114,14 @@ UserQueryRequest::UserQueryRequest(const string &username,
             auto pageInt = fromString<int32_t>(page);
             if (pageInt <= 0)
             {
-                addWarning(attr, "查询页码超出范围，已自动调整到第一页");
+                hints.addWarning("查询页码超出范围，已自动调整到第一页");
                 pageInt = 1;
             }
             page_ = pageInt;
         }
         catch (const std::invalid_argument &)
         {
-            addWarning(attr, "页码格式错误，已自动使用第一页");
+            hints.addWarning("页码格式错误，已自动使用第一页");
             page_ = 1;
         }
     }
@@ -135,7 +134,7 @@ UserQueryRequest::UserQueryRequest(const string &username,
             {
                 if (pageSizeInt != 10)
                 {
-                    addWarning(attr, "不支持的分页大小，已自动调整为10");
+                    hints.addWarning("不支持的分页大小，已自动调整为10");
                 }
                 pageSizeInt = 10;
             }
@@ -143,7 +142,7 @@ UserQueryRequest::UserQueryRequest(const string &username,
             {
                 if (pageSizeInt != 20)
                 {
-                    addWarning(attr, "不支持的分页大小，已自动调整为20");
+                    hints.addWarning("不支持的分页大小，已自动调整为20");
                 }
                 pageSizeInt = 20;
             }
@@ -151,7 +150,7 @@ UserQueryRequest::UserQueryRequest(const string &username,
             {
                 if (pageSizeInt != 30)
                 {
-                    addWarning(attr, "不支持的分页大小，已自动调整为30");
+                    hints.addWarning("不支持的分页大小，已自动调整为30");
                 }
                 pageSizeInt = 30;
             }
@@ -159,7 +158,7 @@ UserQueryRequest::UserQueryRequest(const string &username,
             {
                 if (pageSizeInt != 50)
                 {
-                    addWarning(attr, "不支持的分页大小，已自动调整为50");
+                    hints.addWarning("不支持的分页大小，已自动调整为50");
                 }
                 pageSizeInt = 50;
             }
@@ -167,7 +166,7 @@ UserQueryRequest::UserQueryRequest(const string &username,
             {
                 if (pageSizeInt != 100)
                 {
-                    addWarning(attr, "不支持的分页大小，已自动调整为100");
+                    hints.addWarning("不支持的分页大小，已自动调整为100");
                 }
                 pageSizeInt = 100;
             }
@@ -175,7 +174,7 @@ UserQueryRequest::UserQueryRequest(const string &username,
         }
         catch (const std::invalid_argument &)
         {
-            addWarning(attr, "分页大小格式错误，已自动调整为10");
+            hints.addWarning("分页大小格式错误，已自动调整为10");
             pageSize_ = 10;
         }
     }

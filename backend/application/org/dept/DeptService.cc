@@ -69,22 +69,22 @@ Task<> DeptService::deleteDept(const std::int32_t deptId,
 
     co_await deptHandler_->deleteDept(*dept, version, deletedBy);
 
+    try
     {
-        const auto trans = co_await app().getDbClient()->newTransactionCoro();
-        try
-        {
-            co_await deptRepository_->save(*dept, trans);
-            // 跨聚合删除关联数据
-            co_await roleService_->deleteExcludingDept(deptId, trans);
-            LOG_INFO << "部门删除成功：deptId=" << deptId
-                     << ", deletedBy=" << deletedBy;
-        }
-        catch (const drogon::orm::DrogonDbException &e)
-        {
-            LOG_ERROR << e.base().what();
-            trans->rollback();
-            throw e;
-        }
+        co_await unitOfWork_->execute(
+            [&dept, deptId, deletedBy, this](const Tx &tx) -> Task<> {
+                co_await deptRepository_->save(*dept, tx);
+                // 跨聚合删除关联数据
+                co_await roleService_->deleteExcludingDept(deptId, tx);
+                LOG_INFO << "部门删除成功：deptId=" << deptId
+                         << ", deletedBy=" << deletedBy;
+                co_return;
+            });
+    }
+    catch (const DrogonDbException &e)
+    {
+        LOG_ERROR << e.base().what();
+        throw BusinessException("部门删除失败");
     }
     // 事务提交后失效部门缓存
     deptCqrsRepo_->invalidateCache();

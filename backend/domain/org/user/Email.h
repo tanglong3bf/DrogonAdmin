@@ -5,14 +5,14 @@
 class Email
 {
   public:
-    Email(const std::string &value);
+    explicit Email(const std::string &value);
 
-    operator std::string() const;
+    explicit operator std::string() const;
     const std::string &value() const;
 
     bool operator==(const Email &rhs) const;
 
-  protected:
+  private:
     bool valid() const;
 
   private:

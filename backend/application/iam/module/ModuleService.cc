@@ -5,6 +5,7 @@
 
 using namespace std;
 using namespace drogon;
+using namespace drogon::orm;
 using namespace drogon_admin;
 
 Task<vector<ModuleResponse>> ModuleService::getModuleTree() const
@@ -119,7 +120,30 @@ Task<> ModuleService::updateActions(const std::int32_t moduleId,
     }
 
     co_await moduleUpdater_->updateActions(*module, request, updatedBy);
-    co_await moduleRepository_->save(*module);
+
+    try
+    {
+        co_await unitOfWork_->execute([&module, this](const Tx &tx) -> Task<> {
+            co_await moduleRepository_->save(*module, tx);
+            // 跨聚合清理：删除的功能所引用的权限行
+            const vector<int32_t> deletedActionIds =
+                module->actions() | views::filter([](const Action &action) {
+                    return action.changingStatus() == ChangingStatus::DELETED;
+                }) |
+                views::transform([](const Action &action) {
+                    return static_cast<int32_t>(action.actionId());
+                }) |
+                ranges_utils::to<vector>();
+            co_await roleService_->deletePermissionsByActionIds(
+                deletedActionIds, tx);
+            co_return;
+        });
+    }
+    catch (const DrogonDbException &e)
+    {
+        LOG_ERROR << e.base().what();
+        throw BusinessException("功能更新失败");
+    }
     LOG_INFO << "功能更新成功：moduleId=" << moduleId
              << ", updatedBy=" << updatedBy;
 }

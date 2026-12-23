@@ -1,6 +1,11 @@
 import { PaginatedResponse } from '@/types/common'
 import { isPaginatedResponse, isUser } from '@/types/guard'
-import type { User, UserFormData, UserQueryParams } from '@/types/user'
+import type {
+  NewUserData,
+  UpdateUserData,
+  User,
+  UserQueryParams
+} from '@/types/user'
 import request, { validateResponse } from '@/utils/request'
 
 /**
@@ -16,15 +21,15 @@ export const getUserList = (queryParams: UserQueryParams) => {
 /**
  * 新增一个用户
  */
-export const newUser = (data: UserFormData) => {
+export const newUser = (data: NewUserData) => {
   return request.post('/user', data)
 }
 
 /**
  * 更新一个用户
  */
-export const updateUser = (user_id: number, user: UserFormData) => {
-  return request.patch(`/user/${user_id}`, { ...user, user_id: undefined })
+export const updateUser = (user_id: number, user: UpdateUserData) => {
+  return request.patch(`/user/${user_id}`, user)
 }
 
 /**

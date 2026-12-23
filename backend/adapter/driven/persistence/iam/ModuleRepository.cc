@@ -1,5 +1,7 @@
 #include "domain/iam/module/ModuleRepository.h"
 
+#include "common/exception/BusinessException.h"
+#include "common/framework/DbCommon.h"
 #include "common/util/rangesUtils.hpp"
 #include <ranges>
 
@@ -9,6 +11,25 @@ using namespace drogon::orm;
 using namespace drogon_model::drogon_admin_db;
 using namespace tl::sql;
 using namespace drogon_admin;
+
+namespace
+{
+CoroMapper<SysModule> moduleMapper(const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysModule>{dbClient};
+}
+
+CoroMapper<SysAction> actionMapper(const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysAction>{dbClient};
+}
+
+CoroMapper<SysActionPriority> actionPriorityMapper(
+    const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysActionPriority>{dbClient};
+}
+}  // namespace
 
 Task<> ModuleRepository::save(const Module &module,
                               const DbClientPtr &dbClient) const
@@ -21,9 +42,7 @@ Task<> ModuleRepository::save(const Module &module,
             co_return;
         case ChangingStatus::DELETED:
         {
-            auto trans = co_await dbClient->newTransactionCoro();
-
-            const auto result = co_await trans->execSqlCoro(
+            const auto result = co_await dbClient->execSqlCoro(
                 "UPDATE sys_module SET deleted_by = $1, deleted_time = "
                 "$2, version = version + 1 WHERE module_id = $3 "
                 "AND "
@@ -34,25 +53,22 @@ Task<> ModuleRepository::save(const Module &module,
                 module.version());
             if (result.affectedRows() != 1)
             {
-                trans->rollback();
                 throw BusinessException{"删除期间数据发生变化，删除失败"};
             }
 
             if (module.actions().size() > 0)
             {
-                Json::Value data{Json::arrayValue};
-                for (const auto &action : module.actions())
-                {
-                    data.append(static_cast<SysAction>(action).toJson());
-                }
-
-                const auto sql = sqlGenerator()->getSql("multi_update_action",
-                                                        {{"data", data}});
-                co_await trans->execSqlCoro(sql);
+                const auto rows =
+                    module.actions() |
+                    views::transform([](const Action &action) -> Json::Value {
+                        return static_cast<SysAction>(action).toJson();
+                    }) |
+                    ranges_utils::to<vector>();
+                co_await execMulti(dbClient, "multi_update_action", rows);
             }
             if (module.priorities().size() > 0)
             {
-                co_await actionPriorityMapper(trans).deleteBy(
+                co_await actionPriorityMapper(dbClient).deleteBy(
                     Criteria{SysActionPriority::Cols::_module_id,
                              module.moduleId()});
             }
@@ -60,168 +76,18 @@ Task<> ModuleRepository::save(const Module &module,
         }
         case ChangingStatus::UPDATED:
         {
-            auto trans = co_await dbClient->newTransactionCoro();
-            auto mapper = moduleMapper(trans);
-
             const auto sysModule = static_cast<SysModule>(module);
-            Json::Value data = sysModule.toJson();
             const string sql =
-                sqlGenerator()->getSql("update_module", {{"data", data}});
-            const auto result = co_await trans->execSqlCoro(sql);
+                sqlGenerator()->getSql("update_module",
+                                       {{"data", sysModule.toJson()}});
+            const auto result = co_await dbClient->execSqlCoro(sql);
             if (result.affectedRows() != 1)
             {
-                trans->rollback();
                 throw BusinessException{"更新期间数据发生变化，更新失败"};
             }
 
-            // 采用分别存储的方式，是因为无法保证新增的actionId是有顺序的
-            vector<int64_t> newActionIds;
-            vector<int32_t> realActionIds;
-
-            for (const auto item :
-                 module.actions() | views::filter([](const Action &action) {
-                     return action.actionId() > INT32_MAX;
-                 }) | views::transform([](const Action &action) {
-                     return action.actionId();
-                 }))
-            {
-                newActionIds.emplace_back(item);
-            }
-
-            if (module.actions().size() > 0)
-            {
-                const auto toSysAction = [](const Action &action) {
-                    return static_cast<SysAction>(action);
-                };
-
-                const auto pipeline = [&](ChangingStatus status) {
-                    return module.actions() |
-                           views::filter([status](const Action &action) {
-                               return action.changingStatus() == status;
-                           }) |
-                           views::transform(toSysAction) |
-                           ranges_utils::to<std::vector>();
-                };
-
-                const auto newActions = pipeline(ChangingStatus::NEW);
-                const auto updatedActions = pipeline(ChangingStatus::UPDATED);
-                const auto deletedActions = pipeline(ChangingStatus::DELETED);
-
-                if (newActions.size() > 0)
-                {
-                    Json::Value data{Json::arrayValue};
-                    for (const auto &action : newActions)
-                    {
-                        data.append(action.toJson());
-                    }
-                    const auto sql =
-                        sqlGenerator()->getSql("multi_insert_action",
-                                               {{"data", data}});
-                    const auto actionIds = co_await trans->execSqlCoro(sql);
-
-                    for (size_t i = 0; i < actionIds.size(); ++i)
-                    {
-                        realActionIds.emplace_back(
-                            actionIds[i][0].as<int32_t>());
-                    }
-                }
-                if (updatedActions.size() > 0 || deletedActions.size() > 0)
-                {
-                    Json::Value data{Json::arrayValue};
-                    for (const auto &action : updatedActions)
-                    {
-                        data.append(action.toJson());
-                    }
-                    for (const auto &action : deletedActions)
-                    {
-                        data.append(action.toJson());
-                    }
-                    const auto sql =
-                        sqlGenerator()->getSql("multi_update_action",
-                                               {{"data", data}});
-                    co_await trans->execSqlCoro(sql);
-                }
-            }
-            if (module.priorities().size() > 0)
-            {
-                const auto replacePriorityId =
-                    [newActionIds,
-                     realActionIds](const ActionPriority &priority) {
-                        ActionPriority newPriority{priority};
-                        if (newPriority.highId() > INT32_MAX)
-                        {
-                            const auto iter = ranges::find_if(
-                                newActionIds, [newPriority](int64_t id) {
-                                    return newPriority.highId() == id;
-                                });
-                            if (iter != newActionIds.end())
-                            {
-                                newPriority.highId_ =
-                                    realActionIds[iter - newActionIds.begin()];
-                            }
-                        }
-                        if (newPriority.lowId() > INT32_MAX)
-                        {
-                            const auto iter = ranges::find_if(
-                                newActionIds, [newPriority](int64_t id) {
-                                    return newPriority.lowId() == id;
-                                });
-                            if (iter != newActionIds.end())
-                            {
-                                newPriority.lowId_ =
-                                    realActionIds[iter - newActionIds.begin()];
-                            }
-                        }
-                        return newPriority;
-                    };
-
-                const auto toSysPriority = [](const ActionPriority &priority) {
-                    return static_cast<SysActionPriority>(priority);
-                };
-
-                const auto pipeline = [&](ChangingStatus status) {
-                    return module.priorities() |
-                           views::filter(
-                               [status](const ActionPriority &priority) {
-                                   return priority.changingStatus() == status;
-                               }) |
-                           views::transform(replacePriorityId) |
-                           views::transform(toSysPriority) |
-                           ranges_utils::to<std::vector>();
-                };
-
-                const auto newPriorities = pipeline(ChangingStatus::NEW);
-                const auto deletedPriorities =
-                    pipeline(ChangingStatus::DELETED);
-
-                if (newPriorities.size() > 0)
-                {
-                    Json::Value data{Json::arrayValue};
-                    for (const auto &priority : newPriorities)
-                    {
-                        data.append(priority.toJson());
-                    }
-                    const auto sql =
-                        sqlGenerator()->getSql("multi_insert_priority",
-                                               {{"data", data}});
-                    co_await trans->execSqlCoro(sql);
-                }
-                if (deletedPriorities.size() > 0)
-                {
-                    Json::Value data{Json::arrayValue};
-                    for (const auto &priority : deletedPriorities)
-                    {
-                        Json::Value item;
-                        item["high_id"] = priority.getValueOfHighId();
-                        item["low_id"] = priority.getValueOfLowId();
-                        data.append(item);
-                    }
-                    const auto sql =
-                        sqlGenerator()->getSql("multi_delete_priority",
-                                               {{"data", data}});
-                    co_await trans->execSqlCoro(sql);
-                }
-            }
+            const auto actionIds = co_await saveActions(dbClient, module);
+            co_await savePriorities(dbClient, module, actionIds);
             co_return;
         }
         case ChangingStatus::UNCHANGED:
@@ -310,9 +176,9 @@ Task<vector<Module>> ModuleRepository::getByParentId(
                               : Criteria{SysModule::Cols::_parent_id,
                                          CompareOperator::IsNull});
     const auto moduleInDb = co_await moduleMapper().findBy(criteria);
-    co_return moduleInDb |
-        views::transform([](const auto &data) { return Module{data}; }) |
-        ranges_utils::to<vector>();
+    co_return moduleInDb | views::transform([](const auto &data) {
+        return static_cast<Module>(data);
+    }) | ranges_utils::to<vector>();
 }
 
 Task<> ModuleRepository::multiSave(const vector<Module> &modules,
@@ -389,7 +255,8 @@ Task<vector<Action>> ModuleRepository::getActionByIds(
         Criteria{SysAction::Cols::_action_id, CompareOperator::In, actionIds};
 
     co_return co_await actionMapper().findBy(criteria) |
-        views::transform([](const auto &data) { return Action{data}; }) |
+        views::transform(
+            [](const auto &data) { return static_cast<Action>(data); }) |
         ranges_utils::to<vector>();
 }
 
@@ -420,7 +287,7 @@ Task<vector<ActionPriority>> ModuleRepository::getPrioritiesByModuleId(
         Criteria{SysActionPriority::Cols::_module_id, moduleId});
     co_return prioritiesInDb |
         views::transform([](const SysActionPriority &priority) {
-            return ActionPriority{priority};
+            return static_cast<ActionPriority>(priority);
         }) |
         ranges_utils::to<vector>();
 }
@@ -432,30 +299,184 @@ Task<vector<Action>> ModuleRepository::getActionsByModuleId(
     criteria = criteria && Criteria{SysAction::Cols::_module_id, moduleId};
 
     co_return co_await actionMapper().findBy(criteria) |
-        views::transform([](const auto &data) { return Action{data}; }) |
+        views::transform(
+            [](const auto &data) { return static_cast<Action>(data); }) |
         ranges_utils::to<vector>();
 }
 
-inline SqlGenerator *ModuleRepository::sqlGenerator()
+Task<vector<ActionPriority>> ModuleRepository::getAllPriorities() const
 {
-    static const auto sqlGenerator_ = app().getPlugin<SqlGenerator>();
-    return sqlGenerator_;
+    const auto prioritiesInDb = co_await actionPriorityMapper().findAll();
+    co_return prioritiesInDb |
+        views::transform([](const SysActionPriority &priority) {
+            return static_cast<ActionPriority>(priority);
+        }) |
+        ranges_utils::to<vector>();
 }
 
-inline CoroMapper<SysModule> ModuleRepository::moduleMapper(
-    const DbClientPtr &dbClient)
+Task<size_t> ModuleRepository::countDependencyReferences(
+    const int32_t excludeModuleId,
+    const vector<int32_t> &highActionIds) const
 {
-    return CoroMapper<SysModule>{dbClient};
+    assert(highActionIds.size() > 0);
+
+    const auto priorities = co_await actionPriorityMapper().findBy(Criteria{
+        SysActionPriority::Cols::_high_id, CompareOperator::In, highActionIds});
+    size_t count = 0;
+    for (const auto &priority : priorities)
+    {
+        if (priority.getValueOfModuleId() != excludeModuleId)
+        {
+            ++count;
+        }
+    }
+    co_return count;
 }
 
-inline CoroMapper<SysAction> ModuleRepository::actionMapper(
-    const DbClientPtr &dbClient)
+Task<Result> ModuleRepository::execMulti(const DbClientPtr &dbClient,
+                                         const string &sqlKey,
+                                         const vector<Json::Value> &rows) const
 {
-    return CoroMapper<SysAction>{dbClient};
+    Json::Value data{Json::arrayValue};
+    for (const auto &row : rows)
+    {
+        data.append(row);
+    }
+    const auto sql = sqlGenerator()->getSql(sqlKey, {{"data", data}});
+    co_return co_await dbClient->execSqlCoro(sql);
 }
 
-inline CoroMapper<SysActionPriority> ModuleRepository::actionPriorityMapper(
-    const DbClientPtr &dbClient)
+Task<ModuleRepository::ActionIdMapping> ModuleRepository::saveActions(
+    const DbClientPtr &trans,
+    const Module &module) const
 {
-    return CoroMapper<SysActionPriority>{dbClient};
+    // 采用分别存储的方式，是因为无法保证新增的actionId是有顺序的
+    vector<int64_t> newActionIds =
+        module.actions() | views::filter([](const Action &action) {
+            return action.actionId() > INT32_MAX;
+        }) |
+        views::transform(&Action::actionId) | ranges_utils::to<vector>();
+    vector<int32_t> realActionIds;
+
+    if (module.actions().size() > 0)
+    {
+        const auto toSysAction = [](const Action &action) -> SysAction {
+            return static_cast<SysAction>(action);
+        };
+
+        const auto pipeline = [&](ChangingStatus status) {
+            return module.actions() |
+                   views::filter([status](const Action &action) {
+                       return action.changingStatus() == status;
+                   }) |
+                   views::transform(toSysAction) | ranges_utils::to<vector>();
+        };
+
+        const auto newActions = pipeline(ChangingStatus::NEW);
+        const auto updatedActions = pipeline(ChangingStatus::UPDATED);
+        const auto deletedActions = pipeline(ChangingStatus::DELETED);
+
+        if (newActions.size() > 0)
+        {
+            const auto result =
+                co_await execMulti(trans,
+                                   "multi_insert_action",
+                                   newActions |
+                                       views::transform(&SysAction::toJson) |
+                                       ranges_utils::to<vector>());
+
+            for (size_t i = 0; i < result.size(); ++i)
+            {
+                realActionIds.emplace_back(result[i][0].as<int32_t>());
+            }
+        }
+        if (updatedActions.size() > 0 || deletedActions.size() > 0)
+        {
+            vector<Json::Value> rows;
+            for (const auto &action : updatedActions)
+            {
+                rows.emplace_back(action.toJson());
+            }
+            for (const auto &action : deletedActions)
+            {
+                rows.emplace_back(action.toJson());
+            }
+            co_await execMulti(trans, "multi_update_action", rows);
+        }
+    }
+
+    co_return make_pair(std::move(newActionIds), std::move(realActionIds));
+}
+
+Task<> ModuleRepository::savePriorities(const DbClientPtr &trans,
+                                        const Module &module,
+                                        const ActionIdMapping &actionIds) const
+{
+    if (module.priorities().size() == 0)
+    {
+        co_return;
+    }
+
+    const auto &[newActionIds, realActionIds] = actionIds;
+    // 把新增功能的临时id替换为库内真实id，找不到则保留原值
+    const auto resolveId = [&](int64_t id) -> int64_t {
+        if (id <= INT32_MAX)
+        {
+            return id;
+        }
+        const auto iter =
+            ranges::find_if(newActionIds, [id](int64_t v) { return v == id; });
+        return iter != newActionIds.end()
+                   ? realActionIds[iter - newActionIds.begin()]
+                   : id;
+    };
+    const auto replacePriorityId =
+        [&](const ActionPriority &priority) -> ActionPriority {
+        ActionPriority newPriority{priority};
+        newPriority.highId_ = resolveId(priority.highId());
+        newPriority.lowId_ = resolveId(priority.lowId());
+        return newPriority;
+    };
+
+    const auto toSysPriority =
+        [](const ActionPriority &priority) -> SysActionPriority {
+        return static_cast<SysActionPriority>(priority);
+    };
+
+    const auto pipeline = [&](ChangingStatus status) {
+        return module.priorities() |
+               views::filter([status](const ActionPriority &priority) {
+                   return priority.changingStatus() == status;
+               }) |
+               views::transform(replacePriorityId) |
+               views::transform(toSysPriority) |
+               ranges_utils::to<std::vector>();
+    };
+
+    const auto newPriorities = pipeline(ChangingStatus::NEW);
+    const auto deletedPriorities = pipeline(ChangingStatus::DELETED);
+
+    if (newPriorities.size() > 0)
+    {
+        co_await execMulti(trans,
+                           "multi_insert_priority",
+                           newPriorities |
+                               views::transform(&SysActionPriority::toJson) |
+                               ranges_utils::to<vector>());
+    }
+    if (deletedPriorities.size() > 0)
+    {
+        co_await execMulti(
+            trans,
+            "multi_delete_priority",
+            deletedPriorities |
+                views::transform(
+                    [](const SysActionPriority &priority) -> Json::Value {
+                        Json::Value item;
+                        item["high_id"] = priority.getValueOfHighId();
+                        item["low_id"] = priority.getValueOfLowId();
+                        return item;
+                    }) |
+                ranges_utils::to<vector>());
+    }
 }

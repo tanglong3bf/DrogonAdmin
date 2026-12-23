@@ -1,4 +1,4 @@
-TRUNCATE TABLE "public"."sys_module", "public"."sys_action", "public"."sys_action_priority" RESTART IDENTITY;
+TRUNCATE TABLE "public"."sys_module", "public"."sys_action", "public"."sys_action_priority", "public"."sys_menu", "public"."sys_permission" RESTART IDENTITY;
 
 -- 模块表数据
 INSERT INTO public.sys_module VALUES (1, '模块-1', NULL, 0, NULL, 0, 1, '2026-07-05 14:46:05.000000', 1, '2026-07-05 14:46:05.000000', NULL, NULL);

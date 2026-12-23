@@ -2318,10 +2318,10 @@ menu_cases:
           version: 0
     params: ''
     expect:
-      status_code: 400
+      status_code: 422
       assert_jsonpath:
         $.code: lt 0
-        $.error: 未指定全部菜单
+        $.error: menus中存在重复项
   # }}}
   # 排序菜单-正常排序 {{{
   - name: 排序菜单-根菜单倒序

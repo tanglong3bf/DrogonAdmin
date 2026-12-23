@@ -14,3 +14,5 @@ enum class Sex : std::int16_t
 };
 
 std::string toString(const Sex &sex);
+
+Sex sexFromValue(std::int32_t value);

@@ -49,6 +49,11 @@ MenuSortRequest::MenuSortRequest(const Json::Value &json)
         throw BusinessException("缺少必备参数：menus",
                                 drogon::k422UnprocessableEntity);
     }
+    if (drogon_admin::ranges_utils::hasDuplicate(menus_, &MenuSortItem::menuId))
+    {
+        throw BusinessException("menus中存在重复项",
+                                drogon::k422UnprocessableEntity);
+    }
 }
 
 vector<int32_t> MenuSortRequest::menuIds() const

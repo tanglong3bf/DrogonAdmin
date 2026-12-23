@@ -1349,4 +1349,143 @@ permission_cases:
         $.code: lt 0
         $.error: 指定的模块id不存在
   # }}}
+  # 保存角色权限-跨模块前置依赖 {{{
+  - name: 跨模块前置-查询含前置依赖模块的权限
+    sql_file: permission/permission_external_dependency.sql
+    url: http://localhost:8000/role/1/permission
+    method: GET
+    json: {}
+    params: module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 3
+        $.data[0].action_id: 1
+        $.data[0].enabled: true
+        $.data[1].action_id: 2
+        $.data[1].enabled: false
+        $.data[2].action_id: 3
+        $.data[2].enabled: false
+    validate_schema: permission_list.yaml
+  - name: 跨模块前置-查询前置来源模块的权限
+    url: http://localhost:8000/role/1/permission
+    method: GET
+    json: {}
+    params: module_id=2
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 1
+        $.data[0].action_id: 4
+        $.data[0].enabled: false
+    validate_schema: permission_list.yaml
+  - name: 跨模块前置-外部上级未启用时启用下级
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: false
+          scope: 0
+    expect:
+      status_code: 409
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 启用下级功能前必须启用其上级功能
+  - name: 跨模块前置-外部上级无权限记录时启用下级
+    url: http://localhost:8000/role/2/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 0
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: false
+          scope: 0
+    expect:
+      status_code: 409
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 启用下级功能前必须启用其上级功能
+  - name: 跨模块前置-启用外部上级功能
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=2
+    json:
+      version: 0
+      permissions:
+        - action_id: 4
+          enabled: true
+          scope: 3
+    expect:
+      status_code: 204
+  - name: 跨模块前置-下级scope宽于外部上级
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 1
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 0
+        - action_id: 3
+          enabled: false
+          scope: 0
+    expect:
+      status_code: 409
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 下级功能的授权范围不能宽于上级功能
+  - name: 跨模块前置-外部上级已启用且scope合规
+    url: http://localhost:8000/role/1/permission
+    method: PUT
+    params: module_id=1
+    json:
+      version: 1
+      permissions:
+        - action_id: 1
+          enabled: true
+          scope: 0
+        - action_id: 2
+          enabled: true
+          scope: 3
+        - action_id: 3
+          enabled: false
+          scope: 0
+    expect:
+      status_code: 204
+  - name: 跨模块前置-回读校验
+    url: http://localhost:8000/role/1/permission
+    method: GET
+    json: {}
+    params: module_id=1
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        len:$.data: 3
+        $.data[1].action_id: 2
+        $.data[1].enabled: true
+        $.data[1].scope: 3
+        $.data[2].action_id: 3
+        $.data[2].enabled: false
+    validate_schema: permission_list.yaml
+  # }}}
 # vim: set foldmethod=marker foldlevel=0:

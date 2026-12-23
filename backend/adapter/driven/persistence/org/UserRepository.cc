@@ -1,6 +1,7 @@
 #include "domain/org/user/UserRepository.h"
 
 #include "common/exception/BusinessException.h"
+#include "common/framework/DbCommon.h"
 #include "common/framework/domain/ChangeableEntity.h"
 #include "RelationQuery/src/RelationQuery.hpp"
 #include <drogon/orm/Exception.h>
@@ -12,6 +13,20 @@ using namespace drogon;
 using namespace drogon::orm;
 using namespace drogon_model::drogon_admin_db;
 using namespace tl::sql;
+
+namespace
+{
+CoroMapper<SysUser> userMapper(const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysUser>{dbClient};
+}
+
+CoroMapper<SysUserRole> userRoleMapper(
+    const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysUserRole>{dbClient};
+}
+}  // namespace
 
 Task<size_t> UserRepository::countByDept(const int32_t deptId) const
 {
@@ -86,19 +101,19 @@ Task<> UserRepository::save(User &user) const
 
             // 关联数据
             Json::Value toInsert{Json::arrayValue};
-            Json::Value toDelete{Json::arrayValue};
+            vector<int32_t> deleteRoleIds;
 
             for (auto &userRole : user.userRoles())
             {
                 const auto status = userRole.changingStatus();
-                const auto item = static_cast<SysUserRole>(userRole);
                 switch (status)
                 {
                     case ChangingStatus::NEW:
-                        toInsert.append(item.toJson());
+                        toInsert.append(
+                            static_cast<SysUserRole>(userRole).toJson());
                         break;
                     case ChangingStatus::DELETED:
-                        toDelete.append(item.toJson());
+                        deleteRoleIds.push_back(userRole.roleId());
                         break;
                     case ChangingStatus::UNCHANGED:
                         // 未做更改，无需操作数据库
@@ -115,12 +130,14 @@ Task<> UserRepository::save(User &user) const
                                            {{"data", toInsert}});
                 co_await trans->execSqlCoro(insertSql);
             }
-            if (toDelete.size() > 0)
+            if (deleteRoleIds.size() > 0)
             {
-                const auto deleteSql =
-                    sqlGenerator()->getSql("multi_delete_user_role",
-                                           {{"data", toDelete}});
-                co_await trans->execSqlCoro(deleteSql);
+                const auto criteria =
+                    Criteria{SysUserRole::Cols::_user_id, *user.userId()} &&
+                    Criteria{SysUserRole::Cols::_role_id,
+                             CompareOperator::In,
+                             deleteRoleIds};
+                co_await userRoleMapper(trans).deleteBy(criteria);
             }
             co_return;
         }
@@ -176,14 +193,12 @@ Task<> UserRepository::updatePassword(User &user) const
 Task<optional<User>> UserRepository::getById(const int32_t userId,
                                              bool withRelation) const
 {
-    static const auto relationQuery = app().getPlugin<RelationQuery>();
-
     if (withRelation)
     {
         auto query = Query<SysUser>("u").hasMany<SysUserRole>(
             JoinOn("u.user_id", "ur.user_id"), "ur");
 
-        const auto userInDb = co_await relationQuery->findByCoro(
+        const auto userInDb = co_await relationQuery()->findByCoro(
             query,
             "u.user_id = " + to_string(userId) + " AND u.deleted_by IS NULL");
 
@@ -273,20 +288,6 @@ Task<unordered_map<int32_t, size_t>> UserRepository::
     co_return result;
 }
 
-Task<vector<int32_t>> UserRepository::getDeptIdsByRoleId(
-    const int32_t roleId) const
-{
-    const auto sql = sqlGenerator()->getSql("get_dept_ids_by_role_id",
-                                            {{"role_id", roleId}});
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
-    vector<int32_t> deptIds;
-    for (const auto &row : dbResult)
-    {
-        deptIds.push_back(row["dept_id"].as<int32_t>());
-    }
-    co_return deptIds;
-}
-
 Task<size_t> UserRepository::countByRoleNotInDepts(
     const int32_t roleId,
     const vector<int32_t> &deptIds) const
@@ -349,14 +350,12 @@ Task<map<int32_t, size_t>> UserRepository::countUsersPerRoleInDepartment(
 Task<optional<User>> UserRepository::getByUsername(string_view username,
                                                    bool withRelation) const
 {
-    static const auto relationQuery = app().getPlugin<RelationQuery>();
-
     if (withRelation)
     {
         auto query = Query<SysUser>("u").hasMany<SysUserRole>(
             JoinOn("u.user_id", "ur.user_id"), "ur");
 
-        const auto userInDb = co_await relationQuery->findByCoro(
+        const auto userInDb = co_await relationQuery()->findByCoro(
             query,
             "u.username = '" + string(username) + "' AND u.deleted_by IS NULL");
 
@@ -384,28 +383,4 @@ Task<optional<User>> UserRepository::getByUsername(string_view username,
             co_return nullopt;
         }
     }
-}
-
-inline SqlGenerator *UserRepository::sqlGenerator()
-{
-    static const auto sqlGenerator_ = app().getPlugin<SqlGenerator>();
-    return sqlGenerator_;
-}
-
-inline DbClientPtr UserRepository::dbClient()
-{
-    static const DbClientPtr dbClient_ = app().getDbClient();
-    return dbClient_;
-}
-
-inline CoroMapper<SysUser> UserRepository::userMapper(
-    const shared_ptr<Transaction> trans)
-{
-    return CoroMapper<SysUser>{trans == nullptr ? dbClient() : trans};
-}
-
-inline CoroMapper<SysUserRole> UserRepository::userRoleMapper(
-    const shared_ptr<Transaction> trans)
-{
-    return CoroMapper<SysUserRole>{trans == nullptr ? dbClient() : trans};
 }

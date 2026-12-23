@@ -1,5 +1,6 @@
 #include "application/org/dept/DeptCqrsRepo.h"
 
+#include "common/framework/DbCommon.h"
 #include <drogon/HttpAppFramework.h>
 #include <drogon/orm/CoroMapper.h>
 #include <tuple>
@@ -195,10 +196,4 @@ Task<shared_ptr<const vector<Dept>>> DeptCqrsRepo::getCachedDepts()
         }
     }
     co_return depts;
-}
-
-DbClientPtr DeptCqrsRepo::dbClient()
-{
-    static auto dbClient = app().getDbClient();
-    return dbClient;
 }

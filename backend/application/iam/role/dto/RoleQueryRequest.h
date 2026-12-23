@@ -1,7 +1,7 @@
 #pragma once
 
 #include "common/util/Utilities.hpp"
-#include <drogon/Attribute.h>
+#include "common/util/ResponseHints.hpp"
 #include <drogon/utils/Utilities.h>
 #include <optional>
 #include <string>
@@ -13,7 +13,7 @@ struct RoleQueryRequest
                      const std::string &deptId,
                      const std::string &page,
                      const std::string &pageSize,
-                     const drogon::AttributesPtr &attr);
+                     ResponseHints &hints);
 
     GETTER(name)
     GETTER(deptId)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/exception/BusinessException.h"
+#include "common/util/NullableValue.hpp"
 #include "common/util/ParamUtils.hpp"
 #include <trantor/utils/Logger.h>
 #include <json/value.h>
@@ -8,7 +9,6 @@
 #include <limits>
 #include <optional>
 #include <type_traits>
-#include <variant>
 
 namespace drogon_admin::util
 {
@@ -31,209 +31,6 @@ template <typename T>
 inline constexpr bool is_vector_of_integral_v = is_vector_of_integral<T>::value;
 
 /// @}
-
-/**
- * @brief 可空值类型，用于区分三种状态：不存在、存在但为null、存在且有值
- * @tparam T 值的类型
- */
-template <typename T>
-class NullableValue
-{
-    static_assert(!std::is_reference_v<T>,
-                  "NullableValue cannot hold references");
-    static_assert(!std::is_void_v<T>, "Use NullableValue<void> for void type");
-
-  public:
-    NullableValue() = default;
-
-    [[nodiscard]] static constexpr NullableValue absent() noexcept
-    {
-        return NullableValue(std::monostate{});
-    }
-
-    [[nodiscard]] static constexpr NullableValue null() noexcept
-    {
-        return NullableValue(NullTag{});
-    }
-
-    [[nodiscard]] static constexpr NullableValue value(T &&val) noexcept(
-        std::is_nothrow_move_constructible_v<T>)
-    {
-        return NullableValue(std::forward<T>(val));
-    }
-
-    [[nodiscard]] static constexpr NullableValue value(const T &val) noexcept(
-        std::is_nothrow_copy_constructible_v<T>)
-    {
-        return NullableValue(val);
-    }
-
-    template <
-        typename U,
-        typename = std::enable_if_t<!std::is_same_v<U, T> &&
-                                    std::is_constructible_v<T, const U &>>>
-    constexpr explicit(!std::is_convertible_v<const U &, T>)
-        NullableValue(const NullableValue<U> &other) noexcept(
-            std::is_nothrow_constructible_v<T, const U &>)
-        : data_()
-    {
-        if (other.isAbsent())
-        {
-            data_.template emplace<std::monostate>();
-        }
-        else if (other.isNull())
-        {
-            data_.template emplace<NullTag>();
-        }
-        else
-        {
-            data_.template emplace<T>(other.value());
-        }
-    }
-
-    template <typename U,
-              typename = std::enable_if_t<!std::is_same_v<U, T> &&
-                                          std::is_constructible_v<T, U &&>>>
-    constexpr explicit(!std::is_convertible_v<U &&, T>)
-        NullableValue(NullableValue<U> &&other) noexcept(
-            std::is_nothrow_constructible_v<T, U &&>)
-        : data_()
-    {
-        if (other.isAbsent())
-        {
-            data_.template emplace<std::monostate>();
-        }
-        else if (other.isNull())
-        {
-            data_.template emplace<NullTag>();
-        }
-        else
-        {
-            data_.template emplace<T>(std::move(other).value());
-        }
-    }
-
-    [[nodiscard]] constexpr bool isAbsent() const noexcept
-    {
-        return std::holds_alternative<std::monostate>(data_);
-    }
-
-    [[nodiscard]] constexpr bool isNull() const noexcept
-    {
-        return std::holds_alternative<NullTag>(data_);
-    }
-
-    [[nodiscard]] constexpr bool hasValue() const noexcept
-    {
-        return std::holds_alternative<T>(data_);
-    }
-
-    template <typename D>
-    [[nodiscard]] constexpr NullableValue<D> to() const
-        noexcept(std::is_nothrow_constructible_v<D, const T &>)
-    {
-        return NullableValue<D>(*this);
-    }
-
-    [[nodiscard]] constexpr const T &value() const &
-    {
-        if (!hasValue())
-        {
-            throw std::bad_variant_access{};
-        }
-        return std::get<T>(data_);
-    }
-
-    [[nodiscard]] constexpr T &value() &
-    {
-        if (!hasValue())
-        {
-            throw std::bad_variant_access{};
-        }
-        return std::get<T>(data_);
-    }
-
-    [[nodiscard]] constexpr T &&value() &&
-    {
-        if (!hasValue())
-        {
-            throw std::bad_variant_access{};
-        }
-        return std::move(std::get<T>(data_));
-    }
-
-    [[nodiscard]] constexpr const T &operator*() const & noexcept
-    {
-        return *std::get_if<T>(&data_);
-    }
-
-    [[nodiscard]] constexpr T &operator*() & noexcept
-    {
-        return *std::get_if<T>(&data_);
-    }
-
-    [[nodiscard]] constexpr T &&operator*() && noexcept
-    {
-        return std::move(*std::get_if<T>(&data_));
-    }
-
-    [[nodiscard]] constexpr const T *operator->() const noexcept
-    {
-        return std::get_if<T>(&data_);
-    }
-
-    [[nodiscard]] constexpr T *operator->() noexcept
-    {
-        return std::get_if<T>(&data_);
-    }
-
-    [[nodiscard]] constexpr explicit operator bool() const noexcept
-    {
-        return hasValue();
-    }
-
-    template <typename U>
-    [[nodiscard]] constexpr T valueOr(U &&defaultValue) const &
-    {
-        return hasValue() ? value()
-                          : static_cast<T>(std::forward<U>(defaultValue));
-    }
-
-    template <typename U>
-    [[nodiscard]] constexpr T valueOr(U &&defaultValue) &&
-    {
-        return hasValue() ? std::move(value())
-                          : static_cast<T>(std::forward<U>(defaultValue));
-    }
-
-  private:
-    struct NullTag
-    {
-    };
-
-    std::variant<std::monostate, NullTag, T> data_{std::monostate{}};
-
-    constexpr explicit NullableValue(std::monostate) noexcept
-        : data_(std::monostate{})
-    {
-    }
-
-    constexpr explicit NullableValue(NullTag) noexcept : data_(NullTag{})
-    {
-    }
-
-    constexpr explicit NullableValue(const T &val) noexcept(
-        std::is_nothrow_copy_constructible_v<T>)
-        : data_(val)
-    {
-    }
-
-    constexpr explicit NullableValue(T &&val) noexcept(
-        std::is_nothrow_move_constructible_v<T>)
-        : data_(std::move(val))
-    {
-    }
-};
 
 /**
  * @brief 默认参数验证器
@@ -274,7 +71,8 @@ class ParamGetter
         {
             if constexpr (is_necessary)
             {
-                throw BusinessException{"缺少必备参数：" + key, drogon::k422UnprocessableEntity};
+                throw BusinessException{"缺少必备参数：" + key,
+                                        drogon::k422UnprocessableEntity};
             }
             else
             {
@@ -302,7 +100,8 @@ class ParamGetter
                 // 不允许 null，视为类型错误
                 if constexpr (is_necessary)
                 {
-                    throw BusinessException{"参数" + key + "不允许为null", drogon::k422UnprocessableEntity};
+                    throw BusinessException{"参数" + key + "不允许为null",
+                                            drogon::k422UnprocessableEntity};
                 }
                 else
                 {
@@ -334,7 +133,8 @@ class ParamGetter
                 if (!result)
                 {
                     throw BusinessException{"必备参数" + key +
-                                            "存在，但是类型错误或值非法", drogon::k422UnprocessableEntity};
+                                                "存在，但是类型错误或值非法",
+                                            drogon::k422UnprocessableEntity};
                 }
                 return NullableValue<T>::value(std::move(*result));
             }
@@ -363,7 +163,8 @@ class ParamGetter
                 if (!result)
                 {
                     throw BusinessException{"必备参数" + key +
-                                            "存在，但是类型错误或值非法", drogon::k422UnprocessableEntity};
+                                                "存在，但是类型错误或值非法",
+                                            drogon::k422UnprocessableEntity};
                 }
                 return *result;
             }
@@ -383,7 +184,8 @@ class ParamGetter
         {
             if constexpr (is_necessary)
             {
-                throw BusinessException{key + "必须是一个字符串", drogon::k422UnprocessableEntity};
+                throw BusinessException{key + "必须是一个字符串",
+                                        drogon::k422UnprocessableEntity};
             }
             else
             {
@@ -403,11 +205,13 @@ class ParamGetter
             static_cast<int32_t>(utf8Length(value)) > length_range.second;
         if (isTooShort)
         {
-            throw BusinessException{key + "参数长度过短", drogon::k422UnprocessableEntity};
+            throw BusinessException{key + "参数长度过短",
+                                    drogon::k422UnprocessableEntity};
         }
         else if (isTooLong)
         {
-            throw BusinessException{key + "参数长度过长", drogon::k422UnprocessableEntity};
+            throw BusinessException{key + "参数长度过长",
+                                    drogon::k422UnprocessableEntity};
         }
         return value;
     }
@@ -424,7 +228,8 @@ class ParamGetter
         {
             if constexpr (is_necessary)
             {
-                throw BusinessException{key + "必须是一个布尔值", drogon::k422UnprocessableEntity};
+                throw BusinessException{key + "必须是一个布尔值",
+                                        drogon::k422UnprocessableEntity};
             }
             else
             {
@@ -452,7 +257,8 @@ class ParamGetter
         {
             if constexpr (is_necessary)
             {
-                throw BusinessException{key + "必须是一个整数", drogon::k422UnprocessableEntity};
+                throw BusinessException{key + "必须是一个整数",
+                                        drogon::k422UnprocessableEntity};
             }
             else
             {
@@ -468,7 +274,8 @@ class ParamGetter
         {
             if (jsonValue < 0)
             {
-                throw BusinessException{key + "必须是一个非负整数", drogon::k422UnprocessableEntity};
+                throw BusinessException{key + "必须是一个非负整数",
+                                        drogon::k422UnprocessableEntity};
             }
         }
 
@@ -485,11 +292,13 @@ class ParamGetter
             value_range.second >= 0 && jsonValue > value_range.second;
         if (isOutOfRange)
         {
-            throw BusinessException{key + "的值超出了指定类型的表示范围", drogon::k422UnprocessableEntity};
+            throw BusinessException{key + "的值超出了指定类型的表示范围",
+                                    drogon::k422UnprocessableEntity};
         }
         else if (isTooLow || isTooHigh)
         {
-            throw BusinessException{key + "的值超出期望范围", drogon::k422UnprocessableEntity};
+            throw BusinessException{key + "的值超出期望范围",
+                                    drogon::k422UnprocessableEntity};
         }
         return static_cast<D>(jsonValue);
     }
@@ -505,7 +314,8 @@ class ParamGetter
         {
             if constexpr (is_necessary)
             {
-                throw BusinessException{key + "必须是一个数组", drogon::k422UnprocessableEntity};
+                throw BusinessException{key + "必须是一个数组",
+                                        drogon::k422UnprocessableEntity};
             }
             else
             {
@@ -526,7 +336,8 @@ class ParamGetter
         {
             if (!element.isInt64())
             {
-                throw BusinessException{"数组" + key + "的元素必须是整数", drogon::k422UnprocessableEntity};
+                throw BusinessException{"数组" + key + "的元素必须是整数",
+                                        drogon::k422UnprocessableEntity};
             }
         }
 
@@ -544,7 +355,8 @@ class ParamGetter
             }
             if (hasNegative)
             {
-                throw BusinessException{key + "必须是一个非负整数数组", drogon::k422UnprocessableEntity};
+                throw BusinessException{key + "必须是一个非负整数数组",
+                                        drogon::k422UnprocessableEntity};
             }
         }
 
@@ -583,11 +395,13 @@ class ParamGetter
             if (hasOutOfRange)
             {
                 throw BusinessException{key +
-                                        "的部分值超出了指定类型的表示范围", drogon::k422UnprocessableEntity};
+                                            "的部分值超出了指定类型的表示范围",
+                                        drogon::k422UnprocessableEntity};
             }
             else if (hasTooLow || hasTooHigh)
             {
-                throw BusinessException{key + "的部分值超出期望范围", drogon::k422UnprocessableEntity};
+                throw BusinessException{key + "的部分值超出期望范围",
+                                        drogon::k422UnprocessableEntity};
             }
         }
         else if (hasOutOfRange)

@@ -1,6 +1,7 @@
 #include "application/iam/module/ModuleCqrsRepo.h"
 
 #include "application/iam/module/dto/ActionResponse.h"
+#include "common/framework/DbCommon.h"
 #include "domain/models/SysAction.h"
 #include <drogon/HttpAppFramework.h>
 
@@ -9,18 +10,6 @@ using namespace drogon;
 using namespace drogon::orm;
 using namespace tl::sql;
 using namespace drogon_model::drogon_admin_db;
-
-SqlGenerator *ModuleCqrsRepo::sqlGenerator()
-{
-    static auto *plugin = app().getPlugin<tl::sql::SqlGenerator>();
-    return plugin;
-}
-
-DbClientPtr ModuleCqrsRepo::dbClient()
-{
-    static auto dbClient = app().getDbClient();
-    return dbClient;
-}
 
 Task<vector<ModuleResponse>> ModuleCqrsRepo::getModuleTree() const
 {
@@ -74,6 +63,16 @@ vector<ModuleResponse> ModuleCqrsRepo::buildTree(const Result &dbResult) const
                 ActionPriorityResponse priority{
                     ActionPriority{SysActionPriority{priorityRow}}};
                 item.appendPriority(priority);
+            }
+        }
+        if (!row["dependency_priority_list"].isNull())
+        {
+            for (const auto &priorityRow :
+                 row["dependency_priority_list"].as<Json::Value>())
+            {
+                ActionPriorityResponse priority{
+                    ActionPriority{SysActionPriority{priorityRow}}};
+                item.appendDependencyPriority(priority);
             }
         }
         if (item.parentId())

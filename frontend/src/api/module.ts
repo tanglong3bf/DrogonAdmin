@@ -61,11 +61,15 @@ export const assignAction = (
   module_id: number,
   version: number,
   actions: Action[],
-  priorities: ActionPriority[]
+  priorities: ActionPriority[],
+  dependency_action_ids: number[],
+  dependency_priorities: ActionPriority[]
 ) => {
   return request.put(`/module/${module_id}/actions`, {
     version,
     actions,
-    priorities
+    priorities,
+    dependency_action_ids,
+    dependency_priorities
   })
 }

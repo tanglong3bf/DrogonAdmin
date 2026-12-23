@@ -5,14 +5,14 @@
 class PhoneNumber
 {
   public:
-    PhoneNumber(const std::string &value);
+    explicit PhoneNumber(const std::string &value);
 
-    operator std::string() const;
+    explicit operator std::string() const;
     const std::string &value() const;
 
     bool operator==(const PhoneNumber &rhs) const;
 
-  protected:
+  private:
     bool valid() const;
 
   private:

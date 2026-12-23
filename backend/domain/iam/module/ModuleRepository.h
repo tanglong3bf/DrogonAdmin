@@ -2,7 +2,6 @@
 
 #include "Module.h"
 #include "common/framework/DrAdminObject.hpp"
-#include "SqlGenerator/src/SqlGenerator.h"
 #include <drogon/HttpAppFramework.h>
 #include <drogon/utils/coroutine.h>
 
@@ -12,13 +11,8 @@
 class ModuleRepository : public DrAdminObject<ModuleRepository>
 {
     using DbClientPtr = drogon::orm::DbClientPtr;
-    using SqlGenerator = tl::sql::SqlGenerator;
-    using SysModule = drogon_model::drogon_admin_db::SysModule;
-    using SysModuleMapper = drogon::orm::CoroMapper<SysModule>;
-    using SysAction = drogon_model::drogon_admin_db::SysAction;
-    using SysActionMapper = drogon::orm::CoroMapper<SysAction>;
-    using SysActionPriority = drogon_model::drogon_admin_db::SysActionPriority;
-    using SysActionPriorityMapper = drogon::orm::CoroMapper<SysActionPriority>;
+    using ActionIdMapping =
+        std::pair<std::vector<std::int64_t>, std::vector<std::int32_t>>;
 
   public:
     /**
@@ -99,14 +93,39 @@ class ModuleRepository : public DrAdminObject<ModuleRepository>
     drogon::Task<std::vector<Action>> getActionsByModuleId(
         std::int32_t moduleId) const;
 
+    /**
+     * @brief 获取全部功能优先级关系（含跨模块依赖，用于环检测）
+     */
+    drogon::Task<std::vector<ActionPriority>> getAllPriorities() const;
+
+    /**
+     * @brief 统计指定功能作为前置功能被其他模块引用的边数量
+     */
+    drogon::Task<std::size_t> countDependencyReferences(
+        std::int32_t excludeModuleId,
+        const std::vector<std::int32_t> &highActionIds) const;
+
   private:
-    static SqlGenerator *sqlGenerator();
-    static SysModuleMapper moduleMapper(
-        const DbClientPtr &dbClient = drogon::app().getDbClient());
-    static SysActionMapper actionMapper(
-        const DbClientPtr &dbClient = drogon::app().getDbClient());
-    static SysActionPriorityMapper actionPriorityMapper(
-        const DbClientPtr &dbClient = drogon::app().getDbClient());
+    /**
+     * @brief 按multi_*系列SQL模板批量落库（组装data数组+执行）
+     */
+    drogon::Task<drogon::orm::Result> execMulti(
+        const DbClientPtr &dbClient,
+        const std::string &sqlKey,
+        const std::vector<Json::Value> &rows) const;
+
+    /**
+     * @brief 存储功能行（新增/更新/软删），返回新增功能的临时id与真实id映射
+     */
+    drogon::Task<ActionIdMapping> saveActions(const DbClientPtr &trans,
+                                              const Module &module) const;
+
+    /**
+     * @brief 存储功能优先级行，把新增功能的临时id替换为真实id
+     */
+    drogon::Task<> savePriorities(const DbClientPtr &trans,
+                                  const Module &module,
+                                  const ActionIdMapping &actionIds) const;
 };
 
 using ModuleRepositoryPtr = std::shared_ptr<ModuleRepository>;

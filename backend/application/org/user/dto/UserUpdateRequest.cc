@@ -1,6 +1,8 @@
 #include "UserUpdateRequest.h"
 
 #include "common/util/ParamGetter.hpp"
+#include "common/util/rangesUtils.hpp"
+#include "common/exception/BusinessException.h"
 #include <drogon/HttpRequest.h>
 
 using namespace std;
@@ -24,23 +26,27 @@ UserUpdateRequest fromRequest(const HttpRequest &req)
 UserUpdateRequest::UserUpdateRequest(const Json::Value &json)
 {
     nickname_ = getParam<std::string>(json, "nickname");
-    auto sexInt = getParam<int32_t>(json, "sex", {0, 2});
+    const auto sexInt = getParam<int32_t>(json, "sex");
     if (sexInt)
     {
-        sex_ = static_cast<Sex>(*sexInt);
+        sex_ = sexFromValue(*sexInt);
     }
 
     deptId_ = getParam<int32_t>(json, "dept_id", {0, -1});
-    auto phoneNumberStr =
-        getParam<string, false, true>(json, "phone_number", {11, 11});
-    phoneNumber_ = phoneNumberStr.to<PhoneNumber>();
-    auto emailStr = getParam<string, false, true>(json, "email");
-    email_ = emailStr.to<Email>();
-    const auto statusInt = getParam<int32_t>(json, "status", {0, 1});
+    phoneNumber_ =
+        getParam<string, false, true>(json, "phone_number").to<PhoneNumber>();
+    email_ = getParam<string, false, true>(json, "email").to<Email>();
+    const auto statusInt = getParam<int32_t>(json, "status");
     if (statusInt)
     {
-        status_ = static_cast<Status>(*statusInt);
+        status_ = statusFromValue(*statusInt);
     }
     version_ = getParam<int32_t, true>(json, "version", {0, -1});
     roleIds_ = getParam<std::vector<int32_t>>(json, "role_ids", {0, -1});
+    if (roleIds_ &&
+        drogon_admin::ranges_utils::hasDuplicate(*roleIds_, std::identity{}))
+    {
+        throw BusinessException("role_ids中存在重复项",
+                                drogon::k422UnprocessableEntity);
+    }
 }

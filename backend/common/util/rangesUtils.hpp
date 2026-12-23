@@ -1,6 +1,10 @@
+#pragma once
+
 #include <ranges>
 #include <concepts>
+#include <functional>
 #include <iterator>
+#include <set>
 #include <utility>
 
 namespace drogon_admin::ranges_utils
@@ -102,6 +106,24 @@ template <template <typename...> class Tpl>
 constexpr ToTemplateClosure<Tpl> to()
 {
     return {};
+}
+
+// 集合内是否存在 keyFn 提取键的重复项（键需支持 operator<；
+// 单字段键可直接传成员函数指针，复合键传 lambda）
+template <std::ranges::input_range Range, typename KeyFn>
+bool hasDuplicate(const Range &items, const KeyFn &keyFn)
+{
+    std::set<std::decay_t<
+        std::invoke_result_t<KeyFn, std::ranges::range_reference_t<Range>>>>
+        keys;
+    for (const auto &item : items)
+    {
+        if (!keys.insert(std::invoke(keyFn, item)).second)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 }  // namespace drogon_admin::ranges_utils

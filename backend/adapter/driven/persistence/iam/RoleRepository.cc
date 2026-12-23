@@ -1,9 +1,13 @@
 #include "domain/iam/role/RoleRepository.h"
 
+#include "common/exception/BusinessException.h"
+#include "common/framework/DbCommon.h"
 #include "common/framework/domain/ChangeableEntity.h"
 #include "common/util/plugins/RelationQuery/src/RelationQuery.hpp"
 #include "common/util/rangesUtils.hpp"
+#include "domain/models/SysPermission.h"
 #include <drogon/HttpAppFramework.h>
+#include <drogon/orm/CoroMapper.h>
 #include <drogon/orm/Criteria.h>
 #include <trantor/utils/Date.h>
 #include <ranges>
@@ -15,6 +19,26 @@ using namespace drogon_model::drogon_admin_db;
 using namespace tl;
 using namespace tl::sql;
 using namespace drogon_admin;
+
+namespace
+{
+CoroMapper<SysRole> roleMapper(const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysRole>{dbClient};
+}
+
+CoroMapper<SysRoleDept> roleDeptMapper(
+    const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysRoleDept>{dbClient};
+}
+
+CoroMapper<SysPermission> permissionMapper(
+    const DbClientPtr &dbClient = ::dbClient())
+{
+    return CoroMapper<SysPermission>{dbClient};
+}
+}  // namespace
 
 Task<size_t> RoleRepository::countBelongDept(const std::int32_t deptId,
                                              const DbClientPtr &dbClient) const
@@ -71,10 +95,8 @@ Task<> RoleRepository::saveRoleDepts(const vector<RoleDept> &roleDeptList,
     if (toDelete.size() > 0)
     {
         const auto deptIdsView =
-            toDelete | views::transform([](const auto &data) {
-                return data.getValueOfDeptId();
-            });
-        vector<std::int32_t> deptIds(deptIdsView.begin(), deptIdsView.end());
+            toDelete | views::transform(&SysRoleDept::getValueOfDeptId);
+        vector<int32_t> deptIds(deptIdsView.begin(), deptIdsView.end());
         auto criteria =
             Criteria{SysRoleDept::Cols::_role_id,
                      toDelete[0].getValueOfRoleId()} &&
@@ -169,24 +191,24 @@ Task<> RoleRepository::save(Role &role) const
                 throw BusinessException{"删除期间数据发生变化，删除失败"};
             }
 
+            // 级联删除角色的全部权限行
+            co_await permissionMapper(trans).deleteBy(
+                Criteria{SysPermission::Cols::_role_id, *role.roleId()});
+
             // 处理关联数据
             auto roleDepts = role.roleDepts();
             if (roleDepts.size() == 0)
             {
                 co_return;
             }
-            // 关联数据转json
-            Json::Value data{Json::arrayValue};
-            for (const auto &dept : roleDepts)
-            {
-                Json::Value json{Json::objectValue};
-                json["role_id"] = *dept.roleId();
-                json["dept_id"] = dept.deptId();
-                data.append(json);
-            }
-            const auto sql2 = sqlGenerator()->getSql("multi_delete_role_dept",
-                                                     {{"data", data}});
-            co_await trans->execSqlCoro(sql2);
+            const auto deptIdsView =
+                roleDepts | views::transform(&RoleDept::deptId);
+            vector<int32_t> deptIds(deptIdsView.begin(), deptIdsView.end());
+            co_await roleDeptMapper(trans).deleteBy(
+                Criteria{SysRoleDept::Cols::_role_id, *role.roleId()} &&
+                Criteria{SysRoleDept::Cols::_dept_id,
+                         CompareOperator::In,
+                         deptIds});
             co_return;
         }
         case ChangingStatus::UPDATED:
@@ -214,16 +236,15 @@ Task<> RoleRepository::save(Role &role) const
                 co_return;
             }
 
-            // 关联数据转json
-            Json::Value toDelete{Json::arrayValue};
             Json::Value newDepts{Json::arrayValue};
+            vector<std::int32_t> deleteDeptIds;
             for (const auto &dept : role.roleDepts())
             {
-                Json::Value json{Json::objectValue};
-                json["role_id"] = *dept.roleId();
-                json["dept_id"] = dept.deptId();
                 if (dept.isNew())
                 {
+                    Json::Value json{Json::objectValue};
+                    json["role_id"] = *dept.roleId();
+                    json["dept_id"] = dept.deptId();
                     json["created_by"] = *dept.createdBy();
                     json["created_time"] =
                         dept.createdTime()->toDbStringLocal();
@@ -231,24 +252,24 @@ Task<> RoleRepository::save(Role &role) const
                 }
                 else if (dept.isDeleted())
                 {
-                    toDelete.append(json);
+                    deleteDeptIds.push_back(dept.deptId());
                 }
             }
 
-            // 获取sql并执行
-            if (toDelete.size() > 0)
-            {
-                auto deleteSql =
-                    sqlGenerator()->getSql("multi_delete_role_dept",
-                                           {{"data", toDelete}});
-                co_await trans->execSqlCoro(deleteSql);
-            }
             if (newDepts.size() > 0)
             {
                 auto insertSql =
                     sqlGenerator()->getSql("multi_insert_role_dept",
                                            {{"data", newDepts}});
                 co_await trans->execSqlCoro(insertSql);
+            }
+            if (deleteDeptIds.size() > 0)
+            {
+                co_await roleDeptMapper(trans).deleteBy(
+                    Criteria{SysRoleDept::Cols::_role_id, *role.roleId()} &&
+                    Criteria{SysRoleDept::Cols::_dept_id,
+                             CompareOperator::In,
+                             deleteDeptIds});
             }
             co_return;
         }
@@ -267,10 +288,9 @@ Task<optional<Role>> RoleRepository::getById(int32_t roleId,
     optional<Role> role;
     if (hasFlag(relationFlags, RoleRelationFlags::Depts))
     {
-        static const auto relationQuery = app().getPlugin<RelationQuery>();
         const auto query = Query<SysRole>("r").hasMany<SysRoleDept>(
             JoinOn("r.role_id", "rd.role_id"), "rd");
-        const auto roleInDb = co_await relationQuery->findByCoro(
+        const auto roleInDb = co_await relationQuery()->findByCoro(
             query,
             "r.role_id = " + to_string(roleId) + " AND r.deleted_by IS NULL");
         if (roleInDb.empty())
@@ -318,15 +338,13 @@ drogon::Task<std::vector<Role>> RoleRepository::getByIds(
         co_return std::vector<Role>{};
     }
 
-    static const auto relationQuery = app().getPlugin<RelationQuery>();
-
     const auto query = Query<SysRole>("r").hasMany<SysRoleDept>(
         JoinOn("r.role_id", "rd.role_id"), "rd");
     const auto rolesInDb =
-        co_await relationQuery->findByCoro(query,
-                                           "r.role_id IN (" +
-                                               idListToString(roleIds) +
-                                               ") AND r.deleted_by IS NULL");
+        co_await relationQuery()->findByCoro(query,
+                                             "r.role_id IN (" +
+                                                 idListToString(roleIds) +
+                                                 ") AND r.deleted_by IS NULL");
 
     co_return rolesInDb | views::transform([this](const auto &roleInDb) {
         const auto &[role, roleDepts] = roleInDb;
@@ -336,6 +354,18 @@ drogon::Task<std::vector<Role>> RoleRepository::getByIds(
     }) | ranges_utils::to<std::vector>();
 }
 
+Task<> RoleRepository::deletePermissionsByActionIds(
+    const vector<int32_t> &actionIds,
+    const DbClientPtr &dbClient) const
+{
+    if (actionIds.size() == 0)
+    {
+        co_return;
+    }
+    co_await permissionMapper(dbClient).deleteBy(Criteria{
+        SysPermission::Cols::_action_id, CompareOperator::In, actionIds});
+}
+
 Task<size_t> RoleRepository::countPermissionByActionIds(
     const vector<int32_t> &actionIds) const
 {
@@ -343,6 +373,29 @@ Task<size_t> RoleRepository::countPermissionByActionIds(
                       CompareOperator::In,
                       actionIds};
     co_return co_await permissionMapper().count(criteria);
+}
+
+Task<vector<PermissionConfig>> RoleRepository::getPermissionConfigsByActionIds(
+    const int32_t roleId,
+    const vector<int32_t> &actionIds) const
+{
+    if (actionIds.empty())
+    {
+        co_return vector<PermissionConfig>{};
+    }
+    Criteria criteria{SysPermission::Cols::_role_id, roleId};
+    criteria = criteria && Criteria{SysPermission::Cols::_action_id,
+                                    CompareOperator::In,
+                                    actionIds};
+    const auto permissionsInDb = co_await permissionMapper().findBy(criteria);
+    co_return permissionsInDb |
+        views::transform([](const SysPermission &permission) {
+            return PermissionConfig{permission.getValueOfActionId(),
+                                    permission.getValueOfEnabled() != 0,
+                                    static_cast<Scope>(
+                                        permission.getValueOfScope())};
+        }) |
+        ranges_utils::to<vector>();
 }
 
 Task<> RoleRepository::savePermissions(const Role &role,
@@ -444,28 +497,4 @@ std::string RoleRepository::idListToString(
     }
     result.pop_back();
     return result;
-}
-
-inline SqlGenerator *RoleRepository::sqlGenerator()
-{
-    static const auto sqlGenerator_ = app().getPlugin<SqlGenerator>();
-    return sqlGenerator_;
-}
-
-inline CoroMapper<SysRole> RoleRepository::roleMapper(
-    const DbClientPtr &dbClient)
-{
-    return CoroMapper<SysRole>{dbClient};
-}
-
-inline CoroMapper<SysRoleDept> RoleRepository::roleDeptMapper(
-    const DbClientPtr &dbClient)
-{
-    return CoroMapper<SysRoleDept>{dbClient};
-}
-
-inline CoroMapper<SysPermission> RoleRepository::permissionMapper(
-    const DbClientPtr &dbClient)
-{
-    return CoroMapper<SysPermission>{dbClient};
 }

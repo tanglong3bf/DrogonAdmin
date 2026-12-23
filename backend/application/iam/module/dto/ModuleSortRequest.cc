@@ -49,6 +49,12 @@ ModuleSortRequest::ModuleSortRequest(const Json::Value &json)
         throw BusinessException("缺少必备参数：modules",
                                 drogon::k422UnprocessableEntity);
     }
+    if (drogon_admin::ranges_utils::hasDuplicate(modules_,
+                                                 &ModuleSortItem::moduleId))
+    {
+        throw BusinessException("modules中存在重复项",
+                                drogon::k422UnprocessableEntity);
+    }
 }
 
 vector<int32_t> ModuleSortRequest::moduleIds() const
