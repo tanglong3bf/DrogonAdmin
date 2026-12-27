@@ -366,7 +366,7 @@
             "excludedRoles": "@baseQuery(name, dept_id, type='2')",
             "baseQuery": "SELECT r.* FROM sys_role r @condition(name, dept_id, type)",
             "innerJoin": "INNER JOIN sys_role_dept rd ON r.role_id = rd.role_id AND rd.dept_id = #{dept_id}",
-            "condition": "WHERE r.deleted_by IS NULL @if(name) AND name LIKE '%${name}%' @endif @if(type) AND r.relation_type = #{type} @endif @noBindDept(type, dept_id)",
+            "condition": "WHERE r.deleted_by IS NULL @if(name) AND name LIKE #{name} @endif @if(type) AND r.relation_type = #{type} @endif @noBindDept(type, dept_id)",
             "noBindDept": "@if(type=='0'||type=='2') AND r.role_id NOT IN (@subQuery(dept_id)) @endif",
             "subQuery": "SELECT DISTINCT role_id FROM sys_role_dept @if(dept_id) WHERE dept_id = #{dept_id} @endif"
           },
@@ -378,7 +378,7 @@
             "excludedRoles": "@baseQuery(name, dept_id, type='2')",
             "baseQuery": "SELECT r.* FROM sys_role r @condition(name, dept_id, type)",
             "innerJoin": "INNER JOIN sys_role_dept rd ON r.role_id = rd.role_id AND rd.dept_id = #{dept_id}",
-            "condition": "WHERE r.deleted_by IS NULL @if(name) AND name LIKE '%${name}%' @endif @if(type) AND r.relation_type = #{type} @endif @noBindDept(type, dept_id)",
+            "condition": "WHERE r.deleted_by IS NULL @if(name) AND name LIKE #{name} @endif @if(type) AND r.relation_type = #{type} @endif @noBindDept(type, dept_id)",
             "noBindDept": "@if(type=='0'||type=='2') AND r.role_id NOT IN (@subQuery(dept_id)) @endif",
             "subQuery": "SELECT DISTINCT role_id FROM sys_role_dept @if(dept_id) WHERE dept_id = #{dept_id} @endif"
           },

@@ -349,37 +349,24 @@ Task<map<int32_t, size_t>> UserRepository::countUsersPerRoleInDepartment(
 Task<optional<User>> UserRepository::getByUsername(string_view username,
                                                    bool withRelation) const
 {
-    if (withRelation)
+    try
     {
-        auto query = Query<SysUser>("u").hasMany<SysUserRole>(
-            JoinOn("u.user_id", "ur.user_id"), "ur");
-
-        const auto userInDb = co_await relationQuery()->findByCoro(
-            query,
-            "u.username = '" + string(username) + "' AND u.deleted_by IS NULL");
-
-        if (userInDb.empty())
-        {
-            co_return nullopt;
-        }
-        const auto &[sysUser, sysUserRoles] = userInDb[0];
+        const auto sysUser = co_await userMapper().findOne(
+            Criteria{SysUser::Cols::_deleted_by, CompareOperator::IsNull} &&
+            Criteria{SysUser::Cols::_username, string(username)});
         User user{sysUser};
-        user.restoreRoles(sysUserRoles);
+        if (withRelation)
+        {
+            const auto sysUserRoles = co_await userRoleMapper().findBy(
+                Criteria{SysUserRole::Cols::_user_id,
+                         CompareOperator::EQ,
+                         sysUser.getValueOfUserId()});
+            user.restoreRoles(sysUserRoles);
+        }
         co_return user;
     }
-    else
+    catch (const UnexpectedRows & /* ignore */)
     {
-        try
-        {
-            const auto sysUser = co_await userMapper().findOne(
-                Criteria{SysUser::Cols::_deleted_by, CompareOperator::IsNull} &&
-                Criteria{SysUser::Cols::_username, username});
-            User user{sysUser};
-            co_return user;
-        }
-        catch (const UnexpectedRows & /* ignore */)
-        {
-            co_return nullopt;
-        }
+        co_return nullopt;
     }
 }

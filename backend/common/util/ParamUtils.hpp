@@ -29,9 +29,11 @@ inline std::string trim(const std::string &s)
 }
 
 /**
- * @brief 转义字符串，仅处理字符串已有内容，不会额外添加%%
+ * @brief 转义 LIKE 模式中的通配符（%、_、\），仅处理字符串已有内容。
+ *
+ * 供 LIKE #{x} 绑定使用
  */
-inline std::string escapeSqlLike(const std::string &input)
+inline std::string escapeLikePattern(const std::string &input)
 {
     std::string out;
 
@@ -39,10 +41,6 @@ inline std::string escapeSqlLike(const std::string &input)
     {
         switch (c)
         {
-            case '\'':
-                out += "''";
-                break;
-
             case '%':
                 out += "\\%";
                 break;

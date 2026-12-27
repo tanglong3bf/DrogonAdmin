@@ -35,7 +35,7 @@ Task<size_t> RoleCqrsRepo::countByNameAndDeptId(
     }
     if (name)
     {
-        params["name"] = *name;
+        params["name"] = "%" + *name + "%";
     }
     const auto sql =
         sqlGenerator()->getSql("count_role_by_name_and_dept_id", params);
@@ -72,7 +72,7 @@ Task<PaginatedResponse<RoleResponse>> RoleCqrsRepo::getRolePage(
     }
     if (request.name())
     {
-        params["name"] = *request.name();
+        params["name"] = "%" + *request.name() + "%";
     }
     const auto sql = sqlGenerator()->getSql("get_role_list", params);
     const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);

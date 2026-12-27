@@ -19,7 +19,7 @@ RoleQueryRequest::RoleQueryRequest(const std::string &name,
     if (name.size() > 0)
     {
         auto trimed = trim(name);
-        name_ = escapeSqlLike(trimed);
+        name_ = escapeLikePattern(trimed);
     }
 
     if (deptId.size() > 0)

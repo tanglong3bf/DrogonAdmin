@@ -31,12 +31,12 @@ UserQueryRequest::UserQueryRequest(const string &username,
     if (!username.empty())
     {
         auto trimed = trim(username);
-        username_ = escapeSqlLike(trimed);
+        username_ = escapeLikePattern(trimed);
     }
     if (!nickname.empty())
     {
         auto trimed = trim(nickname);
-        nickname_ = escapeSqlLike(trimed);
+        nickname_ = escapeLikePattern(trimed);
     }
     if (sex.size() == 1 && fromString<int32_t>(sex) >= 0 &&
         fromString<int32_t>(sex) <= 2)
@@ -80,12 +80,12 @@ UserQueryRequest::UserQueryRequest(const string &username,
     if (!phoneNumber.empty())
     {
         auto trimed = trim(phoneNumber);
-        phoneNumber_ = escapeSqlLike(trimed);
+        phoneNumber_ = escapeLikePattern(trimed);
     }
     if (!email.empty())
     {
         auto trimed = trim(email);
-        email_ = escapeSqlLike(trimed);
+        email_ = escapeLikePattern(trimed);
     }
     if (status.size() == 1 && fromString<int32_t>(status) >= 0 &&
         fromString<int32_t>(status) <= 2)
