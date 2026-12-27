@@ -1,5 +1,6 @@
 #include "application/iam/menu/MenuCqrsRepo.h"
 
+#include "SqlGenerator/src/PreparedExec.h"
 #include "common/framework/DbCommon.h"
 #include <drogon/HttpAppFramework.h>
 
@@ -12,7 +13,7 @@ using namespace tl::sql;
 Task<vector<MenuResponse>> MenuCqrsRepo::getMenuTree() const
 {
     const auto sql = sqlGenerator()->getSql("get_menu_tree");
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
 
     co_return buildTree(dbResult);
 }
@@ -29,7 +30,7 @@ Task<vector<MenuResponse>> MenuCqrsRepo::getMenuTreeByActions(
         "get_menu_tree_by_actions",
         {{"action_codes", actionCodesJson},
          {"has_actions", static_cast<int32_t>(actionCodes.empty() ? 0 : 1)}});
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
 
     co_return buildTree(dbResult);
 }

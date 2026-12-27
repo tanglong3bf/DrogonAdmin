@@ -187,7 +187,7 @@
     //log: Set log output, drogon output logs to stdout by default
     "log": {
       //use_spdlog: Use spdlog library to log
-      "use_spdlog": false,
+      "use_spdlog": true,
       //log_path: Log file path,empty by default,in which case,logs are output to the stdout
       //"log_path": "./",
       //logfile_base_name: Log file base name,empty by default which means drogon names logfile as
@@ -324,7 +324,7 @@
           // 指定父部门id，获取最大的sort_num
           "get_max_sub_dept_sort_num": {
             "main": "SELECT MAX(sort_num) FROM sys_dept @condition(parent_id)",
-            "condition": "WHERE deleted_by IS NULL AND parent_id @if(parent_id) = ${parent_id} @else IS NULL @endif"
+            "condition": "WHERE deleted_by IS NULL AND parent_id @if(parent_id) = #{parent_id} @else IS NULL @endif"
           },
           // 批量更新部门数据、包括批量删除
           "multi_update_dept": {
@@ -347,18 +347,16 @@
               }
             },
             "sets": "@for(field in fields_list, separator=',') @if(field == 'version') ${field}=d.version+1 @else ${field}=s.${field} @endif @endfor",
-            "values": "(@for(item in data_list, separator='), (') ${item.dept_id}, @int_value(value = item.parent_id), '${item.name}', ${item.sort_num}, ${item.version}, ${item.created_by}, '${item.created_time}'::timestamp, ${item.updated_by}, '${item.updated_time}'::timestamp, @int_value(value = item.deleted_by), @timestamp_value(value = item.deleted_time) @endfor)",
-            "int_value": "@if(value) ${value} @else NULL::Integer @endif",
-            "timestamp_value": "@if(value) '${value}'::timestamp @else NULL::timestamp @endif",
+            "values": "(@for(item in data_list, separator='), (') #{item.dept_id}::int4, #{item.parent_id}::int4, #{item.name}, #{item.sort_num}::int4, #{item.version}::int4, #{item.created_by}::int4, #{item.created_time}::timestamp, #{item.updated_by}::int4, #{item.updated_time}::timestamp, #{item.deleted_by}::int4, #{item.deleted_time}::timestamp @endfor)",
             "fields": "(@for(item in fields_list, separator=',') ${item} @endfor)"
           },
           "count_belong_dept": {
             "main": "SELECT COUNT(*) FROM sys_role_dept rd LEFT JOIN sys_role r ON rd.role_id = r.role_id WHERE @condition(dept_id)",
-            "condition": "r.deleted_by IS NULL AND r.relation_type = 1 AND rd.dept_id = ${dept_id} "
+            "condition": "r.deleted_by IS NULL AND r.relation_type = 1 AND rd.dept_id = #{dept_id} "
           },
           "get_excluding_dept_by_dept_id": {
             "main": "SELECT rd.* FROM sys_role_dept rd LEFT JOIN sys_role r ON rd.role_id = r.role_id WHERE @condition(dept_id)",
-            "condition": "r.deleted_by IS NULL AND r.relation_type = 2 AND rd.dept_id = ${dept_id} "
+            "condition": "r.deleted_by IS NULL AND r.relation_type = 2 AND rd.dept_id = #{dept_id} "
           },
           "count_role_by_name_and_dept_id": {
             "main": "@if(dept_id) SELECT COUNT(*) FROM (@includedRoles(name, dept_id) UNION @excludedRoles(name, dept_id) UNION @normalRoles(name)) @else @allRoles(name) @endif",
@@ -367,27 +365,25 @@
             "includedRoles": "SELECT r.* FROM sys_role r @innerJoin(dept_id) @condition(name, type='1')",
             "excludedRoles": "@baseQuery(name, dept_id, type='2')",
             "baseQuery": "SELECT r.* FROM sys_role r @condition(name, dept_id, type)",
-            "innerJoin": "INNER JOIN sys_role_dept rd ON r.role_id = rd.role_id AND rd.dept_id = ${dept_id}",
-            "condition": "WHERE r.deleted_by IS NULL @if(name) AND name LIKE '%${name}%' @endif @if(type) AND r.relation_type = ${type} @endif @noBindDept(type, dept_id)",
+            "innerJoin": "INNER JOIN sys_role_dept rd ON r.role_id = rd.role_id AND rd.dept_id = #{dept_id}",
+            "condition": "WHERE r.deleted_by IS NULL @if(name) AND name LIKE '%${name}%' @endif @if(type) AND r.relation_type = #{type} @endif @noBindDept(type, dept_id)",
             "noBindDept": "@if(type=='0'||type=='2') AND r.role_id NOT IN (@subQuery(dept_id)) @endif",
-            "subQuery": "SELECT DISTINCT role_id FROM sys_role_dept @if(dept_id) WHERE dept_id = ${dept_id} @endif"
+            "subQuery": "SELECT DISTINCT role_id FROM sys_role_dept @if(dept_id) WHERE dept_id = #{dept_id} @endif"
           },
           "get_role_list": {
-            "main": "@if(dept_id) SELECT * FROM (@normalRoles(name) UNION @includedRoles(name, dept_id) UNION @excludedRoles(name, dept_id)) @else @allRoles(name) @endif ORDER BY role_id ASC LIMIT ${limit} @if(offset != 0) OFFSET ${offset} @endif",
+            "main": "@if(dept_id) SELECT * FROM (@normalRoles(name) UNION @includedRoles(name, dept_id) UNION @excludedRoles(name, dept_id)) @else @allRoles(name) @endif ORDER BY role_id ASC LIMIT #{limit:int64} @if(offset != 0) OFFSET #{offset:int64} @endif",
             "allRoles": "SELECT * FROM sys_role r @condition(name)",
             "normalRoles": "@baseQuery(name, type='0')",
             "includedRoles": "SELECT r.* FROM sys_role r @innerJoin(dept_id) @condition(name, type='1')",
             "excludedRoles": "@baseQuery(name, dept_id, type='2')",
             "baseQuery": "SELECT r.* FROM sys_role r @condition(name, dept_id, type)",
-            "innerJoin": "INNER JOIN sys_role_dept rd ON r.role_id = rd.role_id AND rd.dept_id = ${dept_id}",
-            "condition": "WHERE r.deleted_by IS NULL @if(name) AND name LIKE '%${name}%' @endif @if(type) AND r.relation_type = ${type} @endif @noBindDept(type, dept_id)",
+            "innerJoin": "INNER JOIN sys_role_dept rd ON r.role_id = rd.role_id AND rd.dept_id = #{dept_id}",
+            "condition": "WHERE r.deleted_by IS NULL @if(name) AND name LIKE '%${name}%' @endif @if(type) AND r.relation_type = #{type} @endif @noBindDept(type, dept_id)",
             "noBindDept": "@if(type=='0'||type=='2') AND r.role_id NOT IN (@subQuery(dept_id)) @endif",
-            "subQuery": "SELECT DISTINCT role_id FROM sys_role_dept @if(dept_id) WHERE dept_id = ${dept_id} @endif"
+            "subQuery": "SELECT DISTINCT role_id FROM sys_role_dept @if(dept_id) WHERE dept_id = #{dept_id} @endif"
           },
           "update_role": {
-            "main": "UPDATE sys_role SET name = @string_value(value = data.name), code = @string_value(value = data.code), description = @string_value(value = data.description), quota_type = ${data.quota_type}, user_quota = @int_value(value = data.user_quota),  relation_type = ${data.relation_type}, version = version + 1, updated_by = ${data.updated_by}, updated_time = '${data.updated_time}'::timestamp WHERE role_id = ${data.role_id} AND version = ${data.version}",
-            "string_value": "@if(value) '${value}' @else NULL @endif",
-            "int_value": "@if(value) ${value} @else NULL::Integer @endif"
+            "main": "UPDATE sys_role SET name = #{data.name}, code = #{data.code}, description = #{data.description}, quota_type = #{data.quota_type:int16}, user_quota = #{data.user_quota},  relation_type = #{data.relation_type:int16}, version = version + 1, updated_by = #{data.updated_by}, updated_time = #{data.updated_time} WHERE role_id = #{data.role_id} AND version = #{data.version}"
           },
           "multi_insert_role_dept": {
             "main": {
@@ -396,12 +392,10 @@
                 "fields": ["role_id", "dept_id", "created_by", "created_time"]
               }
             },
-            "values": "(@for(item in data, separator='), (') ${item.role_id}, ${item.dept_id}, ${item.created_by}, '${item.created_time}'::timestamp @endfor)"
+            "values": "(@for(item in data, separator='), (') #{item.role_id}, #{item.dept_id}, #{item.created_by}, #{item.created_time} @endfor)"
           },
           "update_user": {
-            "main": "UPDATE sys_user SET nickname='${data.nickname}', avatar='${data.avatar}', sex=${data.sex}, dept_id=@int_value(value=data.dept_id), phone_number=@string_value(value=data.phone_number), email=@string_value(value=data.email), status=${data.status}, version = version + 1, updated_by = ${data.updated_by}, updated_time = '${data.updated_time}'::timestamp WHERE user_id = ${data.user_id} AND version = ${data.version}",
-            "string_value": "@if(value) '${value}' @else NULL @endif",
-            "int_value": "@if(value) ${value} @else NULL::Integer @endif"
+            "main": "UPDATE sys_user SET nickname=#{data.nickname}, avatar=#{data.avatar}, sex=#{data.sex:int16}, dept_id=#{data.dept_id}, phone_number=#{data.phone_number}, email=#{data.email}, status=#{data.status:int16}, version = version + 1, updated_by = #{data.updated_by}, updated_time = #{data.updated_time} WHERE user_id = #{data.user_id} AND version = #{data.version}"
           },
           "multi_insert_user_role": {
             "main": {
@@ -410,23 +404,16 @@
                 "fields": ["user_id", "role_id", "created_by", "created_time"]
               }
             },
-            "values": "(@for(item in data, separator='), (') ${item.user_id}, ${item.role_id}, ${item.created_by}, '${item.created_time}'::timestamp @endfor)"
+            "values": "(@for(item in data, separator='), (') #{item.user_id}, #{item.role_id}, #{item.created_by}, #{item.created_time} @endfor)"
           },
           "get_assignable_roles": {
-            "main": "SELECT DISTINCT r.role_id, r.name, r.version FROM public.sys_role r @where()",
-            "where": "WHERE r.deleted_by IS NULL AND (r.relation_type = 0 OR (@sub_query(type = '1')) OR (@sub_query(type = '2')))",
-            "sub_query": {
-              "sql": "r.relation_type = ${type} AND @if(type == '2') NOT @endif EXISTS ( SELECT 1 FROM public.sys_role_dept rd WHERE rd.role_id = r.role_id AND rd.dept_id = ${emm})",
-              "params": { "emm": "$1" }
-            }
+            "main": "SELECT DISTINCT r.role_id, r.name, r.version FROM public.sys_role r @where(dept_id)",
+            "where": "WHERE r.deleted_by IS NULL AND (r.relation_type = 0 OR (@sub_query(type = '1', dept_id)) OR (@sub_query(type = '2', dept_id)))",
+            "sub_query": "r.relation_type = #{type} AND @if(type == '2') NOT @endif EXISTS ( SELECT 1 FROM public.sys_role_dept rd WHERE rd.role_id = r.role_id AND rd.dept_id = #{dept_id})"
           },
           "get_role_permissions": {
             "main": {
-              "sql": "SELECT p.action_id, a.name, a.code, a.has_data_permission, p.enabled, p.scope FROM public.sys_permission p JOIN public.sys_action a ON a.action_id = p.action_id WHERE p.role_id = ${p1} AND p.module_id = ${p2} ORDER BY a.sort_num",
-              "params": {
-                "p1": "$1",
-                "p2": "$2"
-              }
+              "sql": "SELECT p.action_id, a.name, a.code, a.has_data_permission, p.enabled, p.scope FROM public.sys_permission p JOIN public.sys_action a ON a.action_id = p.action_id WHERE p.role_id = #{role_id} AND p.module_id = #{module_id} ORDER BY a.sort_num"
             }
           },
           // 批量插入角色权限
@@ -447,7 +434,7 @@
                 ]
               }
             },
-            "values": "(@for(item in data, separator='), (') ${item.role_id}, ${item.module_id}, ${item.action_id}, ${item.enabled}, ${item.scope}, ${item.created_by}, '${item.created_time}'::timestamp, ${item.updated_by}, '${item.updated_time}'::timestamp @endfor)"
+            "values": "(@for(item in data, separator='), (') #{item.role_id}, #{item.module_id}, #{item.action_id}, #{item.enabled:int16}, #{item.scope:int16}, #{item.created_by}, #{item.created_time}, #{item.updated_by}, #{item.updated_time} @endfor)"
           },
           // 批量更新角色权限
           "multi_update_permission": {
@@ -468,41 +455,41 @@
               }
             },
             "sets": "@for(field in fields_list, separator=',') ${field} = s.${field} @endfor",
-            "values": "(@for(item in data, separator='), (') ${item.role_id}, ${item.module_id}, ${item.action_id}, ${item.enabled}, ${item.scope}, ${item.created_by}, '${item.created_time}'::timestamp, ${item.updated_by}, '${item.updated_time}'::timestamp @endfor)",
+            "values": "(@for(item in data, separator='), (') #{item.role_id}::int4, #{item.module_id}::int4, #{item.action_id}::int4, #{item.enabled:int16}::int2, #{item.scope:int16}::int2, #{item.created_by}::int4, #{item.created_time}::timestamp, #{item.updated_by}::int4, #{item.updated_time}::timestamp @endfor)",
             "fields": "(@for(item in fields_list, separator=',') ${item} @endfor)"
           },
           "count_user_by_dept_and_roles": {
             "main": "SELECT COUNT(*) AS used_count, ur.role_id AS role_id FROM sys_user u @inner_join() @where(dept_id, role_ids) @group_and_order()",
             "inner_join": "INNER JOIN sys_user_role ur ON u.user_id = ur.user_id",
-            "where": "WHERE u.dept_id = ${dept_id} @if(role_ids.length) AND ur.role_id IN @id_list(role_ids) @endif",
-            "id_list": "(@for(id in role_ids, separator=',') ${id} @endfor)",
+            "where": "WHERE u.dept_id = #{dept_id} @if(role_ids.length) AND ur.role_id IN @id_list(role_ids) @endif",
+            "id_list": "(@for(id in role_ids, separator=',') #{id} @endfor)",
             "group_and_order": "GROUP BY ur.role_id ORDER BY ur.role_id"
           },
           "count_users_with_role_per_department": {
-            "main": "SELECT @fields() FROM public.sys_user u @inner_join() WHERE ur.role_id = ${role_id} GROUP BY u.dept_id ORDER BY u.dept_id",
+            "main": "SELECT @fields() FROM public.sys_user u @inner_join() WHERE ur.role_id = #{role_id} GROUP BY u.dept_id ORDER BY u.dept_id",
             "fields": "u.dept_id, COUNT(*) AS user_count",
             "inner_join": "INNER JOIN public.sys_user_role ur ON u.user_id = ur.user_id"
           },
           "count_user_by_role_not_in_depts": {
             "main": "SELECT COUNT(*) FROM sys_user u @inner_join(role_id) @where(dept_ids)",
-            "inner_join": "INNER JOIN sys_user_role ur ON u.user_id = ur.user_id AND ur.role_id = ${role_id}",
+            "inner_join": "INNER JOIN sys_user_role ur ON u.user_id = ur.user_id AND ur.role_id = #{role_id}",
             "where": "WHERE (u.dept_id IS NULL OR u.dept_id NOT IN @id_list(dept_ids))",
-            "id_list": "(@for(id in dept_ids, separator=',') ${id} @endfor)"
+            "id_list": "(@for(id in dept_ids, separator=',') #{id} @endfor)"
           },
           "count_user_by_role_in_depts": {
             "main": "SELECT COUNT(*) FROM sys_user u @inner_join(role_id) @where(dept_ids)",
-            "inner_join": "INNER JOIN sys_user_role ur ON u.user_id = ur.user_id AND ur.role_id = ${role_id}",
+            "inner_join": "INNER JOIN sys_user_role ur ON u.user_id = ur.user_id AND ur.role_id = #{role_id}",
             "where": "WHERE (u.dept_id IS NULL OR u.dept_id IN @id_list(dept_ids))",
-            "id_list": "(@for(id in dept_ids, separator=',') ${id} @endfor)"
+            "id_list": "(@for(id in dept_ids, separator=',') #{id} @endfor)"
           },
           "count_users_per_role_in_department": {
-            "main": "SELECT ur.role_id AS role_id, COUNT(u) user_count FROM sys_user u RIGHT JOIN sys_user_role ur ON u.user_id = ur.user_id @if(role_ids.length) AND ur.role_id IN (@for(id in role_ids, separator=',') ${id} @endfor) @endif WHERE u.deleted_by IS NULL AND u.dept_id = ${dept_id} GROUP BY ur.role_id"
+            "main": "SELECT ur.role_id AS role_id, COUNT(u) user_count FROM sys_user u RIGHT JOIN sys_user_role ur ON u.user_id = ur.user_id @if(role_ids.length) AND ur.role_id IN (@for(id in role_ids, separator=',') #{id} @endfor) @endif WHERE u.deleted_by IS NULL AND u.dept_id = #{dept_id} GROUP BY ur.role_id"
           },
           "count_user_by_role_list": {
             "main": "SELECT COUNT(u.*) used_count, ur.role_id FROM sys_user u @inner_join() @where(role_ids) @group()",
             "inner_join": "INNER JOIN sys_user_role ur ON u.user_id = ur.user_id",
             "where": "WHERE u.deleted_by IS NULL @if(role_ids.length) AND ur.role_id IN @id_list(role_ids) @endif",
-            "id_list": "(@for(id in role_ids, separator=',') ${id} @endfor)",
+            "id_list": "(@for(id in role_ids, separator=',') #{id} @endfor)",
             "group": "GROUP BY ur.role_id"
           },
           // 获取模块树、功能、功能优先级
@@ -518,12 +505,11 @@
           // 指定父模块id，获取最大的sort_num
           "get_max_sub_module_sort_num": {
             "main": "SELECT MAX(sort_num) FROM sys_module @condition(parent_id)",
-            "condition": "WHERE deleted_by IS NULL AND parent_id @if(parent_id) = ${parent_id} @else IS NULL @endif"
+            "condition": "WHERE deleted_by IS NULL AND parent_id @if(parent_id) = #{parent_id} @else IS NULL @endif"
           },
           "update_module": {
-            "main": "UPDATE sys_module SET @sets(data) WHERE module_id = ${data.module_id} AND version = ${data.version}",
-            "sets": "name = '${data.name}', description = @string_value(value=data.description), sort_num = ${data.sort_num}, parent_id = ${data.parent_id}, version = version + 1, updated_by = ${data.updated_by}, updated_time = '${data.updated_time}'::timestamp",
-            "string_value": "@if(value) '${value}' @else NULL @endif"
+            "main": "UPDATE sys_module SET @sets(data) WHERE module_id = #{data.module_id} AND version = #{data.version}",
+            "sets": "name = #{data.name}, description = #{data.description}, sort_num = #{data.sort_num}, parent_id = #{data.parent_id}, version = version + 1, updated_by = #{data.updated_by}, updated_time = #{data.updated_time}"
           },
           // 批量更新模块数据、包括批量删除
           "multi_update_module": {
@@ -547,10 +533,7 @@
               }
             },
             "sets": "@for(field in fields_list, separator=',') @if(field == 'version') ${field}=m.version+1 @else ${field}=s.${field} @endif @endfor",
-            "values": "(@for(item in data_list, separator='), (') ${item.module_id}, '${item.name}', @string_value(value = item.description), ${item.sort_num}, @int_value(value = item.parent_id), ${item.version}, ${item.created_by}, '${item.created_time}'::timestamp, ${item.updated_by}, '${item.updated_time}'::timestamp, @int_value(value = item.deleted_by), @timestamp_value(value = item.deleted_time) @endfor)",
-            "string_value": "@if(value) '${value}' @else NULL @endif",
-            "int_value": "@if(value) ${value} @else NULL::Integer @endif",
-            "timestamp_value": "@if(value) '${value}'::timestamp @else NULL::timestamp @endif",
+            "values": "(@for(item in data_list, separator='), (') #{item.module_id}::int4, #{item.name}, #{item.description}, #{item.sort_num}::int4, #{item.parent_id}::int4, #{item.version}::int4, #{item.created_by}::int4, #{item.created_time}::timestamp, #{item.updated_by}::int4, #{item.updated_time}::timestamp, #{item.deleted_by}::int4, #{item.deleted_time}::timestamp @endfor)",
             "fields": "(@for(item in fields_list, separator=',') ${item} @endfor)"
           },
           // 批量插入功能
@@ -572,8 +555,7 @@
                 ]
               }
             },
-            "values": "(@for(item in data, separator='), (') '${item.name}', '${item.code}', @string_value(value = item.description), ${item.sort_num}, ${item.has_data_permission}, ${item.module_id}, ${item.created_by}, '${item.created_time}'::timestamp, ${item.updated_by}, '${item.updated_time}'::timestamp @endfor)",
-            "string_value": "@if(value) '${value}' @else NULL @endif"
+            "values": "(@for(item in data, separator='), (') #{item.name}, #{item.code}, #{item.description}, #{item.sort_num}, #{item.has_data_permission:bool}, #{item.module_id}, #{item.created_by}, #{item.created_time}, #{item.updated_by}, #{item.updated_time} @endfor)"
           },
           // 批量更新功能，包括软删除
           "multi_update_action": {
@@ -598,10 +580,7 @@
               }
             },
             "sets": "@for(field in fields_list, separator=',') ${field} = s.${field} @endfor",
-            "values": "(@for(item in data, separator='), (') ${item.action_id}, '${item.name}', '${item.code}', @string_value(value = item.description), ${item.sort_num}, ${item.has_data_permission}, ${item.module_id}, ${item.created_by}, '${item.created_time}'::timestamp, ${item.updated_by}, '${item.updated_time}'::timestamp, @int_value(value = item.deleted_by), @timestamp_value(value = item.deleted_time) @endfor)",
-            "string_value": "@if(value) '${value}' @else NULL @endif",
-            "int_value": "@if(value) ${value} @else NULL::Integer @endif",
-            "timestamp_value": "@if(value) '${value}'::timestamp @else NULL::timestamp @endif",
+            "values": "(@for(item in data, separator='), (') #{item.action_id}::int4, #{item.name}, #{item.code}, #{item.description}, #{item.sort_num}::int4, #{item.has_data_permission:bool}::bool, #{item.module_id}::int4, #{item.created_by}::int4, #{item.created_time}::timestamp, #{item.updated_by}::int4, #{item.updated_time}::timestamp, #{item.deleted_by}::int4, #{item.deleted_time}::timestamp @endfor)",
             "fields": "(@for(item in fields_list, separator=',') ${item} @endfor)"
           },
           // 批量插入功能优先级
@@ -618,12 +597,12 @@
                 ]
               }
             },
-            "values": "(@for(item in data, separator='), (') ${item.high_id}, ${item.low_id}, ${item.module_id}, ${item.created_by}, '${item.created_time}'::timestamp @endfor)"
+            "values": "(@for(item in data, separator='), (') #{item.high_id}, #{item.low_id}, #{item.module_id}, #{item.created_by}, #{item.created_time} @endfor)"
           },
           // 批量删除功能优先级
           "multi_delete_priority": {
             "main": "DELETE FROM sys_action_priority WHERE (high_id, low_id) IN ( VALUES @values(data) )",
-            "values": "(@for(item in data, separator='), (') ${item.high_id}, ${item.low_id} @endfor)"
+            "values": "(@for(item in data, separator='), (') #{item.high_id}::int4, #{item.low_id}::int4 @endfor)"
           },
           // 获取菜单树
           "get_menu_tree": {
@@ -636,12 +615,12 @@
           // 指定父菜单id，获取最大的sort_num
           "get_max_sub_menu_sort_num": {
             "main": "SELECT MAX(sort_num) FROM sys_menu @condition(parent_id)",
-            "condition": "WHERE deleted_by IS NULL AND parent_id @if(parent_id) = ${parent_id} @else IS NULL @endif"
+            "condition": "WHERE deleted_by IS NULL AND parent_id @if(parent_id) = #{parent_id} @else IS NULL @endif"
           },
           // 判断指定菜单是否为目标菜单自身或其祖先
           "count_menu_ancestor": {
-            "main": "WITH RECURSIVE menu_ancestor AS ( @current(parent_id) UNION @sub() ) SELECT COUNT(*) FROM menu_ancestor WHERE menu_id = ${menu_id}",
-            "current": "SELECT menu_id, parent_id FROM sys_menu WHERE menu_id = ${parent_id} AND deleted_by IS NULL",
+            "main": "WITH RECURSIVE menu_ancestor AS ( @current(parent_id) UNION @sub() ) SELECT COUNT(*) FROM menu_ancestor WHERE menu_id = #{menu_id}",
+            "current": "SELECT menu_id, parent_id FROM sys_menu WHERE menu_id = #{parent_id} AND deleted_by IS NULL",
             "sub": "SELECT s.menu_id, s.parent_id FROM sys_menu s @inner_join()",
             "inner_join": "INNER JOIN menu_ancestor d ON s.menu_id = d.parent_id AND s.deleted_by IS NULL"
           },
@@ -671,16 +650,13 @@
               }
             },
             "sets": "@for(field in fields_list, separator=',') @if(field == 'version') ${field}=d.version+1 @else ${field}=s.${field} @endif @endfor",
-            "values": "(@for(item in data_list, separator='), (') ${item.menu_id}, @int_value(value = item.action_id), @int_value(value = item.parent_id), @string_value(value = item.path), @string_value(value = item.icon), '${item.name}', ${item.sort_num}, @string_value(value = item.component), ${item.type}, ${item.version}, ${item.created_by}, '${item.created_time}'::timestamp, ${item.updated_by}, '${item.updated_time}'::timestamp, @int_value(value = item.deleted_by), @timestamp_value(value = item.deleted_time) @endfor)",
-            "int_value": "@if(value) ${value} @else NULL::Integer @endif",
-            "string_value": "@if(value) '${value}' @else NULL @endif",
-            "timestamp_value": "@if(value) '${value}'::timestamp @else NULL::timestamp @endif",
+            "values": "(@for(item in data_list, separator='), (') #{item.menu_id}::int4, #{item.action_id}::int4, #{item.parent_id}::int4, #{item.path}, #{item.icon}, #{item.name}, #{item.sort_num}::int4, #{item.component}, #{item.type:int16}::int2, #{item.version}::int4, #{item.created_by}::int4, #{item.created_time}::timestamp, #{item.updated_by}::int4, #{item.updated_time}::timestamp,#{item.deleted_by}::int4, #{item.deleted_time}::timestamp @endfor)",
             "fields": "(@for(item in fields_list, separator=',') ${item} @endfor)"
           },
           // 获取指定功能代码集合可访问的菜单树
           "get_menu_tree_by_actions": {
             "main": "WITH RECURSIVE visible_menu AS ( @visible_current(action_codes, has_actions) UNION @visible_sub() ), menu_tree AS ( @current() UNION @sub() ) SELECT * FROM menu_tree @order()",
-            "visible_current": "SELECT m.menu_id, m.parent_id FROM sys_menu m WHERE m.deleted_by IS NULL AND m.type <> 0 AND (m.action_id IS NULL @if(has_actions) OR m.action_id IN (SELECT action_id FROM sys_action WHERE code IN (@for(code in action_codes, separator=',') '${code}' @endfor)) @endif)",
+            "visible_current": "SELECT m.menu_id, m.parent_id FROM sys_menu m WHERE m.deleted_by IS NULL AND m.type <> 0 AND (m.action_id IS NULL @if(has_actions) OR m.action_id IN (SELECT action_id FROM sys_action WHERE code IN (@for(code in action_codes, separator=',') #{code} @endfor)) @endif)",
             "visible_sub": "SELECT m.menu_id, m.parent_id FROM sys_menu m INNER JOIN visible_menu v ON m.menu_id = v.parent_id WHERE m.deleted_by IS NULL",
             "current": "SELECT s.*, 0 AS \"level\" FROM sys_menu s WHERE s.parent_id IS NULL AND s.deleted_by IS NULL AND s.menu_id IN (SELECT menu_id FROM visible_menu)",
             "sub": "SELECT s.*, d.\"level\" + 1 AS \"level\" FROM sys_menu s @inner_join()",
@@ -689,11 +665,11 @@
           },
           // 按角色id列表获取角色代码
           "get_role_codes_by_ids": {
-            "main": "SELECT code FROM sys_role WHERE deleted_by IS NULL AND role_id IN (@for(id in role_ids, separator=',') ${id} @endfor) ORDER BY role_id"
+            "main": "SELECT code FROM sys_role WHERE deleted_by IS NULL AND role_id IN (@for(id in role_ids, separator=',') #{id} @endfor) ORDER BY role_id"
           },
           // 按角色id列表获取已启用权限，多角色授予同一功能时取最窄scope
           "get_enabled_permissions_by_role_ids": {
-            "main": "SELECT a.code, MAX(p.scope) AS scope FROM sys_permission p INNER JOIN sys_action a ON a.action_id = p.action_id WHERE p.enabled = 1 AND p.role_id IN (@for(id in role_ids, separator=',') ${id} @endfor) GROUP BY a.code ORDER BY a.code"
+            "main": "SELECT a.code, MAX(p.scope) AS scope FROM sys_permission p INNER JOIN sys_action a ON a.action_id = p.action_id WHERE p.enabled = 1 AND p.role_id IN (@for(id in role_ids, separator=',') #{id} @endfor) GROUP BY a.code ORDER BY a.code"
           }
         }
       }

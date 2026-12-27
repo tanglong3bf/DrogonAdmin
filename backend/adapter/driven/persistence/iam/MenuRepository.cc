@@ -64,14 +64,14 @@ Task<> MenuRepository::save(Menu &menu) const
     {
         case ChangingStatus::NEW:
         {
-            auto trans = co_await dbClient()->newTransactionCoro();
+            auto trans = co_await ::dbClient()->newTransactionCoro();
             const auto sysMenu = static_cast<SysMenu>(menu);
             co_await menuMapper(trans).insert(sysMenu);
             break;
         }
         case ChangingStatus::DELETED:
         {
-            const auto result = co_await dbClient()->execSqlCoro(
+            const auto result = co_await ::dbClient()->execSqlCoro(
                 "UPDATE sys_menu SET deleted_by = $1, deleted_time = $2, "
                 "version = version + 1 WHERE menu_id = $3 AND version = $4",
                 *menu.deletedBy(),
@@ -86,7 +86,7 @@ Task<> MenuRepository::save(Menu &menu) const
         }
         case ChangingStatus::UPDATED:
         {
-            const auto trans = co_await dbClient()->newTransactionCoro();
+            const auto trans = co_await ::dbClient()->newTransactionCoro();
             const auto result = co_await trans->execSqlCoro(
                 "UPDATE sys_menu SET name = $1, type = $2, parent_id = $3, "
                 "path = $4, icon = $5, component = $6, sort_num = $7, "
@@ -129,7 +129,7 @@ Task<optional<std::int32_t>> MenuRepository::getMaxSubMenuSortNum(
     const auto sql =
         sqlGenerator()->getSql("get_max_sub_menu_sort_num", paramList);
 
-    const auto dbResult = co_await dbClient->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(dbClient, sql);
     if (dbResult[0][0].isNull())
     {
         co_return nullopt;
@@ -161,7 +161,7 @@ Task<bool> MenuRepository::isAncestorOrSelf(const int32_t menuId,
     const auto sql =
         sqlGenerator()->getSql("count_menu_ancestor",
                                {{"menu_id", menuId}, {"parent_id", parentId}});
-    const auto dbResult = co_await dbClient->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(dbClient, sql);
     co_return dbResult[0][0].as<int64_t>() > 0;
 }
 
@@ -217,7 +217,7 @@ Task<> MenuRepository::multiSave(const vector<Menu> &menus,
                                          {"version_list", versionList}});
 
     auto trans = co_await dbClient->newTransactionCoro();
-    const auto result = co_await trans->execSqlCoro(sql);
+    const auto result = co_await execPreparedCoro(trans, sql);
     if (result.affectedRows() < menus.size())
     {
         trans->rollback();

@@ -14,7 +14,7 @@ using namespace drogon_model::drogon_admin_db;
 Task<vector<ModuleResponse>> ModuleCqrsRepo::getModuleTree() const
 {
     const auto sql = sqlGenerator()->getSql("get_module_tree");
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
 
     co_return buildTree(dbResult);
 }
