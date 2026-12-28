@@ -8,7 +8,6 @@ import { useAuthStore } from '@/stores/auth'
 import { ElMessage } from 'element-plus'
 import { ResponseBody } from '@/types/common'
 import { RefreshResponse } from '@/types/auth'
-import MockAdapter from 'axios-mock-adapter'
 import { API_BASE_URL } from '@/config'
 import router from '@/router'
 
@@ -263,7 +262,5 @@ export async function validateResponse<T>(
   }
   return response
 }
-
-export const mock = new MockAdapter(instance)
 
 export default instance

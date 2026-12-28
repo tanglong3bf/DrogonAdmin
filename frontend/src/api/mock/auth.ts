@@ -1,4 +1,4 @@
-import { mock } from '@/utils/request'
+import { mock } from './adapter'
 import { Random } from 'mockjs'
 import type { ResponseBody } from '@/types/common'
 import type { LoginResponse } from '@/types/auth'

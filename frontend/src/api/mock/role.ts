@@ -1,4 +1,4 @@
-import { mock } from '@/utils/request'
+import { mock } from './adapter'
 import mockConfig from './mock.config.json'
 import type { AxiosRequestConfig } from 'axios'
 import { PaginatedResponse, ResponseBody } from '@/types/common'
