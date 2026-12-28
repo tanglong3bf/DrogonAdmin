@@ -2,6 +2,7 @@
 
 #include "domain/iam/module/Action.h"
 #include "domain/iam/module/ActionPriority.h"
+#include "common/exception/BusinessException.h"
 #include "common/util/rangesUtils.hpp"
 #include <ranges>
 #include <unordered_map>

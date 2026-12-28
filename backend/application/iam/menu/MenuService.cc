@@ -20,8 +20,7 @@ Task<> MenuService::createMenu(const MenuCreateRequest &request,
     co_await menuRepository_->save(menu);
     LOG_INFO << "菜单创建成功：menuId="
              << (menu.menuId() ? to_string(*menu.menuId()) : "(null)")
-             << ", name=" << request.name()
-             << ", parentId="
+             << ", name=" << request.name() << ", parentId="
              << (request.parentId() ? to_string(*request.parentId()) : "(null)")
              << ", createdBy=" << createdBy;
 }
@@ -72,7 +71,7 @@ Task<> MenuService::sortMenu(const MenuSortRequest &request,
     {
         LOG_DEBUG << "菜单排序：无可变更数据，parentId="
                   << (request.parentId() ? to_string(*request.parentId())
-                                          : "(null)");
+                                         : "(null)");
         co_return;
     }
 
@@ -93,7 +92,7 @@ Task<> MenuService::sortMenu(const MenuSortRequest &request,
         {
             LOG_WARN << "菜单排序乐观锁冲突：parentId="
                      << (request.parentId() ? to_string(*request.parentId())
-                                             : "(null)");
+                                            : "(null)");
             throw BusinessException("更新期间数据发生变化，更新失败");
         }
     }

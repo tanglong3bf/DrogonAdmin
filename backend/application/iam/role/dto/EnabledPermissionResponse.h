@@ -16,6 +16,6 @@ struct EnabledPermissionResponse
     GETTER(scope)
 
   private:
-    const std::string code_;  ///< 功能代码
+    const std::string code_;    ///< 功能代码
     const std::int16_t scope_;  ///< 权限范围，多角色授予同一功能时取最窄
 };

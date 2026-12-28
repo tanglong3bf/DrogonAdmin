@@ -1,11 +1,11 @@
 #pragma once
 
-#include "common/util/ParamGetter.hpp"
 #include "domain/iam/role/RelationType.h"
 #include "domain/iam/role/QuotaType.h"
+#include "common/util/NullableValue.hpp"
 #include "common/util/Utilities.hpp"
-#include <jsoncpp/json/value.h>
 #include <drogon/HttpRequest.h>
+#include <jsoncpp/json/value.h>
 
 /**
  * @brief 角色更新请求

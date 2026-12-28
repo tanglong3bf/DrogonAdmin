@@ -47,6 +47,17 @@ jobs:
         with:
           submodules: recursive
 
+      # clang-format 钉死 21 大版本
+      # third_party 第三方代码永不格式化
+      - name: Check backend format
+        run: |
+          python3 -m pip install clang-format==21.1.0
+          files="$(git ls-files 'backend/*.c' 'backend/*.cc' 'backend/*.cpp' 'backend/*.h' 'backend/*.hpp' \
+            | grep -v '/third_party/' || true)"
+          if [ -n "$files" ]; then
+            clang-format --dry-run --Werror $files
+          fi
+
       - name: Install build dependencies
         run: |
           sudo apt-get update

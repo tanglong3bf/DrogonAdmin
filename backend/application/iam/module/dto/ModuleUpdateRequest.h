@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/util/ParamGetter.hpp"
+#include "common/util/NullableValue.hpp"
 #include "common/util/Utilities.hpp"
 #include <json/value.h>
 #include <drogon/HttpRequest.h>

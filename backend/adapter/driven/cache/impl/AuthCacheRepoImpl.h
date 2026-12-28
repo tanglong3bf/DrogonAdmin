@@ -63,8 +63,9 @@ class AuthCacheRepoImpl : public AuthCacheRepo<AuthCacheRepoImpl>
     /**
      * @brief 将access token的jti加入黑名单，ttl为剩余有效期（秒）
      */
-    drogon::Task<> blacklistAccessToken(std::string_view jti,
-                                        std::uint32_t ttlSeconds) const override;
+    drogon::Task<> blacklistAccessToken(
+        std::string_view jti,
+        std::uint32_t ttlSeconds) const override;
 
     /**
      * @brief 检查access token的jti是否在黑名单中

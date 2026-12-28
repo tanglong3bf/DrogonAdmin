@@ -46,6 +46,7 @@ class UserVerifier : public DrAdminObject<UserVerifier>
     drogon::Task<> verifyUsersWithRoleNotBelongToDepts(
         const std::int32_t roleId,
         const std::vector<int32_t> deptIds) const;
+
   private:
     UserRepositoryPtr userRepository_{
         drogon::DrClassMap::getSingleInstance<UserRepository>()};
