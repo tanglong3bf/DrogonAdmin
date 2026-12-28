@@ -128,7 +128,9 @@ jobs:
       - name: Install test dependencies
         run: |
           python3 -m pip install --upgrade pip
-          python3 -m pip install pytest requests jsonpath-ng \
+          # pytest 锁本地版本：conftest.py 的中文显示 hack 依赖 _nodeid 私有属性，
+          # pytest 9 已移除
+          python3 -m pip install pytest==7.4.4 requests jsonpath-ng \
             psycopg2-binary redis jsonschema
 
       - name: Run API tests
