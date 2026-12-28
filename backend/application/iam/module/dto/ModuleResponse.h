@@ -3,6 +3,7 @@
 #include "ActionResponse.h"
 #include "ActionPriorityResponse.h"
 #include "domain/iam/module/Module.h"
+#include <drogon/HttpResponse.h>
 #include <optional>
 #include <string>
 #include <vector>
@@ -71,3 +72,9 @@ class ModuleResponse
     std::vector<ActionPriorityResponse>
         dependencyPriorities_;  ///< 跨模块依赖连线
 };
+
+namespace drogon
+{
+template <>
+HttpResponsePtr toResponse(const std::vector<ModuleResponse> &response);
+}  // namespace drogon

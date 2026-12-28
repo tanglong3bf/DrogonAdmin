@@ -4,6 +4,7 @@
 #include "domain/org/user/Sex.h"
 #include "domain/org/user/Status.h"
 #include "domain/org/user/User.h"
+#include <drogon/HttpResponse.h>
 #include <optional>
 #include <string>
 #include <cstdint>
@@ -30,3 +31,9 @@ struct UserResponse
     std::int32_t version_;                     ///< 乐观锁版本号
     std::vector<UserRoleResponse> userRoles_;  ///< 拥有的角色
 };
+
+namespace drogon
+{
+template <>
+HttpResponsePtr toResponse(const UserResponse &response);
+}  // namespace drogon
