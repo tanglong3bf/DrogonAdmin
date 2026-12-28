@@ -9,7 +9,7 @@ import { ResponseBody } from '@/types/common'
 if (mockConfig.dept.get_dept_tree) {
   mock
     .onGet(/^\/dept\/tree$/)
-    .reply((config: AxiosRequestConfig): [number, ResponseBody<any>?] => {
+    .reply((config: AxiosRequestConfig): [number, ResponseBody<unknown>?] => {
       console.log(config)
       return [
         200,

@@ -264,7 +264,7 @@ const handleUpdateDept = async (
     return false
   }
 
-  await updateDept(original.dept_id!, dept.name, original.version)
+  await updateDept(original.dept_id, dept.name, original.version)
   ElMessage.success('更新成功')
   original.name = dept.name // 仍需修改原对象（业务逻辑要求）
   original.version += 1
@@ -400,7 +400,7 @@ const updateDeptBtn = (row: Department) => {
 /**
  * 表格内删除部门按钮
  */
-const deleteDeptBtn = async (deptId: number) => {
+const deleteDeptBtn = (deptId: number) => {
   const deptToDelete = findOriginal(deptShow.value, deptId)
   if (deptToDelete === undefined) {
     ElMessage.warning('部门不存在，无法删除')
@@ -410,7 +410,7 @@ const deleteDeptBtn = async (deptId: number) => {
     ElMessage.warning('存在子部门，无法删除')
     return
   }
-  ElMessageBox.confirm(`请确认是否要删除 ${deptToDelete.name} 部门`).then(
+  void ElMessageBox.confirm(`请确认是否要删除 ${deptToDelete.name} 部门`).then(
     async () => {
       await deleteDept(deptToDelete.dept_id, deptToDelete.version)
       ElMessage.success('删除成功')
@@ -462,7 +462,7 @@ const deleteDeptBtn = async (deptId: number) => {
     <el-table :data="deptShow" row-key="dept_id" default-expand-all>
       <el-table-column prop="name" label="部门名称" min-width="120px" />
       <el-table-column fixed="right" label="操作">
-        <template v-slot="{ row }">
+        <template #default="{ row }">
           <span
             v-if="!operationCodes(row).some(authStore.hasPermission)"
             style="color: #909399; font-size: 12px"
@@ -498,8 +498,8 @@ const deleteDeptBtn = async (deptId: number) => {
   </dg-card>
   <!-- 新增/更新 对话框 -->
   <el-dialog
-    :title="dialogType ? '更新部门' : '新增部门'"
     v-model="dialogVisible"
+    :title="dialogType ? '更新部门' : '新增部门'"
     width="400px"
   >
     <el-form
@@ -539,9 +539,9 @@ const deleteDeptBtn = async (deptId: number) => {
     </template>
   </el-dialog>
   <!-- 子部门排序对话框 -->
-  <el-dialog title="排序" v-model="sortDialogVisible" width="400px">
+  <el-dialog v-model="sortDialogVisible" title="排序" width="400px">
     <VueDraggable ref="drag" v-model="sortableData">
-      <div class="sort-item" v-for="item in sortableData">
+      <div v-for="item in sortableData" :key="item.dept_id" class="sort-item">
         {{ item.name }}
       </div>
     </VueDraggable>

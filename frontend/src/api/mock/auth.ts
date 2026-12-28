@@ -1,7 +1,7 @@
 import { mock } from '@/utils/request'
 import { Random } from 'mockjs'
 import type { ResponseBody } from '@/types/common'
-import type { LoginResponse, RefreshResponse } from '@/types/auth'
+import type { LoginResponse } from '@/types/auth'
 import mockConfig from './mock.config.json'
 import type { AxiosRequestConfig } from 'axios'
 
@@ -67,10 +67,14 @@ if (mockConfig.auth.login) {
     .reply(
       (config: AxiosRequestConfig): [number, ResponseBody<LoginResponse>] => {
         console.log(config)
-        if (config.data === undefined || config.data.length === 0) {
+        const body = config.data as string | undefined
+        if (body === undefined || body.length === 0) {
           return [401, { code: -1, error: '用户名或密码错误' }]
         }
-        const { username, password } = JSON.parse(config.data)
+        const { username, password } = JSON.parse(body) as {
+          username: string
+          password: string
+        }
         if (username !== 'admin123' || password !== '123456') {
           return [401, { code: -1, error: '用户名或密码错误' }]
         }
@@ -215,7 +219,7 @@ if (mockConfig.auth.login) {
  */
 if (mockConfig.auth.refresh) {
   mock.onPost('/refresh').reply(200, {
-    data: { access_token: mockAccessToken } as RefreshResponse
+    data: { access_token: mockAccessToken }
   })
 }
 

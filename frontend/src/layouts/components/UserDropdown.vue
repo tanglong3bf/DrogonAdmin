@@ -71,7 +71,7 @@ const avatarPreviewUrl = computed(() => {
           <el-avatar :size="40" :src="avatarPreviewUrl" />
           <div style="display: flex; flex-direction: column">
             <span class="nickname">{{ userInfo.nickname }}</span>
-            <span class="email" v-if="userInfo.email">{{
+            <span v-if="userInfo.email" class="email">{{
               userInfo.email
             }}</span>
           </div>

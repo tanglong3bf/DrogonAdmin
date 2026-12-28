@@ -2,7 +2,12 @@
 import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import type { UserInfo } from '@/types/auth'
-import { ElMessage, ElUpload, UploadFile } from 'element-plus/es'
+import {
+  ElMessage,
+  ElUpload,
+  UploadFile,
+  type UploadRequestOptions
+} from 'element-plus/es'
 import { uploadAvatar } from '@/api/user_center'
 import { Icon } from '@iconify/vue'
 import { Sex } from '@/types/enums'
@@ -27,7 +32,7 @@ const isUploading = ref<boolean>(false)
  * @param uploadFile - 上传文件对象
  */
 const handleFileChange = (uploadFile: UploadFile) => {
-  if (['success', 'fail'].includes(uploadFile.status!)) {
+  if (['success', 'fail'].includes(uploadFile.status)) {
     return
   }
   const file = uploadFile.raw // 获取原生File对象
@@ -84,7 +89,7 @@ const beforeAvatarUpload = (file: File) => {
  * 自定义手动上传逻辑
  * @param params - el-upload传入的上传参数
  */
-const handleManualUpload = async (options: any) => {
+const handleManualUpload = async (options: UploadRequestOptions) => {
   const { onSuccess, onError } = options
   if (!avatarFile.value) return
   isUploading.value = true
@@ -99,10 +104,10 @@ const handleManualUpload = async (options: any) => {
       version: userInfo.value.version + 1,
       avatar: filePath
     })
-    onSuccess()
+    onSuccess(undefined)
   } catch (error) {
     console.error('上传请求异常：', error)
-    onError()
+    onError(error as Parameters<typeof onError>[0])
   } finally {
     isUploading.value = false
     uploadRef.value?.clearFiles()
@@ -189,9 +194,9 @@ const phoneNumber = computed(() => {
         <el-button
           type="primary"
           class="confirm-upload-btn"
-          @click="handleConfirmUpload"
           :disabled="!avatarFile"
           :loading="isUploading"
+          @click="handleConfirmUpload"
         >
           更新头像
         </el-button>

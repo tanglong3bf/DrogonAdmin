@@ -7,28 +7,47 @@ import { MenuType } from './enums'
 import { ActionPriority, Module } from './module'
 import { Menu } from './menu'
 
+type UnknownRecord = Record<string, unknown>
+
+const asRecord = (data: object): UnknownRecord => data as UnknownRecord
+
 const isObject = (data: unknown) => typeof data === 'object' && data !== null
-const isArray = (data: unknown, callback: any) =>
+const isArray = (data: unknown, callback: (item: unknown) => boolean) =>
   Array.isArray(data) && data.every(callback)
 
 const isContainKey = (data: object, key: string) => key in data
 
 const isStringField = (data: object, key: string) =>
-  isContainKey(data, key) && typeof (data as any)[key] === 'string'
+  isContainKey(data, key) && typeof asRecord(data)[key] === 'string'
 const isNotEmptyStringField = (data: object, key: string) =>
-  isStringField(data, key) && (data as any)[key] !== ''
+  isStringField(data, key) && asRecord(data)[key] !== ''
 const isStringOrUndefinedField = (data: object, key: string) =>
   !isContainKey(data, key) || isStringField(data, key)
 
 const isNumberField = (data: object, key: string) =>
-  isContainKey(data, key) && typeof (data as any)[key] === 'number'
+  isContainKey(data, key) && typeof asRecord(data)[key] === 'number'
 const isNumberOrUndefinedField = (data: object, key: string) =>
   !isContainKey(data, key) || isNumberField(data, key)
 
-const isArrayField = (data: object, key: string, callback: any) =>
-  isContainKey(data, key) && (data as any)[key].every(callback)
-const isArrayOrUndefinedField = (data: object, key: string, callback: any) =>
-  !isContainKey(data, key) || isArrayField(data, key, callback)
+const isBooleanField = (data: object, key: string) =>
+  isContainKey(data, key) && typeof asRecord(data)[key] === 'boolean'
+
+const isFieldOneOf = (data: object, key: string, values: readonly unknown[]) =>
+  values.includes(asRecord(data)[key])
+
+const isArrayField = (
+  data: object,
+  key: string,
+  callback: (item: unknown) => boolean
+) => {
+  const value = asRecord(data)[key]
+  return Array.isArray(value) && value.every(callback)
+}
+const isArrayOrUndefinedField = (
+  data: object,
+  key: string,
+  callback: (item: unknown) => boolean
+) => !isContainKey(data, key) || isArrayField(data, key, callback)
 
 export function isLoginResponse(data: unknown): data is LoginResponse {
   return (
@@ -51,7 +70,7 @@ export function isMenu(data: unknown): data is MenuResponse {
     isStringOrUndefinedField(data, 'icon') &&
     isStringField(data, 'name') &&
     isNumberOrUndefinedField(data, 'action_id') &&
-    [0, 1, 2].includes((data as any).type)
+    isFieldOneOf(data, 'type', [0, 1, 2])
 
   if (!isCommonFieldsValid) {
     return false
@@ -121,9 +140,9 @@ export function isRole(data: unknown): data is Role {
     isStringField(data, 'name') &&
     isStringField(data, 'code') &&
     isStringOrUndefinedField(data, 'description') &&
-    [0, 1, 2].includes((data as any).quota_type) &&
+    isFieldOneOf(data, 'quota_type', [0, 1, 2]) &&
     isNumberOrUndefinedField(data, 'user_quota') &&
-    [0, 1, 2].includes((data as any).relation_type) &&
+    isFieldOneOf(data, 'relation_type', [0, 1, 2]) &&
     isArrayOrUndefinedField(data, 'depts', isRoleDept)
   )
 }
@@ -142,11 +161,11 @@ export function isUser(data: unknown): data is User {
     isNotEmptyStringField(data, 'avatar') &&
     isNotEmptyStringField(data, 'username') &&
     isNotEmptyStringField(data, 'nickname') &&
-    [0, 1, 2].includes((data as any).sex) &&
+    isFieldOneOf(data, 'sex', [0, 1, 2]) &&
     isNumberField(data, 'dept_id') &&
     isStringOrUndefinedField(data, 'phone_number') &&
     isStringOrUndefinedField(data, 'email') &&
-    [0, 1].includes((data as any).status) &&
+    isFieldOneOf(data, 'status', [0, 1]) &&
     isArrayOrUndefinedField(data, 'user_roles', isUserRole)
   )
 }
@@ -157,9 +176,9 @@ export function isPermissionConfig(data: unknown): data is PermissionConfig {
     isNumberField(data, 'action_id') &&
     isStringField(data, 'name') &&
     isStringField(data, 'code') &&
-    typeof (data as any).has_data_permission === 'boolean' &&
-    typeof (data as any).enabled === 'boolean' &&
-    [0, 1, 2, 3].includes((data as any).scope)
+    isBooleanField(data, 'has_data_permission') &&
+    isBooleanField(data, 'enabled') &&
+    isFieldOneOf(data, 'scope', [0, 1, 2, 3])
   )
 }
 
@@ -224,7 +243,7 @@ export function isMenuNode(data: unknown): data is Menu {
     isNumberField(data, 'version') &&
     isNumberOrUndefinedField(data, 'parent_id') &&
     isNumberOrUndefinedField(data, 'action_id') &&
-    [0, 1, 2].includes((data as any).type)
+    isFieldOneOf(data, 'type', [0, 1, 2])
 
   if (!isCommonFieldsValid) {
     return false

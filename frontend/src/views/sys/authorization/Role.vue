@@ -80,7 +80,7 @@ const deptTree = ref<Department[]>([])
 onMounted(async () => {
   deptTree.value = await getDeptTree()
   resetQuery()
-  handleQuery()
+  void handleQuery()
 })
 
 /**
@@ -258,7 +258,7 @@ const submit = async (form?: FormInstance) => {
  */
 const handleSizeChange = (size: number) => {
   queryParams.page_size = size
-  handleQuery()
+  void handleQuery()
 }
 
 /**
@@ -266,7 +266,7 @@ const handleSizeChange = (size: number) => {
  */
 const handleCurrentChange = (page: number) => {
   queryParams.page = page
-  handleQuery()
+  void handleQuery()
 }
 
 /**
@@ -312,7 +312,9 @@ const deleteRoleBtn = async (role_id: number) => {
     queryParams.page = 1
     resetQuery()
     await handleQuery()
-  } catch (_ignore) {}
+  } catch (_ignore) {
+    // 删除取消或后端拒绝时静默处理
+  }
 }
 </script>
 
@@ -372,7 +374,7 @@ const deleteRoleBtn = async (role_id: number) => {
       <el-table-column prop="name" label="角色名称" min-width="120px" />
       <el-table-column prop="code" label="角色代码" min-width="120px" />
       <el-table-column prop="description" label="角色描述" min-width="120px">
-        <template v-slot="{ row }">
+        <template #default="{ row }">
           <span
             v-if="row.description === undefined"
             style="color: #909399; font-size: 12px; margin-left: 5px"
@@ -383,7 +385,7 @@ const deleteRoleBtn = async (role_id: number) => {
         </template>
       </el-table-column>
       <el-table-column prop="quota_type" label="限制数量" min-width="120px">
-        <template v-slot="{ row }">
+        <template #default="{ row }">
           <span
             v-if="row.quota_type === QuotaType.Unlimited"
             class="el-tag el-tag--info"
@@ -405,7 +407,7 @@ const deleteRoleBtn = async (role_id: number) => {
         </template>
       </el-table-column>
       <el-table-column fixed="right" label="操作">
-        <template v-slot="{ row }">
+        <template #default="{ row }">
           <span
             v-if="!hasOperationPermission"
             style="color: #909399; font-size: 12px"
@@ -441,8 +443,8 @@ const deleteRoleBtn = async (role_id: number) => {
   />
   <!-- 新增/更新 对话框 -->
   <el-dialog
-    :title="dialogType ? '更新角色' : '新增角色'"
     v-model="dialogVisible"
+    :title="dialogType ? '更新角色' : '新增角色'"
     width="650px"
   >
     <el-form ref="roleForm" :rules="rules" :model="role" label-width="100px">
@@ -481,9 +483,9 @@ const deleteRoleBtn = async (role_id: number) => {
         </el-radio-group>
       </el-form-item>
       <el-form-item
+        v-if="role.quota_type !== QuotaType.Unlimited"
         label="限制数量"
         prop="user_quota"
-        v-if="role.quota_type !== QuotaType.Unlimited"
       >
         <el-input-number v-model="role.user_quota" />
       </el-form-item>

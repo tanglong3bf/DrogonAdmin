@@ -51,7 +51,7 @@ const refreshCaptcha = async () => {
     URL.revokeObjectURL(captchaSrc.value)
   }
   try {
-    const res = await axios.get(`${API_BASE_URL}/captcha`, {
+    const res = await axios.get<Blob>(`${API_BASE_URL}/captcha`, {
       params: {
         // 后端以此为依据删除无效的redis，同时避免浏览器缓存
         old_captcha_id: formData.captchaId ? formData.captchaId : undefined,
@@ -59,7 +59,9 @@ const refreshCaptcha = async () => {
       },
       responseType: 'blob'
     })
-    formData.captchaId = res.headers['x-captcha-id']
+    const captchaIdHeader = res.headers['x-captcha-id'] as unknown
+    formData.captchaId =
+      typeof captchaIdHeader === 'string' ? captchaIdHeader : ''
 
     const blob = res.data
     captchaSrc.value = URL.createObjectURL(blob)
@@ -143,7 +145,7 @@ const onLogin = async (formEl?: FormInstance) => {
       authStore.setToken(result.access_token)
       commonStore.setMenuList(toSidebarMenu(result.menu_list))
       ElMessage({ message: '登录成功', type: 'success' })
-      router.push('/home')
+      void router.push('/home')
     } catch (err) {
       console.error(err)
       await refreshCaptcha()
@@ -160,7 +162,7 @@ const onLogin = async (formEl?: FormInstance) => {
       <div id="wrapper">
         <h3>欢迎登录</h3>
         <el-text tag="p">请输入您的用户名和密码</el-text>
-        <el-form :model="formData" ref="formRef" :rules="rules">
+        <el-form ref="formRef" :model="formData" :rules="rules">
           <el-form-item prop="username">
             <el-input
               v-model="formData.username"
@@ -204,9 +206,9 @@ const onLogin = async (formEl?: FormInstance) => {
           </el-form-item>
           <el-form-item>
             <el-button
+              id="loginBtn"
               type="primary"
               size="large"
-              id="loginBtn"
               :loading="loading"
               @click="onLogin(formRef)"
             >

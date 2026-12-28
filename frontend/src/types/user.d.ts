@@ -1,5 +1,5 @@
-import { Sex } from 'enums'
-import { Status } from 'enums'
+import { Sex } from './enums'
+import { Status } from './enums'
 
 export interface UserRole {
   user_id: number

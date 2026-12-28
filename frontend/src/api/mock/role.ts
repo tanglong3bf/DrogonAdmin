@@ -99,7 +99,7 @@ if (mockConfig.role.delete_role) {
 if (mockConfig.role.get_role_option) {
   mock
     .onGet(/^\/role\/assignable(\?dept_id=([1-9]\d*)?)?/)
-    .reply((config: AxiosRequestConfig): [number, ResponseBody<any>] => {
+    .reply((config: AxiosRequestConfig): [number, ResponseBody<unknown>] => {
       console.log(config)
       return [
         200,
@@ -187,7 +187,10 @@ if (mockConfig.role.get_permission_list) {
         config: AxiosRequestConfig
       ): [number, ResponseBody<PermissionConfig[]>] => {
         console.log(config)
-        const moduleId = Number(config.params?.module_id)
+        const moduleId = Number(
+          (config.params as { module_id?: string | number } | undefined)
+            ?.module_id
+        )
         return [200, { data: permissionMap[moduleId] ?? [] }]
       }
     )

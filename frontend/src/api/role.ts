@@ -8,6 +8,7 @@ import type {
   UpdateRoleData
 } from '@/types/role'
 import { PaginatedResponse } from '@/types/common'
+import { QuotaType, RelationType } from '@/types/enums'
 import {
   isPaginatedResponse,
   isPermissionConfigList,
@@ -33,9 +34,11 @@ export const newRole = (data: NewRoleData) => {
     name: data.name,
     description: data.description?.trim() || undefined,
     quota_type: data.quota_type,
-    user_quota: data.quota_type !== 0 ? data.user_quota : undefined,
+    user_quota:
+      data.quota_type !== QuotaType.Unlimited ? data.user_quota : undefined,
     relation_type: data.relation_type,
-    dept_ids: data.relation_type !== 0 ? data.dept_ids : undefined
+    dept_ids:
+      data.relation_type !== RelationType.All ? data.dept_ids : undefined
   })
 }
 

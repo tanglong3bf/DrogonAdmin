@@ -49,7 +49,9 @@ instance.interceptors.request.use(
     return config
   },
   error => {
-    return Promise.reject(error)
+    return Promise.reject(
+      error instanceof Error ? error : new Error(String(error))
+    )
   }
 )
 
@@ -103,15 +105,17 @@ const refreshAccessToken = (): Promise<string> => {
  * 响应拦截器
  */
 instance.interceptors.response.use(
-  (response: AxiosResponse<ResponseBody<any>>) => {
+  (
+    response: AxiosResponse<ResponseBody<unknown>>
+  ): AxiosResponse | Promise<AxiosResponse> => {
     // 204 响应体为空
     if (response.status === 204) {
-      return undefined
+      return undefined as unknown as AxiosResponse
     }
 
     // 正常响应
     if (response.status >= 200 && response.status < 300) {
-      const responseData = response.data || {}
+      const responseData: ResponseBody<unknown> = response.data ?? {}
       const { data, message, warning, error, code } = responseData
 
       // 2xx 不应有error
@@ -149,9 +153,12 @@ instance.interceptors.response.use(
         }
       }
 
-      // 2xx正常返回数据
-      return data
+      // 2xx正常返回数据（解包后与 AxiosResponse 结构不同，断言绕过声明层）
+      return data as AxiosResponse
     }
+
+    // validateStatus 默认只对 2xx 进入成功分支，此处不可达，保留原响应兜底
+    return response
   },
   async (error: AxiosError<ResponseBody<unknown>>) => {
     const authStore = useAuthStore()
@@ -175,8 +182,8 @@ instance.interceptors.response.use(
       const retryConfig: RetryRequestConfig = {
         method: originalConfig.method,
         url: originalConfig.url,
-        params: originalConfig.params,
-        data: originalConfig.data,
+        params: originalConfig.params as unknown,
+        data: originalConfig.data as unknown,
         headers: originalConfig.headers,
         responseType: originalConfig.responseType,
         _retry: true
@@ -192,12 +199,14 @@ instance.interceptors.response.use(
 
     // 404
     if (response && response.status === 404) {
-      console.error(`${response.request['responseURL']} 路径不存在`)
+      const requestUrl = (response.request as XMLHttpRequest | undefined)
+        ?.responseURL
+      console.error(`${requestUrl ?? ''} 路径不存在`)
       ElMessage.error('接口或资源不存在')
     }
     // 4xx/5xx
     else if (response && response.status >= 400 && response.status < 600) {
-      const responseData = response.data || {}
+      const responseData: ResponseBody<unknown> = response.data ?? {}
       const { error: resError, code, message, warning } = responseData
 
       // 4xx/5xx code必须有且为负值
@@ -211,7 +220,7 @@ instance.interceptors.response.use(
         ElMessage.error('未知错误')
         return Promise.reject(
           new Error(
-            `4xx/5xx响应异常携带非法字段：message=${message}, warning=${warning}（不符合规范要求）`
+            `4xx/5xx响应异常携带非法字段：message=${String(message)}, warning=${String(warning)}（不符合规范要求）`
           )
         )
       }
@@ -229,7 +238,7 @@ instance.interceptors.response.use(
       // 401表示token无效或已过期，清除token
       if (response.status === 401) {
         authStore.setToken(undefined)
-        router.replace('/login')
+        void router.replace('/login')
       }
     } else {
       // 无响应

@@ -32,7 +32,9 @@ const notifyComponentMissing = (
     return
   }
   warnedComponents.add(component)
-  ElMessage.warning(`菜单「${menuName}」对应的组件不存在，已跳过该路由：${component}`)
+  ElMessage.warning(
+    `菜单「${menuName}」对应的组件不存在，已跳过该路由：${component}`
+  )
 }
 
 // 生成路由配置
@@ -113,13 +115,13 @@ watch(() => commonStore.menuList, syncRoutes, { deep: true })
 <template>
   <el-container class="layout-container">
     <el-aside :width="menuExpand ? '220px' : '80px'">
-      <Aside :menuExpand="menuExpand" />
+      <Aside :menu-expand="menuExpand" />
     </el-aside>
     <el-container>
       <el-header height="104px">
         <Header
-          :menuExpand="menuExpand"
-          @toggleMenu="menuExpand = !menuExpand"
+          :menu-expand="menuExpand"
+          @toggle-menu="menuExpand = !menuExpand"
         />
       </el-header>
       <el-main>

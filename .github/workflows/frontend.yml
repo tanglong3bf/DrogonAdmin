@@ -34,12 +34,14 @@ jobs:
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
+      - name: Lint
+        run: yarn lint
+
+      - name: Format check
+        run: yarn format:check
+
       - name: Build
         run: yarn build
 
       - name: Type check
         run: yarn type-check
-
-      # prettier 尚未加入 devDependencies，待其成为项目依赖后再启用格式检查：
-      # - name: Format check
-      #   run: yarn prettier --check .
