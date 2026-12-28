@@ -2,6 +2,7 @@
 
 #include "common/util/Utilities.hpp"
 #include <jsoncpp/json/value.h>
+#include <drogon/HttpRequest.h>
 #include <optional>
 
 struct ModuleSortItem
@@ -28,3 +29,9 @@ struct ModuleSortRequest
     std::optional<std::int32_t> parentId_;  ///< 父模块id
     std::vector<ModuleSortItem> modules_;   ///< 模块排序项
 };
+
+namespace drogon
+{
+template <>
+ModuleSortRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

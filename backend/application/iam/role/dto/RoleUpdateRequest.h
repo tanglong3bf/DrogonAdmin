@@ -5,6 +5,7 @@
 #include "domain/iam/role/QuotaType.h"
 #include "common/util/Utilities.hpp"
 #include <jsoncpp/json/value.h>
+#include <drogon/HttpRequest.h>
 
 /**
  * @brief 角色更新请求
@@ -33,3 +34,9 @@ struct RoleUpdateRequest
     std::int32_t version_;                         ///< 乐观锁版本号
     std::optional<std::vector<int32_t>> deptIds_;  ///< 关联部门
 };
+
+namespace drogon
+{
+template <>
+RoleUpdateRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

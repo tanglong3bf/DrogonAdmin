@@ -3,6 +3,7 @@
 #include <string>
 #include "common/util/Utilities.hpp"
 #include <jsoncpp/json/value.h>
+#include <drogon/HttpRequest.h>
 
 /**
  * @brief 用户登录请求数据封装类
@@ -32,3 +33,9 @@ class LoginRequest
     std::string captchaId_;  ///< 验证码id
     std::string captcha_;    ///< 验证码
 };
+
+namespace drogon
+{
+template <>
+LoginRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

@@ -7,6 +7,7 @@
 #include "common/util/Utilities.hpp"
 #include "common/util/ParamGetter.hpp"
 #include <jsoncpp/json/value.h>
+#include <drogon/HttpRequest.h>
 #include <optional>
 #include <string>
 #include <vector>
@@ -38,3 +39,9 @@ struct UserUpdateRequest
     std::int32_t version_;                              ///< 乐观锁版本号
     std::optional<std::vector<std::int32_t>> roleIds_;  ///< 新的角色id列表
 };
+
+namespace drogon
+{
+template <>
+UserUpdateRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

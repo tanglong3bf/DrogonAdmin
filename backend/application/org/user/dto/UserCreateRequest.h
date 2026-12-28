@@ -6,6 +6,7 @@
 #include "domain/org/user/Status.h"
 #include "common/util/Utilities.hpp"
 #include <jsoncpp/json/value.h>
+#include <drogon/HttpRequest.h>
 #include <optional>
 #include <cstdint>
 
@@ -47,3 +48,9 @@ struct UserCreateRequest
     Status status_;                                     ///< 状态
     std::optional<std::vector<std::int32_t>> roleIds_;  ///< 拥有的角色
 };
+
+namespace drogon
+{
+template <>
+UserCreateRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

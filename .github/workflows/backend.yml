@@ -137,6 +137,10 @@ jobs:
         run: python3 -m pytest api_test_runner.py
         working-directory: api_tests
 
+      - name: Dump backend log on failure
+        if: failure()
+        run: cat backend/build/backend.log
+
       - name: Upload backend log on failure
         if: failure()
         uses: actions/upload-artifact@v4

@@ -2,6 +2,7 @@
 
 #include "common/util/Utilities.hpp"
 #include <jsoncpp/json/value.h>
+#include <drogon/HttpRequest.h>
 #include <string>
 
 /**
@@ -22,3 +23,9 @@ struct DeptUpdateRequest
     std::string name_;      ///< 部门名称
     std::int32_t version_;  ///< 乐观锁版本号
 };
+
+namespace drogon
+{
+template <>
+DeptUpdateRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

@@ -2,6 +2,7 @@
 
 #include "common/util/Utilities.hpp"
 #include <jsoncpp/json/value.h>
+#include <drogon/HttpRequest.h>
 #include <optional>
 #include <string>
 #include <cstdint>
@@ -25,3 +26,9 @@ struct DeptCreateRequest
     std::string name_;                      ///< 部门名称
     std::optional<std::int32_t> parentId_;  ///< 父部门ID
 };
+
+namespace drogon
+{
+template <>
+DeptCreateRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon
