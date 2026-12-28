@@ -77,14 +77,16 @@ jobs:
           cmake --build /tmp/drogon/build -j"$(nproc)"
           cmake --install /tmp/drogon/build
 
-      # drogon_ctl create model 需要连库读表结构：先建表，
-      # 再把 model.json 指向测试库（本地开发用的 drogon_admin_db 不入库改动）
+      # drogon_ctl create model 连库读表结构，且以库名作为生成代码的
+      # C++ 命名空间（drogon_model::drogon_admin_db），因此必须建一个
+      # 名为 drogon_admin_db 的库灌入 init.sql，model.json 保持原样；
+      # 后端运行时连的 da_test_db 由 config.json 的 sed 单独切换
       - name: Prepare schema for model generation
         run: |
-          PGPASSWORD=123456 psql -h 127.0.0.1 -U admin -d da_test_db \
+          PGPASSWORD=123456 psql -h 127.0.0.1 -U admin -d postgres \
+            -c 'CREATE DATABASE drogon_admin_db'
+          PGPASSWORD=123456 psql -h 127.0.0.1 -U admin -d drogon_admin_db \
             -f backend/init.sql
-          sed -i 's/"dbname": "drogon_admin_db"/"dbname": "da_test_db"/' \
-            backend/domain/models/model.json
 
       # drogon_ctl 对非空目录会弹覆盖确认，CI 无 stdin 时读到 EOF 直接 Abort
       # （且退出码为 0，步骤假绿），必须显式喂 y
