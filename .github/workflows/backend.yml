@@ -1,0 +1,126 @@
+name: backend
+
+on:
+  push:
+    branches: ["dev/*"]
+  # 验证稳定后再放开主分支与 PR 触发：
+  # pull_request:
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: admin
+          POSTGRES_PASSWORD: "123456"
+          POSTGRES_DB: da_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U admin -d da_test_db"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:8.6
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: 安装编译依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake g++ libjsoncpp-dev uuid-dev zlib1g-dev libssl-dev \
+            libpq-dev libhiredis-dev libyaml-cpp-dev libfreetype-dev
+
+      # Drogon 不在 apt 源中：首次从源码编译并安装到 /usr/local，
+      # 产物按 Drogon 版本缓存，之后命中缓存直接跳过编译
+      - name: 缓存 Drogon
+        id: drogon-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /usr/local/include/drogon
+            /usr/local/include/trantor
+            /usr/local/lib/cmake/Drogon
+            /usr/local/lib/cmake/Trantor
+            /usr/local/lib/libdrogon.a
+            /usr/local/lib/libtrantor.a
+            /usr/local/bin/drogon_ctl
+          key: drogon-1.9.11-ubuntu-24.04
+
+      - name: 编译安装 Drogon 1.9.11
+        if: steps.drogon-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch v1.9.11 \
+            --recursive https://github.com/drogonframework/drogon /tmp/drogon
+          cmake -S /tmp/drogon -B /tmp/drogon/build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF
+          cmake --build /tmp/drogon/build -j"$(nproc)"
+          sudo cmake --install /tmp/drogon/build
+
+      - name: 生成 ORM 模型
+        run: drogon_ctl create model backend/domain/models
+
+      - name: 编译后端
+        run: |
+          cmake -S backend -B backend/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build backend/build -j"$(nproc)"
+
+      # 测试框架（api_test_runner.py）连接 da_test_db，
+      # 其余 DB/Redis 连接参数与 service 配置天然一致，无需改动
+      - name: 切换测试库并启动后端
+        run: |
+          sed -i 's/"dbname": "drogon_admin_db"/"dbname": "da_test_db"/' \
+            backend/build/config.json
+          cd backend/build
+          nohup ./DrogonAdminBackend > backend.log 2>&1 &
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' \
+              http://127.0.0.1:8000/user || true)
+            # 无 token 返回 401 即说明服务已就绪
+            if [ "$code" = "401" ]; then
+              echo "backend ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "backend failed to start"
+          tail -n 50 backend.log
+          exit 1
+
+      - name: 安装测试依赖
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install pytest requests jsonpath-ng \
+            psycopg2-binary redis jsonschema
+
+      - name: 运行接口测试
+        run: python3 -m pytest api_test_runner.py
+        working-directory: api_tests
+
+      - name: 失败时上传后端日志
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-log
+          path: backend/build/backend.log
