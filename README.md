@@ -3,6 +3,8 @@
 基于 [Drogon 框架](https://github.com/drogonframework/drogon)和 Vue 3
 技术栈搭建的通用后台管理系统，部门 / 用户 / 角色 / 模块 / 菜单全套 CRUD。
 
+[![backend](https://github.com/tanglong3bf/DrogonAdmin/actions/workflows/backend.yml/badge.svg)](https://github.com/tanglong3bf/DrogonAdmin/actions/workflows/backend.yml)
+[![frontend](https://github.com/tanglong3bf/DrogonAdmin/actions/workflows/frontend.yml/badge.svg)](https://github.com/tanglong3bf/DrogonAdmin/actions/workflows/frontend.yml)
 ![version](https://img.shields.io/badge/version-0.8.1-blue?logo=semver&logoColor=white)
 ![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=c%2B%2B&logoColor=white)
 ![Drogon](https://img.shields.io/badge/Drogon-1.9.11-success)

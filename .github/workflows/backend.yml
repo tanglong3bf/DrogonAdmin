@@ -2,8 +2,8 @@ name: backend
 
 on:
   push:
-    branches: ["dev/*"]
-  # 验证稳定后再放开主分支与 PR 触发：
+    branches: ["dev/*", "master"]
+  # 验证稳定后再放开 PR 触发：
   # pull_request:
 
 concurrency:
