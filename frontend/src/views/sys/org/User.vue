@@ -135,6 +135,12 @@ const rules = reactive<FormRules<UserFormData>>({
       trigger: 'blur'
     },
     {
+      min: 6,
+      max: 20,
+      message: '用户名长度6-20位',
+      trigger: 'blur'
+    },
+    {
       pattern: /^[a-zA-Z0-9_]+$/,
       message: '用户名只能包含字母、数字和下划线',
       trigger: 'blur'
@@ -257,7 +263,7 @@ const submit = (form?: FormInstance) => {
           user.role_ids = undefined
         }
         const data: NewUserData = {
-          username: user.username!,
+          username: user.username!.toLowerCase(),
           nickname: user.nickname!,
           sex: user.sex!,
           dept_id: user.dept_id!,

@@ -75,7 +75,8 @@ if (mockConfig.auth.login) {
           username: string
           password: string
         }
-        if (username !== 'admin123' || password !== '123456') {
+        const normalized = username?.trim().toLowerCase()
+        if (normalized !== 'admin123' || password !== '123456') {
           return [401, { code: -1, error: '用户名或密码错误' }]
         }
         return [

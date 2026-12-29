@@ -30,8 +30,7 @@ UserQueryRequest::UserQueryRequest(const string &username,
 {
     if (!username.empty())
     {
-        auto trimed = trim(username);
-        username_ = escapeLikePattern(trimed);
+        username_ = escapeLikePattern(normalizeUsername(username));
     }
     if (!nickname.empty())
     {

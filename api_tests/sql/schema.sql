@@ -185,6 +185,11 @@ COMMENT ON COLUMN "public"."sys_user"."updated_time" IS '最后一次更新时�
 COMMENT ON COLUMN "public"."sys_user"."deleted_by" IS '删除者';
 COMMENT ON COLUMN "public"."sys_user"."deleted_time" IS '删除时间';
 
+-- 大小写不敏感的用户名唯一索引（不包含已软删除用户）
+CREATE UNIQUE INDEX IF NOT EXISTS "uk_sys_user_username_active"
+ON "public"."sys_user" (lower("username"))
+WHERE "deleted_by" IS NULL;
+
 CREATE TABLE "public"."sys_user_role" (
   "user_id" int4 NOT NULL,
   "role_id" int4 NOT NULL,

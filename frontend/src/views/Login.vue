@@ -80,7 +80,12 @@ const refreshCaptcha = async () => {
 const rules = reactive<FormRules<LoginFormData>>({
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 6, max: 20, message: '用户名长度6-20位', trigger: 'blur' }
+    { min: 6, max: 20, message: '用户名长度6-20位', trigger: 'blur' },
+    {
+      pattern: /^[a-zA-Z0-9_]+$/,
+      message: '用户名只支持字母、数字和下划线',
+      trigger: 'blur'
+    }
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
@@ -102,7 +107,7 @@ const onLogin = async (formEl?: FormInstance) => {
   if (isValid) {
     // TODO: rememberMe
     const request: LoginRequest = {
-      username: formData.username,
+      username: formData.username.toLowerCase(),
       password: formData.password,
       captchaId: formData.captchaId,
       captcha: formData.captcha

@@ -23,7 +23,8 @@ LoginRequest fromRequest(const HttpRequest &req)
 
 LoginRequest::LoginRequest(const Json::Value &json)
 {
-    username_ = getParam<std::string, true>(json, "username", {6, 20});
+    username_ = normalizeAndCheckUsername(
+        getParam<std::string, true>(json, "username"));
     password_ = getParam<std::string, true>(json, "password", {6, 20});
     captchaId_ = getParam<std::string, true>(json, "captchaId");
     captcha_ = getParam<std::string, true>(json, "captcha", {4, 4});

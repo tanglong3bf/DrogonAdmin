@@ -29,6 +29,67 @@ inline std::string trim(const std::string &s)
 }
 
 /**
+ * @brief 去除首尾 ASCII 空白，大写字母转小写
+ */
+inline std::string normalizeUsername(std::string_view raw)
+{
+    size_t start = 0;
+    while (start < raw.size() &&
+           std::isspace(static_cast<unsigned char>(raw[start])))
+    {
+        start++;
+    }
+    size_t end = raw.size();
+    while (end > start &&
+           std::isspace(static_cast<unsigned char>(raw[end - 1])))
+    {
+        end--;
+    }
+
+    std::string result(raw.substr(start, end - start));
+    for (char &c : result)
+    {
+        if (c >= 'A' && c <= 'Z')
+        {
+            c = static_cast<char>(c - 'A' + 'a');
+        }
+    }
+    return result;
+}
+
+/**
+ * @brief 规范化账号标识并校验长度与字符集
+ *
+ * 规则：去除首尾 ASCII 空白、大写字母转小写后，长度 6-20，
+ * 仅放行小写字母、数字、下划线。
+ */
+inline std::string normalizeAndCheckUsername(std::string_view raw)
+{
+    std::string username = normalizeUsername(raw);
+    if (username.size() < 6)
+    {
+        throw BusinessException{"username参数长度过短",
+                                drogon::k422UnprocessableEntity};
+    }
+    if (username.size() > 20)
+    {
+        throw BusinessException{"username参数长度过长",
+                                drogon::k422UnprocessableEntity};
+    }
+    for (const char c : username)
+    {
+        const bool allowed =
+            (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
+        if (!allowed)
+        {
+            throw BusinessException{"用户名只支持小写字母、数字和下划线",
+                                    drogon::k422UnprocessableEntity};
+        }
+    }
+    return username;
+}
+
+/**
  * @brief 转义 LIKE 模式中的通配符（%、_、\），仅处理字符串已有内容。
  *
  * 供 LIKE #{x} 绑定使用
