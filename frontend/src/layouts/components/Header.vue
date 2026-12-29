@@ -37,8 +37,8 @@ function handleScroll(e: WheelEvent & { wheelDelta?: number }) {
       </div>
       <el-breadcrumb separator="/">
         <el-breadcrumb-item
-          v-for="item in commonStore.activePath"
-          :key="item.path"
+          v-for="(item, index) in commonStore.activePath"
+          :key="index"
           :to="{ path: item.path }"
         >
           {{ item.name }}
