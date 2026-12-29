@@ -3,6 +3,7 @@ import { useCommonStore } from '@/stores/common'
 import { useAuthStore } from '@/stores/auth'
 import { Menu } from '@/types/menu'
 import { PageItem } from '@/types/common'
+import { syncRoutes } from './dynamic'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -42,6 +43,12 @@ router.beforeEach(to => {
   const authStore = useAuthStore()
   // 访问了不存在的页面
   if (to.matched.length === 0) {
+    // 动态路由可能尚未注入（整页刷新后路由表只有静态路由），
+    // 先按持久化的菜单同步一次再重试跳转
+    syncRoutes(router)
+    if (router.resolve(to.fullPath).matched.length > 0) {
+      return to.fullPath
+    }
     // 跳首页
     return '/home'
   }
