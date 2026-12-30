@@ -1,0 +1,16 @@
+# /health 与 /ready 接口响应体结构
+type: object
+required:
+  - data
+properties:
+  code:
+    type: integer
+    nullable: true
+  data:
+    type: object
+    required:
+      - status
+    properties:
+      status:
+        type: string
+        enum: [up, ready]

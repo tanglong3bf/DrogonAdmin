@@ -255,6 +255,7 @@ def replace_vars(data: Any, pool: Dict[str, Any]) -> Any:
         return data
 
 
+USE_HEALTH = True        # 是否使用 health 模块用例（健康检查）
 USE_AUTH = True          # 是否使用 auth 模块用例
 USE_DEPT = True          # 是否使用 dept 模块用例
 USE_ROLE = True          # 是否使用 role 模块用例
@@ -267,6 +268,7 @@ USE_CONTRACT = True      # 是否使用 contract 模块用例（响应契约）
 
 
 module_configs = [
+    ("cases/health_test_case.yaml", "health_cases", USE_HEALTH),
     ("cases/auth_test_case.yaml", "auth_cases", USE_AUTH),
     ("cases/dept_test_case.yaml", "dept_cases", USE_DEPT),
     ("cases/role_test_case.yaml", "role_cases", USE_ROLE),

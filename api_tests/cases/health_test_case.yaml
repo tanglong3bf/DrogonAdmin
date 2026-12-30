@@ -1,0 +1,25 @@
+health_cases:
+  # /health 存活检查 {{{
+  - name: health接口-无token返回200
+    url: http://localhost:8000/health
+    method: GET
+    need_token: False
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data.status: up
+    validate_schema: health_response.yaml
+  # }}}
+  # /ready 就绪检查 {{{
+  - name: ready接口-依赖可用返回200
+    url: http://localhost:8000/ready
+    method: GET
+    need_token: False
+    params: ''
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data.status: ready
+    validate_schema: health_response.yaml
+  # }}}
