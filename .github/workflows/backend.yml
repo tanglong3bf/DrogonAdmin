@@ -3,6 +3,10 @@ name: backend
 on:
   push:
     branches: ["dev/*", "master"]
+    paths:
+      - 'backend/**'
+      - 'api_tests/**'
+      - '.github/workflows/backend.yml'
   # 验证稳定后再放开 PR 触发：
   # pull_request:
 

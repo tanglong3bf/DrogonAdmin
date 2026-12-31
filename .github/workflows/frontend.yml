@@ -3,6 +3,9 @@ name: frontend
 on:
   push:
     branches: ['dev/*', 'master']
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend.yml'
   # 验证稳定后再放开主分支与 PR 触发：
   # pull_request:
 
