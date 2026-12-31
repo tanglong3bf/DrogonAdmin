@@ -119,10 +119,14 @@ jobs:
           cmake --build backend/build -j"$(nproc)"
 
       # 测试框架（api_test_runner.py）连接 da_test_db，
-      # 其余 DB/Redis 连接参数与 service 配置天然一致，无需改动
+      # 其余 DB/Redis 连接参数与 service 配置天然一致，无需改动；
+      # 全量套件每轮固定请求 /captcha 11 次，超过生产阈值 10/min/IP，
+      # 测试副本把 ip_capacity 放大到不可能触发的量级
       - name: Start backend against test database
         run: |
           sed -i 's/"dbname": "drogon_admin_db"/"dbname": "da_test_db"/' \
+            backend/build/config.json
+          sed -i 's/"ip_capacity": 10/"ip_capacity": 100000/' \
             backend/build/config.json
           cd backend/build
           nohup ./DrogonAdminBackend > backend.log 2>&1 &
