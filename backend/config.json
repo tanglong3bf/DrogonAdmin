@@ -703,7 +703,87 @@
           "^/logout$",
           "^/health$",
           "^/ready$",
+          "^/metrics$",
           "^/uploads(/.*)?$"
+        ]
+      }
+    },
+    {
+      // Prometheus导出器
+      "name": "drogon::plugin::PromExporter",
+      "config": {
+        "path": "/metrics",
+        "collectors": [
+          {
+            // 请求总量
+            "name": "http_requests_total",
+            "help": "The total number of http requests",
+            "type": "counter",
+            "labels": ["method", "path", "status"]
+          },
+          {
+            // 请求耗时分布
+            "name": "http_request_duration_seconds",
+            "help": "The duration of http requests in seconds",
+            "type": "histogram",
+            "labels": ["method"]
+          },
+          {
+            // 正在处理的请求数
+            "name": "http_requests_in_flight",
+            "help": "The number of http requests currently being processed",
+            "type": "gauge",
+            "labels": []
+          },
+          {
+            // 进程启动秒数
+            "name": "process_uptime_seconds",
+            "help": "The uptime of the process in seconds",
+            "type": "gauge",
+            "labels": []
+          },
+          {
+            // 进程常驻内存RSS
+            "name": "process_memory_bytes",
+            "help": "The resident memory size of the process in bytes",
+            "type": "gauge",
+            "labels": []
+          },
+          {
+            // 进程线程数
+            "name": "process_threads",
+            "help": "The number of threads of the process",
+            "type": "gauge",
+            "labels": []
+          },
+          {
+            // 依赖可用性，dependency=db|redis
+            "name": "dependency_up",
+            "help": "Whether the dependency service is reachable (1) or not (0)",
+            "type": "gauge",
+            "labels": ["dependency"]
+          },
+          {
+            // 依赖探测延迟（毫秒）
+            "name": "dependency_latency_ms",
+            "help": "The probe latency of the dependency service in milliseconds",
+            "type": "gauge",
+            "labels": ["dependency"]
+          },
+          {
+            // 登录失败次数
+            "name": "login_failures_total",
+            "help": "The total number of failed login attempts",
+            "type": "counter",
+            "labels": ["status"]
+          },
+          {
+            // 限流拒绝次数（429）
+            "name": "rate_limited_total",
+            "help": "The total number of rate limited requests",
+            "type": "counter",
+            "labels": ["path"]
+          }
         ]
       }
     }
