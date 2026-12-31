@@ -3,7 +3,6 @@ import mockConfig from './mock.config.json'
 import type { AxiosRequestConfig } from 'axios'
 import { PaginatedResponse, ResponseBody } from '@/types/common'
 import type { PermissionConfig, Role } from '@/types/role'
-import { PermissionScope } from '@/types/enums'
 
 /**
  * 获取角色列表mock
@@ -273,7 +272,7 @@ if (mockConfig.role.get_permission_list) {
             code: actionMeta[actionId].code,
             has_data_permission: actionMeta[actionId].hdp,
             enabled: enabled === 1,
-            scope: scope as PermissionScope
+            scope
           })
         )
         return [200, { data }]
