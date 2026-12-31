@@ -389,6 +389,7 @@ INSERT INTO public.sys_action_priority VALUES (2, 4, 3, 1, '2026-07-22 15:32:58.
 INSERT INTO public.sys_action_priority VALUES (2, 5, 3, 1, '2026-07-22 15:32:58.000000');
 INSERT INTO public.sys_action_priority VALUES (5, 6, 3, 1, '2026-07-22 15:32:58.000000');
 --- 用户管理
+INSERT INTO public.sys_action_priority VALUES (2, 8, 4, 1, '2026-07-22 15:32:58.000000');
 INSERT INTO public.sys_action_priority VALUES (7, 8, 4, 1, '2026-07-22 15:32:58.000000');
 INSERT INTO public.sys_action_priority VALUES (8, 9, 4, 1, '2026-07-22 15:32:58.000000');
 INSERT INTO public.sys_action_priority VALUES (8, 10, 4, 1, '2026-07-22 15:32:58.000000');
@@ -398,6 +399,8 @@ INSERT INTO public.sys_action_priority VALUES (13, 14, 6, 1, '2026-07-22 15:32:5
 INSERT INTO public.sys_action_priority VALUES (13, 15, 6, 1, '2026-07-22 15:32:58.000000');
 INSERT INTO public.sys_action_priority VALUES (15, 16, 6, 1, '2026-07-22 15:32:58.000000');
 --- 权限分配
+INSERT INTO public.sys_action_priority VALUES (13, 30, 7, 1, '2026-07-22 15:32:58.000000');
+INSERT INTO public.sys_action_priority VALUES (18, 30, 7, 1, '2026-07-22 15:32:58.000000');
 INSERT INTO public.sys_action_priority VALUES (30, 31, 7, 1, '2026-07-22 15:32:58.000000');
 --- 模块管理
 INSERT INTO public.sys_action_priority VALUES (18, 19, 9, 1, '2026-07-22 15:32:58.000000');
@@ -431,15 +434,27 @@ insert into public.sys_permission values (1, 4, 8, 1, 0, 1, '2026-12-13 16:48:37
 insert into public.sys_permission values (1, 4, 9, 1, 0, 1, '2026-12-13 16:48:37.000000', 1, '2026-12-13 16:48:37.000000');
 insert into public.sys_permission values (1, 4, 10, 1, 0, 1, '2026-12-13 16:48:37.000000', 1, '2026-12-13 16:48:37.000000');
 insert into public.sys_permission values (1, 4, 11, 1, 0, 1, '2026-12-13 16:48:37.000000', 1, '2026-12-13 16:48:37.000000');
+insert into public.sys_permission values (2, 4, 11, 0, 0, 1, '2026-12-31 22:05:50.692007', 1, '2026-12-31 22:05:50.692007');
+insert into public.sys_permission values (2, 4, 10, 0, 0, 1, '2026-12-31 22:05:50.692009', 1, '2026-12-31 22:05:50.692009');
+insert into public.sys_permission values (2, 4, 9, 0, 0, 1, '2026-12-31 22:05:50.692010', 1, '2026-12-31 22:05:50.692010');
+insert into public.sys_permission values (2, 4, 8, 1, 1, 1, '2026-12-31 22:05:50.692011', 1, '2026-12-31 22:05:50.692011');
+insert into public.sys_permission values (2, 4, 7, 1, 0, 1, '2026-12-31 22:05:50.692012', 1, '2026-12-31 22:05:50.692012');
 --- 角色管理
 insert into public.sys_permission values (1, 6, 12, 1, 0, 1, '2026-12-13 16:48:37.000000', 1, '2026-12-13 16:48:37.000000');
 insert into public.sys_permission values (1, 6, 13, 1, 0, 1, '2026-12-13 16:48:37.000000', 1, '2026-12-13 16:48:37.000000');
 insert into public.sys_permission values (1, 6, 14, 1, 0, 1, '2026-12-13 16:48:37.000000', 1, '2026-12-13 16:48:37.000000');
 insert into public.sys_permission values (1, 6, 15, 1, 0, 1, '2026-12-13 16:48:37.000000', 1, '2026-12-13 16:48:37.000000');
 insert into public.sys_permission values (1, 6, 16, 1, 0, 1, '2026-12-13 16:48:37.000000', 1, '2026-12-13 16:48:37.000000');
+insert into public.sys_permission values (2, 6, 16, 0, 0, 1, '2026-12-31 22:10:55.598912', 1, '2026-12-31 22:10:55.598912');
+insert into public.sys_permission values (2, 6, 15, 0, 0, 1, '2026-12-31 22:10:55.598914', 1, '2026-12-31 22:10:55.598914');
+insert into public.sys_permission values (2, 6, 14, 0, 0, 1, '2026-12-31 22:10:55.598915', 1, '2026-12-31 22:10:55.598915');
+insert into public.sys_permission values (2, 6, 13, 1, 0, 1, '2026-12-31 22:10:55.598916', 1, '2026-12-31 22:10:55.598916');
+insert into public.sys_permission values (2, 6, 12, 0, 0, 1, '2026-12-31 22:10:55.598917', 1, '2026-12-31 22:10:55.598917');
 --- 权限分配
 insert into public.sys_permission values (1, 7, 30, 1, 0, 1, '2026-12-13 16:48:37.000000', 1, '2026-12-13 16:48:37.000000');
 insert into public.sys_permission values (1, 7, 31, 1, 0, 1, '2026-12-13 16:48:37.000000', 1, '2026-12-13 16:48:37.000000');
+insert into public.sys_permission values (2, 7, 31, 0, 0, 1, '2026-12-31 22:26:02.435632', 1, '2026-12-31 22:26:02.435632');
+insert into public.sys_permission values (2, 7, 30, 1, 0, 1, '2026-12-31 22:26:02.435634', 1, '2026-12-31 22:26:02.435634');
 --- 模块管理
 insert into public.sys_permission values (1, 9, 17, 1, 0, 1, '2026-12-13 16:48:37.000000', 1, '2026-12-13 16:48:37.000000');
 insert into public.sys_permission values (1, 9, 18, 1, 0, 1, '2026-12-13 16:48:37.000000', 1, '2026-12-13 16:48:37.000000');

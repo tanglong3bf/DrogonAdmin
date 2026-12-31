@@ -2,7 +2,8 @@
   "auth": {
     "login": true,
     "refresh": true,
-    "logout": true
+    "logout": true,
+    "captcha": true
   },
   "user": {
     "get_user_list": true,

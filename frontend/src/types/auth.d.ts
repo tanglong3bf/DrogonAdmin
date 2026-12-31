@@ -71,6 +71,7 @@ export interface MenuResponse {
   type: MenuType
   path?: string
   component?: string
+  action_id?: number
   children?: MenuResponse[]
 }
 
