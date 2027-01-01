@@ -260,6 +260,8 @@ DrogonAdmin/
 
 生产环境建议修改 `config.json` 中 `run_as_daemon` 为 `true`，让 Drogon 以守护进程方式后台运行。
 
+使用前应修改 JWT 签名密钥：优先在 `backend/main.cc` 的 beginning-advice（`registerBeginningAdvice` 中的 `setSecret` 调用）处修改；注意 `config.json` 中 JwtUtil 插件的 `secret` 配置会被 beginning-advice 的调用覆盖，仅写在配置文件里不会生效。
+
 前后端分离部署时，跨域地址需要两边同步：
 
 - 后端 `config.json` 的 `custom_config.allowOrigin`：默认只放行 `http://localhost:5173`，改为前端实际域名；
