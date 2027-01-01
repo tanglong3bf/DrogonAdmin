@@ -32,8 +32,11 @@ app.use(pinia)
 // 按钮级权限指令（内部用到pinia）
 app.directive('permission', permission)
 
-// 内部用到pinia
-import '@/api/mock'
+// mock 仅开发环境加载（内部用到pinia，须在 app.use(pinia) 之后）：
+// 生产构建此条件为 false，动态导入被摇掉，产物不含 mock 依赖，只连真实后端
+if (import.meta.env.DEV) {
+  await import('./api/mock')
+}
 
 // 路由
 app.use(router)

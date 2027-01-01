@@ -1,7 +1,9 @@
-import { mock } from '@/utils/request'
+import { mock } from './adapter'
 import { Random } from 'mockjs'
+import axios from 'axios'
+import MockAdapter from 'axios-mock-adapter'
 import type { ResponseBody } from '@/types/common'
-import type { LoginResponse, RefreshResponse } from '@/types/auth'
+import type { LoginResponse } from '@/types/auth'
 import mockConfig from './mock.config.json'
 import type { AxiosRequestConfig } from 'axios'
 
@@ -38,6 +40,8 @@ const mockAccessToken = (() => {
           'role:create',
           'role:update',
           'role:delete',
+          'permission:view',
+          'permission:update',
           'module:view',
           'module:query',
           'module:create',
@@ -67,11 +71,16 @@ if (mockConfig.auth.login) {
     .reply(
       (config: AxiosRequestConfig): [number, ResponseBody<LoginResponse>] => {
         console.log(config)
-        if (config.data === undefined || config.data.length === 0) {
+        const body = config.data as string | undefined
+        if (body === undefined || body.length === 0) {
           return [401, { code: -1, error: '用户名或密码错误' }]
         }
-        const { username, password } = JSON.parse(config.data)
-        if (username !== 'admin123' || password !== '123456') {
+        const { username, password } = JSON.parse(body) as {
+          username: string
+          password: string
+        }
+        const normalized = username?.trim().toLowerCase()
+        if (normalized !== 'admin123' || password !== '123456') {
           return [401, { code: -1, error: '用户名或密码错误' }]
         }
         return [
@@ -156,6 +165,7 @@ if (mockConfig.auth.login) {
                           name: '权限分配',
                           component: '/sys/authorization/Permission',
                           type: 1,
+                          action_id: 30,
                           sort_num: 1,
                           version: 0
                         }
@@ -176,6 +186,7 @@ if (mockConfig.auth.login) {
                           name: '模块管理',
                           component: '/sys/resources/Module',
                           type: 1,
+                          action_id: 17,
                           sort_num: 0,
                           version: 0
                         },
@@ -186,6 +197,7 @@ if (mockConfig.auth.login) {
                           name: '菜单管理',
                           component: '/sys/resources/Menu',
                           type: 1,
+                          action_id: 24,
                           sort_num: 1,
                           version: 0
                         }
@@ -215,7 +227,7 @@ if (mockConfig.auth.login) {
  */
 if (mockConfig.auth.refresh) {
   mock.onPost('/refresh').reply(200, {
-    data: { access_token: mockAccessToken } as RefreshResponse
+    data: { access_token: mockAccessToken }
   })
 }
 
@@ -224,4 +236,33 @@ if (mockConfig.auth.refresh) {
  */
 if (mockConfig.auth.logout) {
   mock.onPost('/logout').reply(204)
+}
+
+/**
+ * 验证码接口mock
+ *
+ * Login.vue 用全局 axios 实例拉验证码，不经过 request 实例，
+ * 需在全局 axios 上另挂adapter
+ */
+if (mockConfig.auth.captcha) {
+  const bareMock = new MockAdapter(axios, { onNoMatch: 'passthrough' })
+  bareMock.onGet(/\/captcha$/).reply(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 120
+    canvas.height = 40
+    const ctx = canvas.getContext('2d')
+    if (ctx !== null) {
+      ctx.fillStyle = '#f0f2f5'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.fillStyle = '#606266'
+      ctx.font = 'bold 24px monospace'
+      ctx.fillText(Random.string(4), 25, 28)
+    }
+    const base64 = canvas.toDataURL('image/png').split(',')[1] ?? ''
+    const blob = new Blob(
+      [Uint8Array.from(atob(base64), char => char.charCodeAt(0))],
+      { type: 'image/png' }
+    )
+    return [200, blob, { 'x-captcha-id': Random.guid() }]
+  })
 }

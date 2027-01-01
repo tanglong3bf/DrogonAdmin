@@ -1,5 +1,7 @@
 #include "ModuleUpdateRequest.h"
 
+#include "common/exception/BusinessException.h"
+#include "common/util/ParamGetter.hpp"
 #include <drogon/HttpRequest.h>
 
 using namespace std;

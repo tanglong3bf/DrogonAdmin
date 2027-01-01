@@ -7,17 +7,21 @@ import UserDropdown from './UserDropdown.vue'
 const commonStore = useCommonStore()
 
 defineProps<{ menuExpand: boolean }>()
-const emit = defineEmits(['toggleMenu'])
+defineEmits(['toggleMenu'])
 
 /**
  * 解决横向滚动的问题
  */
-const scrollbarRef = ref()
-function handleScroll(e: any) {
+interface ElScrollbarInstance {
+  setScrollLeft: (left: number) => void
+  wrapRef: HTMLElement
+}
+const scrollbarRef = ref<ElScrollbarInstance>()
+function handleScroll(e: WheelEvent & { wheelDelta?: number }) {
   const wheelDelta = e.wheelDelta || -e.deltaY * 40
 
-  scrollbarRef.value.setScrollLeft(
-    scrollbarRef.value.wrapRef.scrollLeft - wheelDelta
+  scrollbarRef.value?.setScrollLeft(
+    (scrollbarRef.value?.wrapRef.scrollLeft ?? 0) - wheelDelta
   )
 }
 </script>
@@ -33,7 +37,8 @@ function handleScroll(e: any) {
       </div>
       <el-breadcrumb separator="/">
         <el-breadcrumb-item
-          v-for="item in commonStore.activePath"
+          v-for="(item, index) in commonStore.activePath"
+          :key="index"
           :to="{ path: item.path }"
         >
           {{ item.name }}
@@ -46,7 +51,7 @@ function handleScroll(e: any) {
   </div>
 
   <div id="worktab">
-    <el-scrollbar ref="scrollbarRef" @wheel.passive.pevent="handleScroll">
+    <el-scrollbar ref="scrollbarRef" @wheel.passive="handleScroll">
       <DgTabs />
     </el-scrollbar>
   </div>

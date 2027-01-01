@@ -429,7 +429,7 @@ const updateModuleBtn = (row: Module) => {
 /**
  * 表格内删除模块按钮
  */
-const deleteModuleBtn = async (moduleId: number) => {
+const deleteModuleBtn = (moduleId: number) => {
   const moduleToDelete = findOriginal(moduleShow.value, moduleId)
   if (moduleToDelete === undefined) {
     ElMessage.warning('模块不存在，无法删除')
@@ -439,14 +439,14 @@ const deleteModuleBtn = async (moduleId: number) => {
     ElMessage.warning('存在子模块，无法删除')
     return
   }
-  ElMessageBox.confirm(`请确认是否要删除 ${moduleToDelete.name} 模块`).then(
-    async () => {
-      await deleteModule(moduleToDelete.module_id, moduleToDelete.version)
-      ElMessage.success('删除成功')
-      await getModuleData()
-      queryParams.name = ''
-    }
-  )
+  void ElMessageBox.confirm(
+    `请确认是否要删除 ${moduleToDelete.name} 模块`
+  ).then(async () => {
+    await deleteModule(moduleToDelete.module_id, moduleToDelete.version)
+    ElMessage.success('删除成功')
+    await getModuleData()
+    queryParams.name = ''
+  })
 }
 
 /**
@@ -459,7 +459,7 @@ const actionsForm = ref<FormInstance>()
  */
 const sortableActionForm = reactive({
   module_id: 0, // 功能所属模块
-  version: -1 as number, // 模块乐观锁版本号
+  version: -1, // 模块乐观锁版本号
   actions: [] as Action[], // 本模块功能列表
   priorities: [] as ActionPriority[], // 本模块功能优先级
   dependencyActionIds: [] as number[], // 跨模块前置功能ID
@@ -748,8 +748,8 @@ const assignCancel = () => {
 /**
  * 提交功能分配
  */
-const assignSubmit = async () => {
-  actionsForm.value?.validate(async valid => {
+const assignSubmit = () => {
+  void actionsForm.value?.validate(async valid => {
     if (!valid) {
       ElMessage.error('请检查表单数据')
       return
@@ -778,7 +778,7 @@ const assignSubmit = async () => {
  * 检查数组中指定字段是否重复
  */
 const validateUnique = (field: 'name' | 'code', message: string) => {
-  return (_rule: any, value: string, callback: any) => {
+  return (_rule: unknown, value: string, callback: (error?: Error) => void) => {
     const list = sortableActionForm.actions
     // 找出所有相同值的项（排除空值）
     const duplicates = list.filter(item => item[field] && item[field] === value)
@@ -795,8 +795,8 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
   <!-- 过滤数据表单 -->
   <dg-card>
     <el-form
-      :model="queryParams"
       ref="queryForm"
+      :model="queryParams"
       :inline="true"
       label-width="68px"
     >
@@ -837,7 +837,7 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
     <el-table :data="moduleShow" row-key="module_id" default-expand-all>
       <el-table-column prop="name" label="模块名称" min-width="120px" />
       <el-table-column fixed="right" label="操作">
-        <template v-slot="{ row }">
+        <template #default="{ row }">
           <span
             v-if="!operationCodes(row).some(authStore.hasPermission)"
             style="color: #909399; font-size: 12px"
@@ -880,8 +880,8 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
   </dg-card>
   <!-- 新增/更新 对话框 -->
   <el-dialog
-    :title="dialogType ? '更新模块' : '新增模块'"
     v-model="dialogVisible"
+    :title="dialogType ? '更新模块' : '新增模块'"
     width="400px"
   >
     <el-form ref="moduleForm" :rules="rules" :model="module" label-width="80px">
@@ -921,9 +921,9 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
     </template>
   </el-dialog>
   <!-- 子模块排序对话框 -->
-  <el-dialog title="排序" v-model="sortDialogVisible" width="400px">
+  <el-dialog v-model="sortDialogVisible" title="排序" width="400px">
     <VueDraggable ref="drag" v-model="sortableData">
-      <div class="sort-item" v-for="item in sortableData">
+      <div v-for="item in sortableData" :key="item.module_id" class="sort-item">
         {{ item.name }}
       </div>
     </VueDraggable>
@@ -934,8 +934,8 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
   </el-dialog>
   <!-- 功能设置对话框 -->
   <el-dialog
-    title="设置功能"
     v-model="actionDialogVisible"
+    title="设置功能"
     width="650px"
     destroy-on-close
   >
@@ -1044,8 +1044,8 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
             v-model="action.has_data_permission"
             size="default"
             style="--el-switch-on-color: #13ce66; margin-left: 20px"
-            @change="changeActionDataPermission(action.action_id)"
             inline-prompt
+            @change="changeActionDataPermission(action.action_id)"
           />
           <el-button-group direction="horizontal" style="margin-left: 25px">
             <el-button
@@ -1076,11 +1076,11 @@ const validateUnique = (field: 'name' | 'code', message: string) => {
       </el-form>
       <div class="priority-canvas">
         <permission-priority-topology
+          v-model="sortableActionForm.priorities"
+          v-model:external-model-value="sortableActionForm.dependencyPriorities"
           :actions="sortableActionForm.actions"
           :external-actions="dependencyActions"
           :row-centers="allRowCenters"
-          v-model="sortableActionForm.priorities"
-          v-model:external-model-value="sortableActionForm.dependencyPriorities"
         />
       </div>
     </div>

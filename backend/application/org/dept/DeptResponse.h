@@ -1,6 +1,7 @@
 #pragma once
 
 #include "domain/org/dept/Dept.h"
+#include <drogon/HttpResponse.h>
 #include <jsoncpp/json/value.h>
 #include <string>
 #include <vector>
@@ -45,3 +46,9 @@ class DeptResponse
     DeptResponse *parent_;                        ///< 父部门
     std::vector<DeptResponse> children_;          ///< 子部门列表
 };
+
+namespace drogon
+{
+template <>
+HttpResponsePtr toResponse(const std::vector<DeptResponse> &response);
+}  // namespace drogon

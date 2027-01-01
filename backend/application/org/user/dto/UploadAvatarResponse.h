@@ -1,5 +1,6 @@
 #pragma once
 
+#include <drogon/HttpResponse.h>
 #include <json/value.h>
 #include <string_view>
 
@@ -18,3 +19,9 @@ struct UploadAvatarResponse
   private:
     std::string filePath_;  ///< 头像路径
 };
+
+namespace drogon
+{
+template <>
+HttpResponsePtr toResponse(const UploadAvatarResponse &response);
+}  // namespace drogon

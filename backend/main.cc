@@ -1,3 +1,4 @@
+#include "common/advices/Metrics.h"
 #include "common/advices/SecurityHeaders.h"
 #include "common/exception/BusinessException.h"
 #include "common/filter/EndpointPermissions.h"
@@ -60,6 +61,8 @@ int main(int argc, char *argv[])
 
     // 统一安全响应头与请求ID：静态头、X-Request-ID生成与注入、头像缓存豁免
     registerSecurityHeaders();
+
+    registerMetrics();
 
     const auto getAllowOrigin = []() -> unordered_set<string> & {
         static auto config = app().getCustomConfig();
@@ -129,31 +132,47 @@ int main(int argc, char *argv[])
 
             const auto *businessException =
                 dynamic_cast<const BusinessException *>(&e);
-            if (businessException != nullptr &&
-                static_cast<int>(businessException->getCode()) < 500)
+            // drogon 转换数字路径参数时抛出的异常，属客户端错误
+            const auto *outOfRange =
+                dynamic_cast<const std::out_of_range *>(&e);
+            const auto *invalidArg =
+                dynamic_cast<const std::invalid_argument *>(&e);
+
+            HttpStatusCode status;
+            std::string error;
+            if (businessException != nullptr)
+            {
+                // 业务异常文案约定不含敏感信息，直接透传
+                if (static_cast<int>(businessException->getCode()) < 500)
+                {
+                    LOG_WARN << ss.str();
+                }
+                else
+                {
+                    LOG_ERROR << ss.str();
+                }
+                status = businessException->getCode();
+                error = businessException->what();
+            }
+            else if (outOfRange != nullptr || invalidArg != nullptr)
             {
                 LOG_WARN << ss.str();
+                status = k400BadRequest;
+                error =
+                    outOfRange != nullptr ? "参数超出整数范围" : "参数格式错误";
             }
             else
             {
                 LOG_ERROR << ss.str();
+                status = k500InternalServerError;
+                error = "未知错误";
             }
 
-            if (businessException == nullptr)
-            {
-                Json::Value json;
-                json["code"] = -1;
-                json["error"] = "未知错误";
-                auto resp = HttpResponse::newHttpJsonResponse(json);
-                resp->setStatusCode(k500InternalServerError);
-                callback(resp);
-                return;
-            }
             Json::Value json;
             json["code"] = -1;
-            json["error"] = businessException->what();
+            json["error"] = error;
             auto resp = HttpResponse::newHttpJsonResponse(json);
-            resp->setStatusCode(businessException->getCode());
+            resp->setStatusCode(status);
             callback(resp);
         });
     /// @}

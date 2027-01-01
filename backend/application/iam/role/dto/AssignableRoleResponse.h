@@ -1,5 +1,6 @@
 #pragma once
 
+#include <drogon/HttpResponse.h>
 #include <jsoncpp/json/value.h>
 #include <string>
 #include <cstdint>
@@ -19,3 +20,9 @@ struct AssignableRoleResponse
     const std::string name_;      ///< 角色名称
     const std::int32_t version_;  ///< 乐观锁版本号
 };
+
+namespace drogon
+{
+template <>
+HttpResponsePtr toResponse(std::vector<AssignableRoleResponse> &&response);
+}  // namespace drogon

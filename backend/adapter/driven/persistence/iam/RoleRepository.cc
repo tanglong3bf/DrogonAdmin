@@ -45,7 +45,7 @@ Task<size_t> RoleRepository::countBelongDept(const std::int32_t deptId,
 {
     auto sql =
         sqlGenerator()->getSql("count_belong_dept", {{"dept_id", deptId}});
-    auto result = co_await dbClient->execSqlCoro(sql);
+    auto result = co_await execPreparedCoro(dbClient, sql);
     co_return result[0][0].as<size_t>();
 }
 
@@ -55,7 +55,7 @@ Task<vector<RoleDept>> RoleRepository::getExcludingDeptByDeptId(
 {
     auto sql = sqlGenerator()->getSql("get_excluding_dept_by_dept_id",
                                       {{"dept_id", deptId}});
-    auto result = co_await dbClient->execSqlCoro(sql);
+    auto result = co_await execPreparedCoro(dbClient, sql);
     vector<SysRoleDept> sysRoleDeptList;
     for (const auto &row : result)
     {
@@ -166,7 +166,7 @@ Task<> RoleRepository::save(Role &role) const
 
             const auto sql = sqlGenerator()->getSql("multi_insert_role_dept",
                                                     {{"data", data}});
-            co_await trans->execSqlCoro(sql);
+            co_await execPreparedCoro(trans, sql);
             co_return;
         }
         case ChangingStatus::DELETED:
@@ -221,9 +221,8 @@ Task<> RoleRepository::save(Role &role) const
             SysRole sysRole = static_cast<SysRole>(role);
 
             Json::Value json = sysRole.toJson();
-            string sql =
-                sqlGenerator()->getSql("update_role", {{"data", json}});
-            const auto result = co_await trans->execSqlCoro(sql);
+            auto sql = sqlGenerator()->getSql("update_role", {{"data", json}});
+            const auto result = co_await execPreparedCoro(trans, sql);
             if (result.affectedRows() != 1)
             {
                 trans->rollback();
@@ -261,7 +260,7 @@ Task<> RoleRepository::save(Role &role) const
                 auto insertSql =
                     sqlGenerator()->getSql("multi_insert_role_dept",
                                            {{"data", newDepts}});
-                co_await trans->execSqlCoro(insertSql);
+                co_await execPreparedCoro(trans, insertSql);
             }
             if (deleteDeptIds.size() > 0)
             {
@@ -446,13 +445,13 @@ Task<> RoleRepository::savePermissions(const Role &role,
     {
         const auto sql = sqlGenerator()->getSql("multi_insert_permission",
                                                 {{"data", toInsert}});
-        co_await trans->execSqlCoro(sql);
+        co_await execPreparedCoro(trans, sql);
     }
     if (toUpdate.size() > 0)
     {
         const auto sql = sqlGenerator()->getSql("multi_update_permission",
                                                 {{"data", toUpdate}});
-        co_await trans->execSqlCoro(sql);
+        co_await execPreparedCoro(trans, sql);
     }
 
     if (!deletedActionIds.empty())

@@ -3,6 +3,7 @@
 #include "ActionRequest.h"
 #include "PriorityRequest.h"
 #include <json/value.h>
+#include <drogon/HttpRequest.h>
 
 class ActionUpdateRequest
 {
@@ -23,3 +24,9 @@ class ActionUpdateRequest
     std::vector<std::int32_t> dependencyActionIds_;      ///< 跨模块前置功能ID
     std::vector<PriorityRequest> dependencyPriorities_;  ///< 跨模块依赖连线
 };
+
+namespace drogon
+{
+template <>
+ActionUpdateRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

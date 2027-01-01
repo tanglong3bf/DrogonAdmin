@@ -1,5 +1,7 @@
 #include "ModuleController.h"
 
+#include "common/util/ParamUtils.hpp"
+
 using namespace drogon;
 
 Task<HttpResponsePtr> ModuleController::getModuleTree(

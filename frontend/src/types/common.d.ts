@@ -6,7 +6,7 @@ export interface ResponseBody<T> {
   message?: string | string[]
   warning?: string | string[]
   error?: string | string[]
-  code?: int
+  code?: number
 }
 
 /**

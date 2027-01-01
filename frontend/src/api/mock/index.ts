@@ -1,4 +1,4 @@
-import { mock } from '@/utils/request'
+import { mock } from './adapter'
 
 // mock
 import './auth'

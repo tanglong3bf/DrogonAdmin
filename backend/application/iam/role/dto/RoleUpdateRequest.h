@@ -1,9 +1,10 @@
 #pragma once
 
-#include "common/util/ParamGetter.hpp"
 #include "domain/iam/role/RelationType.h"
 #include "domain/iam/role/QuotaType.h"
+#include "common/util/NullableValue.hpp"
 #include "common/util/Utilities.hpp"
+#include <drogon/HttpRequest.h>
 #include <jsoncpp/json/value.h>
 
 /**
@@ -33,3 +34,9 @@ struct RoleUpdateRequest
     std::int32_t version_;                         ///< 乐观锁版本号
     std::optional<std::vector<int32_t>> deptIds_;  ///< 关联部门
 };
+
+namespace drogon
+{
+template <>
+RoleUpdateRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

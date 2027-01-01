@@ -3,6 +3,7 @@
 #include "common/util/Utilities.hpp"
 #include "domain/iam/menu/Menu.h"
 #include <jsoncpp/json/value.h>
+#include <drogon/HttpRequest.h>
 #include <optional>
 
 /**
@@ -32,3 +33,9 @@ struct MenuUpdateRequest
     drogon_admin::util::NullableValue<int32_t> actionId_;       ///< 所需功能ID
     std::int32_t version_;  ///< 乐观锁版本号
 };
+
+namespace drogon
+{
+template <>
+MenuUpdateRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

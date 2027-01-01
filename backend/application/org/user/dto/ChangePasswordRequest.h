@@ -2,6 +2,7 @@
 
 #include "common/util/Utilities.hpp"
 #include <json/value.h>
+#include <drogon/HttpRequest.h>
 #include <string>
 
 /**
@@ -22,3 +23,9 @@ struct ChangePasswordRequest
     std::string newPassword_;  ///< 新密码
     std::int32_t version_;     ///< 乐观锁版本号
 };
+
+namespace drogon
+{
+template <>
+ChangePasswordRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

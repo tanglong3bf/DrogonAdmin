@@ -87,7 +87,7 @@ const roleList = ref<RoleOption[]>([])
 onMounted(async () => {
   deptTree.value = await getDeptTree()
   resetQuery()
-  handleQuery()
+  void handleQuery()
 })
 
 /**
@@ -95,7 +95,7 @@ onMounted(async () => {
  */
 const handleSizeChange = (size: number) => {
   queryParams.page_size = size
-  handleQuery()
+  void handleQuery()
 }
 
 /**
@@ -103,7 +103,7 @@ const handleSizeChange = (size: number) => {
  */
 const handleCurrentChange = (page: number) => {
   queryParams.page = page
-  handleQuery()
+  void handleQuery()
 }
 
 /**
@@ -132,6 +132,12 @@ const rules = reactive<FormRules<UserFormData>>({
     {
       required: true,
       message: '请输入用户名',
+      trigger: 'blur'
+    },
+    {
+      min: 6,
+      max: 20,
+      message: '用户名长度6-20位',
       trigger: 'blur'
     },
     {
@@ -236,77 +242,79 @@ const userOriginalId = ref(0)
  * 提交新增/更新用户表单
  */
 const submit = (form?: FormInstance) => {
-  form?.validate(async (valid: boolean, fields? /*:ValidateFieldsError*/) => {
-    if (!valid) {
-      // 弹出错误信息
-      for (const key in fields) {
-        ElMessage.error(fields[key][0].message)
+  void form?.validate(
+    async (valid: boolean, fields? /*:ValidateFieldsError*/) => {
+      if (!valid) {
+        // 弹出错误信息
+        for (const key in fields) {
+          ElMessage.error(fields[key][0].message)
+        }
+        return
       }
-      return
-    }
-    // 新增
-    if (dialogType.value === DialogType.ADD) {
-      if (user.phone_number === '') {
-        user.phone_number = undefined
+      // 新增
+      if (dialogType.value === DialogType.ADD) {
+        if (user.phone_number === '') {
+          user.phone_number = undefined
+        }
+        if (user.email === '') {
+          user.email = undefined
+        }
+        if (user.role_ids && user.role_ids.length === 0) {
+          user.role_ids = undefined
+        }
+        const data: NewUserData = {
+          username: user.username!.toLowerCase(),
+          nickname: user.nickname!,
+          sex: user.sex!,
+          dept_id: user.dept_id!,
+          phone_number: user.phone_number,
+          email: user.email,
+          status: user.status!,
+          role_ids: user.role_ids
+        }
+        await newUser(data)
+        await handleQuery()
+        dialogVisible.value = false
+        resetUserForm()
       }
-      if (user.email === '') {
-        user.email = undefined
-      }
-      if (user.role_ids && user.role_ids.length === 0) {
-        user.role_ids = undefined
-      }
-      const data: NewUserData = {
-        username: user.username!,
-        nickname: user.nickname!,
-        sex: user.sex!,
-        dept_id: user.dept_id!,
-        phone_number: user.phone_number,
-        email: user.email,
-        status: user.status!,
-        role_ids: user.role_ids
-      }
-      await newUser(data)
-      await handleQuery()
-      dialogVisible.value = false
-      resetUserForm()
-    }
-    // 更新
-    else {
-      console.log(user)
-      const oldUser = userList.value.find(
-        item => item.user_id === userOriginalId.value
-      )
-      console.log(oldUser)
+      // 更新
+      else {
+        console.log(user)
+        const oldUser = userList.value.find(
+          item => item.user_id === userOriginalId.value
+        )
+        console.log(oldUser)
 
-      // 比较 user 与 oldUser
-      const nicknameChanged = user.nickname !== oldUser?.nickname
-      const sexChanged = user.sex !== oldUser?.sex
-      const deptIdChanged = user.dept_id !== oldUser?.dept_id
-      const phoneNumberChanged = user.phone_number !== oldUser?.phone_number
-      const emailChanged = user.email !== oldUser?.email
-      const statusChanged = user.status !== oldUser?.status
+        // 比较 user 与 oldUser
+        const nicknameChanged = user.nickname !== oldUser?.nickname
+        const sexChanged = user.sex !== oldUser?.sex
+        const deptIdChanged = user.dept_id !== oldUser?.dept_id
+        const phoneNumberChanged = user.phone_number !== oldUser?.phone_number
+        const emailChanged = user.email !== oldUser?.email
+        const statusChanged = user.status !== oldUser?.status
 
-      // 构造参数
-      const data: UpdateUserData = {
-        nickname: nicknameChanged ? user.nickname : undefined,
-        sex: sexChanged ? user.sex : undefined,
-        dept_id: deptIdChanged ? user.dept_id : undefined,
-        phone_number: phoneNumberChanged
-          ? user.phone_number
+        // 构造参数
+        const data: UpdateUserData = {
+          nickname: nicknameChanged ? user.nickname : undefined,
+          sex: sexChanged ? user.sex : undefined,
+          dept_id: deptIdChanged ? user.dept_id : undefined,
+          phone_number: phoneNumberChanged
             ? user.phone_number
-            : null
-          : undefined,
-        email: emailChanged ? (user.email ? user.email : null) : undefined,
-        status: statusChanged ? user.status : undefined,
-        version: user.version!,
-        role_ids: user.role_ids
-      }
+              ? user.phone_number
+              : null
+            : undefined,
+          email: emailChanged ? (user.email ? user.email : null) : undefined,
+          status: statusChanged ? user.status : undefined,
+          version: user.version!,
+          role_ids: user.role_ids
+        }
 
-      await updateUser(user.user_id!, data)
-      await handleQuery()
-      dialogVisible.value = false
+        await updateUser(user.user_id!, data)
+        await handleQuery()
+        dialogVisible.value = false
+      }
     }
-  })
+  )
 }
 
 /**
@@ -348,15 +356,19 @@ const deleteUserBtn = async (userId: number) => {
         type: 'warning'
       }
     )
-    const version = userList.value.find(
-      item => item.user_id === userId
-    )?.version!
-    await deleteUser(userId, version)
+    const userToDelete = userList.value.find(item => item.user_id === userId)
+    if (userToDelete === undefined) {
+      ElMessage.warning('用户不存在，无法删除')
+      return
+    }
+    await deleteUser(userId, userToDelete.version)
     ElMessage.success('删除成功')
     queryParams.page = 1
     resetQuery()
     await handleQuery()
-  } catch (_ignore) {}
+  } catch (_ignore) {
+    // 删除取消或后端拒绝时静默处理
+  }
 }
 </script>
 
@@ -364,8 +376,8 @@ const deleteUserBtn = async (userId: number) => {
   <!-- 过滤数据表单 -->
   <dg-card>
     <el-form
-      :model="queryParams"
       ref="queryForm"
+      :model="queryParams"
       :inline="true"
       label-width="68px"
     >
@@ -390,9 +402,9 @@ const deleteUserBtn = async (userId: number) => {
           clearable
           style="width: 173px"
         >
-          <el-option label="保密" :value="0" :key="0" />
-          <el-option label="男" :value="1" :key="1" />
-          <el-option label="女" :value="2" :key="2" />
+          <el-option :key="0" label="保密" :value="0" />
+          <el-option :key="1" label="男" :value="1" />
+          <el-option :key="2" label="女" :value="2" />
         </el-select>
       </el-form-item>
       <el-form-item label="所属部门">
@@ -465,21 +477,21 @@ const deleteUserBtn = async (userId: number) => {
       <el-table-column prop="username" label="用户名" min-width="120px" />
       <el-table-column prop="nickname" label="昵称" min-width="120px" />
       <el-table-column prop="sex" label="性别" min-width="120px">
-        <template v-slot="{ row }">
+        <template #default="{ row }">
           <span v-if="row.sex === 0">保密</span>
           <span v-else-if="row.sex === 1">男</span>
           <span v-else-if="row.sex === 2">女</span>
         </template>
       </el-table-column>
       <el-table-column prop="status" label="状态" min-width="120px">
-        <template v-slot="{ row }">
+        <template #default="{ row }">
           <span v-if="row.status === 0">正常</span>
           <span v-else-if="row.status === 1">禁用</span>
         </template>
       </el-table-column>
       <!-- 操作列 -->
       <el-table-column fixed="right" label="操作" min-width="256px">
-        <template v-slot="{ row }">
+        <template #default="{ row }">
           <span
             v-if="!hasOperationPermission"
             style="color: #909399; font-size: 12px"
@@ -515,8 +527,8 @@ const deleteUserBtn = async (userId: number) => {
   />
   <!-- 新增/更新 对话框 -->
   <el-dialog
-    :title="dialogType === DialogType.UPDATE ? '更新用户' : '新增用户'"
     v-model="dialogVisible"
+    :title="dialogType === DialogType.UPDATE ? '更新用户' : '新增用户'"
     width="650px"
   >
     <el-form ref="userForm" :rules="rules" :model="user" label-width="100px">

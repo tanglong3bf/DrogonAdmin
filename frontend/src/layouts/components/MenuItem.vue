@@ -9,6 +9,7 @@ defineProps<{ list: Menu[] }>()
   <template v-for="item in list">
     <el-menu-item
       v-if="!item.children || item.children.length === 0"
+      :key="item.menu_id"
       :index="item.path"
     >
       <el-icon v-if="item.icon"><Icon :icon="item.icon" /></el-icon>
@@ -16,7 +17,7 @@ defineProps<{ list: Menu[] }>()
         item.name
       }}</span>
     </el-menu-item>
-    <el-sub-menu v-else :index="item.index">
+    <el-sub-menu v-else :key="item.menu_id" :index="item.index">
       <template #title>
         <el-icon v-if="item.icon"><Icon :icon="item.icon" /></el-icon>
         <span :style="{ marginLeft: item.icon ? 0 : '29px' }">{{

@@ -1,5 +1,7 @@
 #include "RoleService.h"
 
+#include "common/exception/BusinessException.h"
+
 using namespace std;
 using namespace drogon;
 using namespace drogon::orm;

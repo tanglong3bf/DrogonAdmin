@@ -1,5 +1,5 @@
 import { Random } from 'mockjs'
-import { mock } from '@/utils/request'
+import { mock } from './adapter'
 import mockConfig from './mock.config.json'
 import type { AxiosRequestConfig } from 'axios'
 import { ResponseBody } from '@/types/common'
@@ -11,12 +11,18 @@ import { UploadAvatarResponse } from '@/types/user'
 if (mockConfig.user_center.update_basic_info) {
   mock
     .onPatch('/user_center/basic_info')
-    .reply((config: AxiosRequestConfig): [number, ResponseBody<any>?] => {
+    .reply((config: AxiosRequestConfig): [number, ResponseBody<unknown>?] => {
       console.log(config)
-      if (config.data === undefined || config.data.length === 0) {
+      const body = config.data as string | undefined
+      if (body === undefined || body.length === 0) {
         return [400, { code: -1, error: '请求体缺少要修改的数据' }]
       }
-      const { nickname, sex, phone_number, email } = JSON.parse(config.data)
+      const { nickname, sex, phone_number, email } = JSON.parse(body) as {
+        nickname?: unknown
+        sex?: unknown
+        phone_number?: unknown
+        email?: unknown
+      }
       if (
         nickname === undefined &&
         sex === undefined &&
@@ -35,12 +41,16 @@ if (mockConfig.user_center.update_basic_info) {
 if (mockConfig.user_center.change_password) {
   mock
     .onPatch('/user_center/change_password')
-    .reply((config: AxiosRequestConfig): [number, ResponseBody<any>?] => {
+    .reply((config: AxiosRequestConfig): [number, ResponseBody<unknown>?] => {
       console.log(config)
-      if (config.data === undefined || config.data.length === 0) {
+      const body = config.data as string | undefined
+      if (body === undefined || body.length === 0) {
         return [400, { code: -1, error: '请求体缺少参数' }]
       }
-      const { oldPassword, newPassword } = JSON.parse(config.data)
+      const { oldPassword, newPassword } = JSON.parse(body) as {
+        oldPassword?: unknown
+        newPassword?: unknown
+      }
       if (oldPassword === undefined || newPassword === undefined) {
         return [400, { code: -1, error: '请求体缺少必备参数' }]
       }

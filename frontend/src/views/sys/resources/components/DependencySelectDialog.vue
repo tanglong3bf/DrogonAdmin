@@ -65,8 +65,8 @@ const handleConfirm = () => {
 
 <template>
   <el-dialog
-    title="添加跨模块前置功能"
     v-model="visible"
+    title="添加跨模块前置功能"
     width="560px"
     append-to-body
     destroy-on-close

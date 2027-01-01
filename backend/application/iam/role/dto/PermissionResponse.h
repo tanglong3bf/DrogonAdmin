@@ -2,9 +2,9 @@
 
 #include <drogon/HttpResponse.h>
 #include <json/value.h>
-#include <cstdint>
 #include <string>
 #include <string_view>
+#include <cstdint>
 
 /**
  * @brief 权限配置响应（角色在某模块下的功能权限）
@@ -34,3 +34,9 @@ struct PermissionResponse
     bool enabled_;
     std::int16_t scope_;
 };
+
+namespace drogon
+{
+template <>
+HttpResponsePtr toResponse(const std::vector<PermissionResponse> &response);
+}  // namespace drogon

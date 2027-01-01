@@ -1,6 +1,8 @@
 import pytest
 import requests
 import yaml
+import json
+import base64
 from jsonpath_ng import parse
 from pathlib import Path
 import psycopg2
@@ -204,6 +206,32 @@ _VAR_PATTERN = re.compile(r"\$\{(\w+)\}")
 var_pool: Dict[str, Any] = {}
 
 
+def load_cors_allow_origin() -> str:
+    """
+    读取 backend 配置中 custom_config.allowOrigin 首项，
+    供 CORS 契约用例使用
+    """
+    backend_dir = Path(__file__).parent.parent / "backend"
+    cfg_path = backend_dir / "build" / "config.json"
+    if not cfg_path.exists():
+        cfg_path = backend_dir / "config.json"
+    text = cfg_path.read_text(encoding="utf-8")
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"//[^\n]*", "", text)
+    try:
+        config = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise RuntimeError(f"解析 {cfg_path} 失败：{e}")
+    origins = config.get("custom_config", {}).get("allowOrigin", [])
+    if not origins:
+        raise RuntimeError(f"{cfg_path} 中 custom_config.allowOrigin 为空")
+    return origins[0]
+
+
+# CORS 契约用例的白名单来源
+var_pool["cors_allow_origin"] = load_cors_allow_origin()
+
+
 def replace_vars(data: Any, pool: Dict[str, Any]) -> Any:
     """
     递归替换数据中的 ${变量名} 占位符
@@ -227,6 +255,7 @@ def replace_vars(data: Any, pool: Dict[str, Any]) -> Any:
         return data
 
 
+USE_HEALTH = True        # 是否使用 health 模块用例（健康检查）
 USE_AUTH = True          # 是否使用 auth 模块用例
 USE_DEPT = True          # 是否使用 dept 模块用例
 USE_ROLE = True          # 是否使用 role 模块用例
@@ -235,9 +264,11 @@ USE_USER_CENTER = True   # 是否使用 user_center 模块用例
 USE_MODULE = True        # 是否使用 module 模块用例
 USE_MENU = True          # 是否使用 menu 模块用例
 USE_PERMISSION = True    # 是否使用 permission 模块用例
+USE_CONTRACT = True      # 是否使用 contract 模块用例（响应契约）
 
 
 module_configs = [
+    ("cases/health_test_case.yaml", "health_cases", USE_HEALTH),
     ("cases/auth_test_case.yaml", "auth_cases", USE_AUTH),
     ("cases/dept_test_case.yaml", "dept_cases", USE_DEPT),
     ("cases/role_test_case.yaml", "role_cases", USE_ROLE),
@@ -246,6 +277,7 @@ module_configs = [
     ("cases/module_test_case.yaml", "module_cases", USE_MODULE),
     ("cases/menu_test_case.yaml", "menu_cases", USE_MENU),
     ("cases/permission_test_case.yaml", "permission_cases", USE_PERMISSION),
+    ("cases/contract_test_case.yaml", "contract_cases", USE_CONTRACT),
 ]
 
 
@@ -304,22 +336,54 @@ def test_dept_cases(case_item):
     params = replace_vars(case_item.get("params", {}), var_pool)
     req_json = replace_vars(case_item.get("json", {}), var_pool)
 
-    # 发起请求
-    resp = requests.request(
-        url=url,
-        method=method,
-        headers=headers,
-        params=params,
-        json=req_json
-    )
+    # 可选：用例自定义请求头
+    headers.update(replace_vars(case_item.get("req_headers", {}), var_pool))
+
+    # 发起请求；files 与 json 互斥
+    files_spec = case_item.get("files")
+    if files_spec:
+        files = {
+            name: (spec["filename"],
+                   base64.b64decode(spec["content_base64"]),
+                   spec.get("content_type"))
+            for name, spec in files_spec.items()
+        }
+        resp = requests.request(
+            url=url,
+            method=method,
+            headers=headers,
+            params=params,
+            files=files,
+        )
+    else:
+        resp = requests.request(
+            url=url,
+            method=method,
+            headers=headers,
+            params=params,
+            json=req_json
+        )
 
     # 检查响应状态码
     assert resp.status_code == case_item["expect"]["status_code"]
 
+    # 响应头断言：$nonempty 存在且非空，$absent 不存在，其余为精确匹配
+    if "headers" in case_item["expect"]:
+        for name, expect_value in replace_vars(
+                case_item["expect"]["headers"], var_pool).items():
+            actual = resp.headers.get(name, "")
+            if expect_value == "$nonempty":
+                assert actual, f"响应头 [{name}] 应存在且非空"
+            elif expect_value == "$absent":
+                assert not actual, f"响应头 [{name}] 不应存在，实际：{actual}"
+            else:
+                assert actual == expect_value, f"响应头 [{name}] 断言失败！预期：{
+                    expect_value}，实际：{actual}"
+
     # json响应体
     res_json = None
-    # 仅在需要检查json时才获取响应体
-    if "validate_schema" in case_item and case_item["validate_schema"] or "assert_jsonpath" in case_item["expect"]:
+    # 仅在需要检查json或提取变量时才获取响应体
+    if case_item.get("validate_schema") or "assert_jsonpath" in case_item["expect"] or "extract" in case_item:
         try:
             res_json = resp.json()
         except Exception:

@@ -12,7 +12,7 @@ export interface Role {
   role_id: number
   name: string
   code: string
-  description: string
+  description?: string
   quota_type: QuotaType
   user_quota?: number
   relation_type: RelationType

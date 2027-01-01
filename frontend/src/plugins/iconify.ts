@@ -22,18 +22,18 @@ import tdesign from '@iconify-json/tdesign/icons.json'
  * 因此必须显式注册集合，让这些前缀从本地解析。
  */
 export const iconCollections: IconifyJSON[] = [
-  fa6Solid as IconifyJSON,
-  ep as IconifyJSON,
-  fluentMdl2 as IconifyJSON,
-  ion as IconifyJSON,
-  ix as IconifyJSON,
-  mdi as IconifyJSON,
-  mingcute as IconifyJSON,
-  octicon as IconifyJSON,
+  fa6Solid,
+  ep,
+  fluentMdl2,
+  ion,
+  ix,
+  mdi,
+  mingcute,
+  octicon,
   ph as IconifyJSON,
-  prime as IconifyJSON,
-  ri as IconifyJSON,
-  tdesign as IconifyJSON
+  prime,
+  ri,
+  tdesign
 ]
 
 for (const collection of iconCollections) {

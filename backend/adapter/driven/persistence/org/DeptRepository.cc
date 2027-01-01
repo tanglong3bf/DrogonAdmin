@@ -39,7 +39,7 @@ Task<std::optional<std::int32_t>> DeptRepository::getMaxSubDeptSortNum(
     const auto sql =
         sqlGenerator()->getSql("get_max_sub_dept_sort_num", paramList);
 
-    const auto dbResult = co_await dbClient->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(dbClient, sql);
     if (dbResult[0][0].isNull())
     {
         co_return std::nullopt;
@@ -206,7 +206,7 @@ Task<> DeptRepository::multiSave(const vector<Dept> &depts,
                                          {"version_list", versionList}});
 
     auto trans = co_await dbClient->newTransactionCoro();
-    const auto result = co_await trans->execSqlCoro(sql);
+    const auto result = co_await execPreparedCoro(trans, sql);
     if (result.affectedRows() < depts.size())
     {
         trans->rollback();

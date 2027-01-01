@@ -1,5 +1,5 @@
 import { mock as RawMock } from 'mockjs'
-import { mock } from '@/utils/request'
+import { mock } from './adapter'
 import mockConfig from './mock.config.json'
 import type { AxiosRequestConfig } from 'axios'
 import { PaginatedResponse, ResponseBody } from '@/types/common'
@@ -17,7 +17,7 @@ if (mockConfig.user.get_user_list) {
       ): [number, ResponseBody<PaginatedResponse<User>>] => {
         console.log(config)
 
-        const userList = RawMock({
+        const { list: userList } = RawMock({
           'list|10': [
             {
               'user_id|+1': 1, // 从 1 开始递增
@@ -31,7 +31,7 @@ if (mockConfig.user.get_user_list) {
               'status|1': [0, 1]
             }
           ]
-        }).list
+        }) as { list: PaginatedResponse<User>['list'] }
 
         return [
           200,
@@ -53,7 +53,7 @@ if (mockConfig.user.get_user_list) {
  */
 if (mockConfig.user.new_user) {
   mock.onPost('/user').reply((config: AxiosRequestConfig): [number] => {
-    const data = JSON.parse(config.data)
+    const data = JSON.parse(config.data as string) as unknown
     console.log('新增用户', data)
 
     return [201]
@@ -67,7 +67,7 @@ if (mockConfig.user.update_user) {
   mock
     .onPatch(/^\/user\/[1-9]\d*$/)
     .reply((config: AxiosRequestConfig): [number] => {
-      const data = JSON.parse(config.data)
+      const data = JSON.parse(config.data as string) as unknown
       console.log('更新用户', data)
 
       return [204]

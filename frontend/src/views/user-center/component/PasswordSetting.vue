@@ -142,30 +142,30 @@ const changePasswordBtn = async (formEl?: FormInstance) => {
 
 <template>
   <el-form
+    ref="formRef"
     :model="formData"
     :rules="rules"
     label-width="auto"
     label-position="top"
-    ref="formRef"
   >
     <el-form-item label="旧密码" prop="old_password">
       <el-input
-        type="password"
         v-model="formData.old_password"
+        type="password"
         placeholder="请输入旧密码"
       />
     </el-form-item>
     <el-form-item label="旧密码（确认）" prop="old_password2">
       <el-input
-        type="password"
         v-model="formData.old_password2"
+        type="password"
         placeholder="请再次输入旧密码"
       />
     </el-form-item>
     <el-form-item label="新密码" prop="new_password">
       <el-input
-        type="password"
         v-model="formData.new_password"
+        type="password"
         placeholder="请输入新密码"
       />
     </el-form-item>

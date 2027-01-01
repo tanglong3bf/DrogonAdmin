@@ -4,6 +4,7 @@
 #include "domain/iam/role/QuotaType.h"
 #include "common/util/Utilities.hpp"
 #include <jsoncpp/json/value.h>
+#include <drogon/HttpRequest.h>
 #include <optional>
 
 /**
@@ -41,3 +42,9 @@ struct RoleCreateRequest
     RelationType relationType_;                         ///< 关联类型
     std::optional<std::vector<std::int32_t>> deptIds_;  ///< 关联部门
 };
+
+namespace drogon
+{
+template <>
+RoleCreateRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

@@ -6,6 +6,7 @@
 #include "common/util/Utilities.hpp"
 #include "common/util/ParamGetter.hpp"
 #include <jsoncpp/json/value.h>
+#include <drogon/HttpRequest.h>
 #include <optional>
 
 /**
@@ -29,3 +30,9 @@ struct UserInfoUpdateRequest
     drogon_admin::util::NullableValue<Email> email_;              ///< 邮箱
     std::int32_t version_;  ///< 乐观锁版本号
 };
+
+namespace drogon
+{
+template <>
+UserInfoUpdateRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

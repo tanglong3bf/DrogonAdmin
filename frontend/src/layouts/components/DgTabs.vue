@@ -21,7 +21,7 @@ function closePage(page: PageItem) {
   // 返回为非-1，表明关闭的是正在浏览的页面，需要跳转
   if (newIndex !== -1) {
     const newPath = pageList.value[newIndex].path
-    router.push(newPath)
+    void router.push(newPath)
   }
 }
 </script>
@@ -29,8 +29,9 @@ function closePage(page: PageItem) {
 <template>
   <ul class="tabs">
     <li
-      class="tab"
       v-for="page in pageList"
+      :key="page.path"
+      class="tab"
       :class="{ active: page.path === activePage }"
       :style="{
         'padding-right':
@@ -40,8 +41,8 @@ function closePage(page: PageItem) {
     >
       {{ page.name }}
       <el-icon
-        class="close"
         v-if="pageList.length > 1 && page.path !== '/home'"
+        class="close"
         @click.stop="closePage(page)"
       >
         <Close />

@@ -8,7 +8,11 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "type-check": "vue-tsc --build --force"
+    "type-check": "vue-tsc --build --force",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
@@ -26,11 +30,9 @@
     "@iconify-json/tdesign": "^1.2.20",
     "@iconify/vue": "^5.0.0",
     "axios": "^1.13.2",
-    "axios-mock-adapter": "^2.1.0",
     "echarts": "^6.0.0",
     "element-plus": "^2.13.0",
     "iconify-icon": "^3.0.2",
-    "mockjs": "^1.1.0",
     "pinia": "^3.0.4",
     "pinia-plugin-persistedstate": "^4.7.1",
     "ramda": "^0.32.0",
@@ -39,17 +41,27 @@
     "vue-router": "^4.6.4"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/axios-mock-adapter": "^1.10.4",
     "@types/mockjs": "^1.0.10",
     "@types/ramda": "^0.31.1",
     "@types/sortablejs": "^1.15.0",
     "@vitejs/plugin-vue": "^6.0.3",
+    "axios-mock-adapter": "^2.1.0",
+    "eslint": "^9",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^17.15.1",
+    "mockjs": "^1.1.0",
+    "prettier": "^3.10.3",
     "sass-embedded": "^1.97.1",
     "typescript": "~5.9.0",
+    "typescript-eslint": "^8.77.0",
     "unplugin-auto-import": "^20.3.0",
     "unplugin-vue-components": "^30.0.0",
     "vite": "^7.3.0",
     "vite-plugin-purge-icons": "^0.10.0",
+    "vue-eslint-parser": "^10.5.1",
     "vue-tsc": "^3.3.14"
   }
 }

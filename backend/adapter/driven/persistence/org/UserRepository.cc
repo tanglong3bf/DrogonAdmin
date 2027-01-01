@@ -80,7 +80,7 @@ Task<> UserRepository::save(User &user) const
                 const auto sql =
                     sqlGenerator()->getSql("multi_insert_user_role",
                                            {{"data", data}});
-                co_await trans->execSqlCoro(sql);
+                co_await execPreparedCoro(trans, sql);
             }
             co_return;
         }
@@ -90,9 +90,8 @@ Task<> UserRepository::save(User &user) const
             const auto model = static_cast<SysUser>(user);
 
             Json::Value data = model.toJson();
-            string sql =
-                sqlGenerator()->getSql("update_user", {{"data", data}});
-            const auto result = co_await trans->execSqlCoro(sql);
+            auto sql = sqlGenerator()->getSql("update_user", {{"data", data}});
+            const auto result = co_await execPreparedCoro(trans, sql);
             if (result.affectedRows() != 1)
             {
                 trans->rollback();
@@ -128,7 +127,7 @@ Task<> UserRepository::save(User &user) const
                 const auto insertSql =
                     sqlGenerator()->getSql("multi_insert_user_role",
                                            {{"data", toInsert}});
-                co_await trans->execSqlCoro(insertSql);
+                co_await execPreparedCoro(trans, insertSql);
             }
             if (deleteRoleIds.size() > 0)
             {
@@ -243,7 +242,7 @@ Task<unordered_map<int32_t, size_t>> UserRepository::countByDeptAndRoles(
     const auto sql =
         sqlGenerator()->getSql("count_user_by_dept_and_roles", param);
     // used_count, ur.role_id
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
     unordered_map<int32_t, size_t> result;
     for (const auto &row : dbResult)
     {
@@ -264,7 +263,7 @@ Task<map<int32_t, size_t>> UserRepository::countByRoleList(
     param["role_ids"] = roleIdsJson;
     const auto sql = sqlGenerator()->getSql("count_user_by_role_list", param);
     // used_count, ur.role_id
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
     std::map<int32_t, size_t> result;
     for (const auto &row : dbResult)
     {
@@ -279,7 +278,7 @@ Task<unordered_map<int32_t, size_t>> UserRepository::
     const auto sql =
         sqlGenerator()->getSql("count_users_with_role_per_department",
                                {{"role_id", roleId}});
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
     unordered_map<int32_t, size_t> result;
     for (const auto &row : dbResult)
     {
@@ -302,7 +301,7 @@ Task<size_t> UserRepository::countByRoleNotInDepts(
     param["dept_ids"] = deptIdsJson;
     const auto sql =
         sqlGenerator()->getSql("count_user_by_role_not_in_depts", param);
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
     co_return dbResult[0][0].as<size_t>();
 }
 
@@ -320,7 +319,7 @@ Task<size_t> UserRepository::countByRoleInDepts(
     param["dept_ids"] = deptIdsJson;
     const auto sql =
         sqlGenerator()->getSql("count_user_by_role_in_depts", param);
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
     co_return dbResult[0][0].as<size_t>();
 }
 
@@ -338,7 +337,7 @@ Task<map<int32_t, size_t>> UserRepository::countUsersPerRoleInDepartment(
     param["role_ids"] = roleIdsJson;
     const auto sql =
         sqlGenerator()->getSql("count_users_per_role_in_department", param);
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
     map<int32_t, size_t> result;
     for (const auto &row : dbResult)
     {
@@ -350,37 +349,24 @@ Task<map<int32_t, size_t>> UserRepository::countUsersPerRoleInDepartment(
 Task<optional<User>> UserRepository::getByUsername(string_view username,
                                                    bool withRelation) const
 {
-    if (withRelation)
+    try
     {
-        auto query = Query<SysUser>("u").hasMany<SysUserRole>(
-            JoinOn("u.user_id", "ur.user_id"), "ur");
-
-        const auto userInDb = co_await relationQuery()->findByCoro(
-            query,
-            "u.username = '" + string(username) + "' AND u.deleted_by IS NULL");
-
-        if (userInDb.empty())
-        {
-            co_return nullopt;
-        }
-        const auto &[sysUser, sysUserRoles] = userInDb[0];
+        const auto sysUser = co_await userMapper().findOne(
+            Criteria{SysUser::Cols::_deleted_by, CompareOperator::IsNull} &&
+            Criteria{SysUser::Cols::_username, string(username)});
         User user{sysUser};
-        user.restoreRoles(sysUserRoles);
+        if (withRelation)
+        {
+            const auto sysUserRoles = co_await userRoleMapper().findBy(
+                Criteria{SysUserRole::Cols::_user_id,
+                         CompareOperator::EQ,
+                         sysUser.getValueOfUserId()});
+            user.restoreRoles(sysUserRoles);
+        }
         co_return user;
     }
-    else
+    catch (const UnexpectedRows & /* ignore */)
     {
-        try
-        {
-            const auto sysUser = co_await userMapper().findOne(
-                Criteria{SysUser::Cols::_deleted_by, CompareOperator::IsNull} &&
-                Criteria{SysUser::Cols::_username, username});
-            User user{sysUser};
-            co_return user;
-        }
-        catch (const UnexpectedRows & /* ignore */)
-        {
-            co_return nullopt;
-        }
+        co_return nullopt;
     }
 }

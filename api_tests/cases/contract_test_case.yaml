@@ -1,0 +1,106 @@
+contract_cases:
+  # 安全响应头 {{{
+  - name: 响应契约-安全响应头六件套
+    url: http://localhost:8000/captcha
+    method: GET
+    need_token: False
+    params: ''
+    expect:
+      status_code: 200
+      headers:
+        cache-control: no-store
+        content-security-policy: "default-src 'none'; frame-ancestors 'none'"
+        permissions-policy: "geolocation=(), camera=(), microphone=()"
+        x-content-type-options: nosniff
+        x-frame-options: DENY
+        x-request-id: $nonempty
+  - name: 响应契约-X-Request-ID上游透传
+    url: http://localhost:8000/captcha
+    method: GET
+    need_token: False
+    params: ''
+    req_headers:
+      x-request-id: contract-echo-42
+    expect:
+      status_code: 200
+      headers:
+        x-request-id: contract-echo-42
+  # }}}
+  # 401 认证方案声明 {{{
+  - name: 响应契约-401携带WWW-Authenticate声明Bearer
+    url: http://localhost:8000/user_center/me
+    method: GET
+    need_token: False
+    params: ''
+    expect:
+      status_code: 401
+      headers:
+        www-authenticate: Bearer
+      assert_jsonpath:
+        $.code: lt 0
+  # }}}
+  # CORS 预检 {{{
+  - name: 响应契约-CORS预检命中白名单回显完整授权头
+    url: http://localhost:8000/user
+    method: OPTIONS
+    need_token: False
+    params: ''
+    req_headers:
+      origin: ${cors_allow_origin}
+      access-control-request-method: GET
+    expect:
+      status_code: 200
+      headers:
+        access-control-allow-origin: ${cors_allow_origin}
+        access-control-allow-methods: GET,POST,PUT,DELETE,PATCH
+        access-control-allow-headers: "Authorization,content-type,x-captcha-id"
+        access-control-allow-credentials: "true"
+  - name: 响应契约-CORS预检非白名单origin不授予凭据
+    url: http://localhost:8000/captcha
+    method: OPTIONS
+    need_token: False
+    params: ''
+    req_headers:
+      origin: http://evil.contract.test
+      access-control-request-method: GET
+    expect:
+      status_code: 200
+      headers:
+        access-control-allow-credentials: $absent
+  # }}}
+  # 头像缓存豁免 {{{
+  - name: 响应契约-头像回读前置提取版本号
+    url: http://localhost:8000/user_center/me
+    method: GET
+    params: ''
+    extract:
+      me_version: $.data.version
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data.version: gt -1
+  - name: 响应契约-上传测试头像
+    url: http://localhost:8000/user_center/upload_avatar
+    method: POST
+    params:
+      version: ${me_version}
+    files:
+      avatar:
+        filename: contract_avatar.png
+        content_type: image/png
+        content_base64: iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==
+    extract:
+      avatar_path: $.data.file_path
+    expect:
+      status_code: 200
+  - name: 响应契约-uploads路径缓存头豁免为可缓存
+    url: http://localhost:8000${avatar_path}
+    method: GET
+    need_token: False
+    params: ''
+    expect:
+      status_code: 200
+      headers:
+        cache-control: public, max-age=86400
+  # }}}
+# vim: set foldmethod=marker foldlevel=0:

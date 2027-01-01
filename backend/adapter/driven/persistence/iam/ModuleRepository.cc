@@ -77,10 +77,10 @@ Task<> ModuleRepository::save(const Module &module,
         case ChangingStatus::UPDATED:
         {
             const auto sysModule = static_cast<SysModule>(module);
-            const string sql =
+            const auto sql =
                 sqlGenerator()->getSql("update_module",
                                        {{"data", sysModule.toJson()}});
-            const auto result = co_await dbClient->execSqlCoro(sql);
+            const auto result = co_await execPreparedCoro(dbClient, sql);
             if (result.affectedRows() != 1)
             {
                 throw BusinessException{"更新期间数据发生变化，更新失败"};
@@ -159,7 +159,7 @@ Task<optional<std::int32_t>> ModuleRepository::getMaxSubModuleSortNum(
     const auto sql =
         sqlGenerator()->getSql("get_max_sub_module_sort_num", paramList);
 
-    const auto dbResult = co_await dbClient->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(dbClient, sql);
     if (dbResult[0][0].isNull())
     {
         co_return std::nullopt;
@@ -219,7 +219,7 @@ Task<> ModuleRepository::multiSave(const vector<Module> &modules,
                                          {"version_list", versionList}});
 
     auto trans = co_await dbClient->newTransactionCoro();
-    const auto result = co_await trans->execSqlCoro(sql);
+    const auto result = co_await execPreparedCoro(trans, sql);
     if (result.affectedRows() < modules.size())
     {
         trans->rollback();
@@ -343,7 +343,7 @@ Task<Result> ModuleRepository::execMulti(const DbClientPtr &dbClient,
         data.append(row);
     }
     const auto sql = sqlGenerator()->getSql(sqlKey, {{"data", data}});
-    co_return co_await dbClient->execSqlCoro(sql);
+    co_return co_await execPreparedCoro(dbClient, sql);
 }
 
 Task<ModuleRepository::ActionIdMapping> ModuleRepository::saveActions(

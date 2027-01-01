@@ -1,0 +1,50 @@
+name: frontend
+
+on:
+  push:
+    branches: ['dev/*', 'master']
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend.yml'
+  # 验证稳定后再放开主分支与 PR 触发：
+  # pull_request:
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  type-check-and-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check menu component drift
+        run: python3 ../scripts/check_menu_components.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Lint
+        run: yarn lint
+
+      - name: Format check
+        run: yarn format:check
+
+      - name: Build
+        run: yarn build
+
+      - name: Type check
+        run: yarn type-check

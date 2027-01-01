@@ -1,5 +1,6 @@
 #include "ModuleService.h"
 
+#include "common/exception/BusinessException.h"
 #include "common/util/rangesUtils.hpp"
 #include <ranges>
 

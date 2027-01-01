@@ -1,11 +1,12 @@
 #pragma once
 
+#include "application/iam/menu/MenuResponse.h"
+#include "application/org/user/dto/UserResponse.h"
+#include <drogon/HttpResponse.h>
+#include <jsoncpp/json/value.h>
 #include <string>
 #include <utility>
 #include <vector>
-#include "application/iam/menu/MenuResponse.h"
-#include "application/org/user/dto/UserResponse.h"
-#include <jsoncpp/json/value.h>
 
 /**
  * @brief 用户登录响应数据封装类
@@ -42,3 +43,9 @@ class LoginResponse
     UserResponse user_;                   ///< 用户
     std::vector<MenuResponse> menuList_;  ///< 可访问的菜单树
 };
+
+namespace drogon
+{
+template <>
+HttpResponsePtr toResponse(const LoginResponse &response);
+}  // namespace drogon

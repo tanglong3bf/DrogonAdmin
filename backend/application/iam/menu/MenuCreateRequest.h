@@ -3,6 +3,7 @@
 #include "domain/iam/menu/Menu.h"
 #include "common/util/Utilities.hpp"
 #include <jsoncpp/json/value.h>
+#include <drogon/HttpRequest.h>
 #include <optional>
 
 /**
@@ -30,3 +31,9 @@ struct MenuCreateRequest
     std::optional<std::string> icon_;       ///< 图标
     std::optional<std::string> component_;  ///< 组件路径
 };
+
+namespace drogon
+{
+template <>
+MenuCreateRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

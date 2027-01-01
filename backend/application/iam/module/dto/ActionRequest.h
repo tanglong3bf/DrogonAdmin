@@ -2,6 +2,7 @@
 
 #include "common/util/Utilities.hpp"
 #include <json/value.h>
+#include <drogon/HttpRequest.h>
 
 class ActionRequest
 {
@@ -22,3 +23,9 @@ class ActionRequest
     bool hasDataPermission_;
     std::int32_t sortNum_;
 };
+
+namespace drogon
+{
+template <>
+ActionRequest fromRequest(const HttpRequest &req);
+}  // namespace drogon

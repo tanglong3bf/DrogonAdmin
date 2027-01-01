@@ -11,7 +11,6 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import type {
   Menu,
   MenuFormData,
-  MenuSortFormDataItem,
   MenuSortItem,
   UpdateMenuData
 } from '@/types/menu'
@@ -130,7 +129,9 @@ const actionLabel = (actionId?: number) => {
     return '-'
   }
   const action = getAction(actionId)
-  return action ? `${action.name}（${action.code}）` : `功能 #${actionId} 不存在`
+  return action
+    ? `${action.name}（${action.code}）`
+    : `功能 #${actionId} 不存在`
 }
 
 /**
@@ -554,7 +555,7 @@ const handleUpdateMenu = async (
     return false
   }
 
-  await updateMenu(original.menu_id!, body as UpdateMenuData)
+  await updateMenu(original.menu_id, body as UpdateMenuData)
   ElMessage.success('更新成功')
   dialogVisible.value = false
   await getMenuData()
@@ -665,13 +666,10 @@ const sortCancel = () => {
  * 提交排序
  */
 const sortSubmit = async () => {
-  const menus = sortableData.value.map(
-    item =>
-      ({
-        menu_id: item.menu_id,
-        version: item.version
-      }) as MenuSortFormDataItem
-  )
+  const menus = sortableData.value.map(item => ({
+    menu_id: item.menu_id,
+    version: item.version
+  }))
   await sortMenu(currentParentId.value, menus)
 
   ElMessage.success('排序成功')
@@ -716,7 +714,7 @@ const updateMenuBtn = (row: Menu) => {
 /**
  * 表格内删除菜单按钮
  */
-const deleteMenuBtn = async (menuId: number) => {
+const deleteMenuBtn = (menuId: number) => {
   const menuToDelete = findOriginal(menuShow.value, menuId)
   if (menuToDelete === undefined) {
     ElMessage.warning('菜单不存在，无法删除')
@@ -726,7 +724,7 @@ const deleteMenuBtn = async (menuId: number) => {
     ElMessage.warning('存在子菜单，无法删除')
     return
   }
-  ElMessageBox.confirm(`请确认是否要删除 ${menuToDelete.name} 菜单`).then(
+  void ElMessageBox.confirm(`请确认是否要删除 ${menuToDelete.name} 菜单`).then(
     async () => {
       await deleteMenu(menuToDelete.menu_id, menuToDelete.version)
       ElMessage.success('删除成功')
@@ -777,13 +775,13 @@ const deleteMenuBtn = async (menuId: number) => {
     <!-- 表格 -->
     <el-table :data="menuShow" row-key="menu_id" default-expand-all>
       <el-table-column prop="name" label="菜单名称" min-width="120px">
-        <template v-slot="{ row }">
+        <template #default="{ row }">
           <el-icon v-if="row.icon"><Icon :icon="row.icon" /></el-icon>
           {{ row.name }}
         </template>
       </el-table-column>
       <el-table-column prop="type" label="类型" width="80">
-        <template v-slot="{ row }">
+        <template #default="{ row }">
           <el-tag v-if="row.type === MenuType.Menu"> 目录 </el-tag>
           <el-tag v-if="row.type === MenuType.Page" type="success">
             页面
@@ -795,12 +793,8 @@ const deleteMenuBtn = async (menuId: number) => {
       </el-table-column>
       <el-table-column prop="path" label="访问路径" min-width="150px" />
       <el-table-column prop="component" label="组件路径" min-width="150px" />
-      <el-table-column
-        label="所需功能"
-        min-width="200px"
-        show-overflow-tooltip
-      >
-        <template v-slot="{ row }">
+      <el-table-column label="所需功能" min-width="200px" show-overflow-tooltip>
+        <template #default="{ row }">
           <el-tag
             v-if="getAction(row.action_id)"
             size="small"
@@ -819,7 +813,7 @@ const deleteMenuBtn = async (menuId: number) => {
         </template>
       </el-table-column>
       <el-table-column fixed="right" label="操作" width="240">
-        <template v-slot="{ row }">
+        <template #default="{ row }">
           <span
             v-if="!operationCodes(row).some(authStore.hasPermission)"
             style="color: #909399; font-size: 12px"
@@ -855,8 +849,8 @@ const deleteMenuBtn = async (menuId: number) => {
   </dg-card>
   <!-- 新增/更新 对话框 -->
   <el-dialog
-    :title="dialogType ? '更新菜单' : '新增菜单'"
     v-model="dialogVisible"
+    :title="dialogType ? '更新菜单' : '新增菜单'"
     width="760px"
   >
     <el-form
@@ -987,9 +981,9 @@ const deleteMenuBtn = async (menuId: number) => {
     </template>
   </el-dialog>
   <!-- 子菜单排序对话框 -->
-  <el-dialog title="排序" v-model="sortDialogVisible" width="400px">
+  <el-dialog v-model="sortDialogVisible" title="排序" width="400px">
     <VueDraggable ref="drag" v-model="sortableData">
-      <div class="sort-item" v-for="item in sortableData">
+      <div v-for="item in sortableData" :key="item.menu_id" class="sort-item">
         {{ item.name }}
       </div>
     </VueDraggable>

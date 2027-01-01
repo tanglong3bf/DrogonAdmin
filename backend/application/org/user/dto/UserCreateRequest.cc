@@ -25,20 +25,8 @@ UserCreateRequest fromRequest(const HttpRequest &req)
 
 UserCreateRequest::UserCreateRequest(const Json::Value &json)
 {
-    username_ = getParam<string, true>(
-        json,
-        "username",
-        {6, 20},
-        [](const std::string &username) noexcept -> std::string {
-            for (const char c : username)
-            {
-                if (!isalnum(static_cast<unsigned char>(c)) && c != '_')
-                {
-                    return "用户名只支持字母、数字和下划线";
-                }
-            }
-            return "";
-        });
+    username_ = normalizeAndCheckUsername(
+        getParam<std::string, true>(json, "username"));
     nickname_ = getParam<string, true>(json, "nickname", {1, 50});
 
     sex_ = sexFromValue(getParam<int32_t, true>(json, "sex"));

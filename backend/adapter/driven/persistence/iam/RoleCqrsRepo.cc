@@ -1,5 +1,6 @@
 #include "application/iam/role/RoleCqrsRepo.h"
 
+#include "SqlGenerator/src/PreparedExec.h"
 #include "common/framework/DbCommon.h"
 #include "common/util/rangesUtils.hpp"
 #include "domain/models/SysPermission.h"
@@ -34,11 +35,11 @@ Task<size_t> RoleCqrsRepo::countByNameAndDeptId(
     }
     if (name)
     {
-        params["name"] = *name;
+        params["name"] = "%" + *name + "%";
     }
     const auto sql =
         sqlGenerator()->getSql("count_role_by_name_and_dept_id", params);
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
     co_return dbResult[0][0].as<size_t>();
 }
 
@@ -71,10 +72,10 @@ Task<PaginatedResponse<RoleResponse>> RoleCqrsRepo::getRolePage(
     }
     if (request.name())
     {
-        params["name"] = *request.name();
+        params["name"] = "%" + *request.name() + "%";
     }
     const auto sql = sqlGenerator()->getSql("get_role_list", params);
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
     auto roleList = buildList(dbResult);
 
     vector<std::int32_t> roleIds{};
@@ -104,8 +105,9 @@ Task<PaginatedResponse<RoleResponse>> RoleCqrsRepo::getRolePage(
 Task<vector<AssignableRoleResponse>> RoleCqrsRepo::getAssignableRoles(
     const std::int32_t deptId) const
 {
-    const auto sql = sqlGenerator()->getSql("get_assignable_roles");
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql, deptId);
+    const auto sql =
+        sqlGenerator()->getSql("get_assignable_roles", {{"dept_id", deptId}});
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
     co_return buildAssignableList(dbResult);
 }
 
@@ -155,9 +157,10 @@ Task<vector<PermissionResponse>> RoleCqrsRepo::
                                       const int32_t moduleId) const
 {
     // 一次查询跨权限与功能表，直接得到展示所需的全部字段
-    const auto sql = sqlGenerator()->getSql("get_role_permissions");
-    const auto dbResult =
-        co_await dbClient()->execSqlCoro(sql, roleId, moduleId);
+    const auto sql =
+        sqlGenerator()->getSql("get_role_permissions",
+                               {{"role_id", roleId}, {"module_id", moduleId}});
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
     co_return buildPermissionList(dbResult);
 }
 
@@ -192,7 +195,7 @@ Task<vector<string>> RoleCqrsRepo::getRoleCodesByIds(
     }
     const auto sql = sqlGenerator()->getSql("get_role_codes_by_ids",
                                             {{"role_ids", roleIdsJson}});
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
 
     vector<string> result;
     result.reserve(dbResult.size());
@@ -218,7 +221,7 @@ Task<vector<EnabledPermissionResponse>> RoleCqrsRepo::
     const auto sql =
         sqlGenerator()->getSql("get_enabled_permissions_by_role_ids",
                                {{"role_ids", roleIdsJson}});
-    const auto dbResult = co_await dbClient()->execSqlCoro(sql);
+    const auto dbResult = co_await execPreparedCoro(::dbClient(), sql);
 
     vector<EnabledPermissionResponse> result;
     result.reserve(dbResult.size());

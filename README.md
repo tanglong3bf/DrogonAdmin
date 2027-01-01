@@ -3,6 +3,8 @@
 基于 [Drogon 框架](https://github.com/drogonframework/drogon)和 Vue 3
 技术栈搭建的通用后台管理系统，部门 / 用户 / 角色 / 模块 / 菜单全套 CRUD。
 
+[![backend](https://github.com/tanglong3bf/DrogonAdmin/actions/workflows/backend.yml/badge.svg)](https://github.com/tanglong3bf/DrogonAdmin/actions/workflows/backend.yml)
+[![frontend](https://github.com/tanglong3bf/DrogonAdmin/actions/workflows/frontend.yml/badge.svg)](https://github.com/tanglong3bf/DrogonAdmin/actions/workflows/frontend.yml)
 ![version](https://img.shields.io/badge/version-0.8.1-blue?logo=semver&logoColor=white)
 ![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=c%2B%2B&logoColor=white)
 ![Drogon](https://img.shields.io/badge/Drogon-1.9.11-success)
@@ -183,6 +185,54 @@ DrogonAdmin/
 ├── api_tests/                  # pytest 接口测试（含夹具 SQL）
 └── ChangeLog.md                # 版本变更记录
 ```
+
+## 端点权限对照表
+
+鉴权分三层：**免登录**（白名单）、**仅登录**（带有效 access token 即可）、**功能权限**（JWT 携带对应权限码，任一命中即放行，来源
+`backend/common/filter/EndpointPermissions.h`）。
+
+| Method | Path                         | 鉴权     | 所需权限码              | 说明                                                      |
+| ------ | ---------------------------- | -------- | ----------------------- | --------------------------------------------------------- |
+| POST   | /login                       | 免登录   | —                       | 登录，返回双 token                                        |
+| GET    | /captcha                     | 免登录   | —                       | 图形验证码（每 IP 限流）                                  |
+| POST   | /refresh                     | 免登录   | —                       | 用 HttpOnly Cookie 中的 refresh token 换发新 access token |
+| POST   | /logout                      | 免登录   | —                       | 登出（token 已过期也可调用），当前 access token 进黑名单  |
+| GET    | /uploads/{md5}.{ext}         | 免登录   | —                       | 头像静态资源                                              |
+| GET    | /user_center/me              | 仅登录   | —                       | 当前用户完整信息                                          |
+| PATCH  | /user_center/basic_info      | 仅登录   | —                       | 修改本人基础信息                                          |
+| PATCH  | /user_center/change_password | 仅登录   | —                       | 修改本人密码                                              |
+| POST   | /user_center/upload_avatar   | 仅登录   | —                       | 上传本人头像                                              |
+| GET    | /dept/tree                   | 功能权限 | `dept:query`            | 部门树                                                    |
+| POST   | /dept                        | 功能权限 | `dept:create`           | 新增部门                                                  |
+| PATCH  | /dept/{id}                   | 功能权限 | `dept:update`           | 更新部门                                                  |
+| DELETE | /dept/{id}                   | 功能权限 | `dept:delete`           | 删除部门                                                  |
+| POST   | /dept/sort                   | 功能权限 | `dept:sort`             | 部门排序                                                  |
+| GET    | /user                        | 功能权限 | `user:query`            | 用户分页列表                                              |
+| POST   | /user                        | 功能权限 | `user:create`           | 新增用户                                                  |
+| PATCH  | /user/{id}                   | 功能权限 | `user:update`           | 更新用户                                                  |
+| DELETE | /user/{id}                   | 功能权限 | `user:delete`           | 删除用户                                                  |
+| GET    | /role                        | 功能权限 | `role:query`            | 角色分页列表                                              |
+| POST   | /role                        | 功能权限 | `role:create`           | 新增角色                                                  |
+| PATCH  | /role/{id}                   | 功能权限 | `role:update`           | 更新角色                                                  |
+| DELETE | /role/{id}                   | 功能权限 | `role:delete`           | 删除角色                                                  |
+| GET    | /role/assignable             | 功能权限 | `role:query`            | 当前可分配角色列表                                        |
+| GET    | /role/{id}/permission        | 功能权限 | `role:query`            | 角色权限配置详情                                          |
+| PUT    | /role/{id}/permission        | 功能权限 | `role:update`           | 保存角色权限配置                                          |
+| GET    | /module/tree                 | 功能权限 | `module:query`          | 模块树                                                    |
+| POST   | /module                      | 功能权限 | `module:create`         | 新增模块                                                  |
+| PATCH  | /module/{id}                 | 功能权限 | `module:update`         | 更新模块                                                  |
+| DELETE | /module/{id}                 | 功能权限 | `module:delete`         | 删除模块                                                  |
+| POST   | /module/sort                 | 功能权限 | `module:sort`           | 模块排序                                                  |
+| PUT    | /module/{id}/actions         | 功能权限 | `module:assign_actions` | 配置模块功能                                              |
+| GET    | /menu/tree                   | 功能权限 | `menu:query`            | 菜单树                                                    |
+| POST   | /menu                        | 功能权限 | `menu:create`           | 新增菜单                                                  |
+| PATCH  | /menu/{id}                   | 功能权限 | `menu:update`           | 更新菜单                                                  |
+| DELETE | /menu/{id}                   | 功能权限 | `menu:delete`           | 删除菜单                                                  |
+| POST   | /menu/sort                   | 功能权限 | `menu:sort`             | 菜单排序                                                  |
+| POST   | /test/cache/dept/invalidate  | 功能权限 | `test:cache:invalidate` | 测试辅助：部门缓存失效（仅测试种子角色授予）              |
+
+- 所有业务端点同时注册 `OPTIONS` 路由用于 CORS 预检。
+- 未入表的端点仅要求登录，不做权限拦截。
 
 ## 领域模型
 

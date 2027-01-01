@@ -159,11 +159,11 @@ const updateBasicInfo = async (formEl?: FormInstance) => {
 
 <template>
   <el-form
+    ref="formRef"
     :model="formData"
     :rules="rules"
     label-width="auto"
     label-position="top"
-    ref="formRef"
   >
     <el-form-item label="昵称" prop="nickname">
       <el-input v-model="formData.nickname" placeholder="请输入你的昵称" />

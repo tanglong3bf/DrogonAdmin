@@ -72,7 +72,7 @@ const moduleFilterText = ref('')
 /** 模块树过滤：按名称包含 */
 const filterModule = (value: string, data: { name?: string }) =>
   !value || (data.name ?? '').includes(value)
-const moduleTreeRef = ref()
+const moduleTreeRef = ref<{ filterNode: (value: string) => void }>()
 const selectedModuleId = ref<number>()
 const selectedModule = ref<Module>()
 
@@ -187,15 +187,16 @@ const loadDependencyRows = async (
   for (const id of depIds) {
     const owner = findActionOwner(moduleTree.value, id)
     if (!owner) continue
-    const entry =
-      owners.get(owner.module.module_id) ??
-      { module: owner.module, actionIds: [] as number[] }
+    const entry = owners.get(owner.module.module_id) ?? {
+      module: owner.module,
+      actionIds: [] as number[]
+    }
     entry.actionIds.push(id)
     owners.set(owner.module.module_id, entry)
   }
   const rows: DependencyRow[] = []
   for (const entry of owners.values()) {
-    let granted: PermissionConfig[] = []
+    let granted: PermissionConfig[]
     try {
       granted = await getPermissionList(roleId, entry.module.module_id)
     } catch {
@@ -463,7 +464,9 @@ const computePriorityLines = async (attempt = 0) => {
     centerMap.size < displayRows.value.length &&
     attempt < 20
   ) {
-    requestAnimationFrame(() => computePriorityLines(attempt + 1))
+    requestAnimationFrame(() => {
+      void computePriorityLines(attempt + 1)
+    })
     return
   }
 
@@ -543,7 +546,9 @@ watch(
   el => {
     priorityResizeObserver?.disconnect()
     if (!el) return
-    priorityResizeObserver = new ResizeObserver(() => computePriorityLines())
+    priorityResizeObserver = new ResizeObserver(() => {
+      void computePriorityLines()
+    })
     priorityResizeObserver.observe(el)
   },
   { flush: 'post' }
@@ -590,8 +595,8 @@ const handleModuleFilter = () => {
 }
 
 onMounted(() => {
-  loadRoles()
-  loadModules()
+  void loadRoles()
+  void loadModules()
 })
 </script>
 
@@ -614,7 +619,7 @@ onMounted(() => {
             <el-button :icon="Refresh" @click="resetRoleFilter" />
           </template>
         </el-input>
-        <el-scrollbar class="panel-scroll" v-loading="roleLoading">
+        <el-scrollbar v-loading="roleLoading" class="panel-scroll">
           <div class="role-group">
             <div
               v-for="role in filteredRoleList"
@@ -654,7 +659,7 @@ onMounted(() => {
             <el-button :icon="Refresh" @click="resetModuleFilter" />
           </template>
         </el-input>
-        <el-scrollbar class="panel-scroll" v-loading="moduleLoading">
+        <el-scrollbar v-loading="moduleLoading" class="panel-scroll">
           <el-tree
             ref="moduleTreeRef"
             :data="moduleTree"
@@ -694,10 +699,10 @@ onMounted(() => {
           v-else-if="permissionList.length === 0"
           description="该模块未配置功能"
         />
-        <el-scrollbar v-else class="panel-scroll" v-loading="permissionLoading">
+        <el-scrollbar v-else v-loading="permissionLoading" class="panel-scroll">
           <div
-            class="action-list"
             ref="actionListRef"
+            class="action-list"
             :style="{ paddingRight: svgSize.width + 'px' }"
           >
             <el-table
@@ -800,7 +805,7 @@ onMounted(() => {
             </svg>
           </div>
         </el-scrollbar>
-        <div class="panel-toolbar" v-if="permissionList.length > 0">
+        <div v-if="permissionList.length > 0" class="panel-toolbar">
           <el-button
             v-permission="'permission:update'"
             type="primary"

@@ -713,7 +713,7 @@ user_cases:
       status_code: 422
       assert_jsonpath:
         $.code: lt 0
-        $.error: 用户名只支持字母、数字和下划线
+        $.error: 用户名只支持小写字母、数字和下划线
   - name: 新增用户-昵称过长(51)
     url: http://localhost:8000/user
     method: POST
@@ -826,6 +826,59 @@ user_cases:
     json:
       username: user001
       nickname: 用户025
+      sex: 1
+      dept_id: 1
+      status: 0
+    params: ''
+    expect:
+      status_code: 409
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 指定用户名已被使用
+  - name: 新增用户-用户名包含汉字
+    url: http://localhost:8000/user
+    method: POST
+    json:
+      username: user用户01
+      nickname: 用户025a
+      sex: 1
+      dept_id: 1
+      status: 0
+    params: ''
+    expect:
+      status_code: 422
+      assert_jsonpath:
+        $.code: lt 0
+        $.error: 用户名只支持小写字母、数字和下划线
+  - name: 新增用户-大写与首尾空白被规范化
+    url: http://localhost:8000/user
+    method: POST
+    json:
+      username: '  MixCaseUser01 '
+      nickname: 用户025b
+      sex: 1
+      dept_id: 1
+      status: 0
+    params: ''
+    expect:
+      status_code: 201
+  - name: 分页查询用户-大写查询词被规范化
+    url: http://localhost:8000/user
+    method: GET
+    json: {}
+    params: username=MIXCASEUSER01
+    expect:
+      status_code: 200
+      assert_jsonpath:
+        $.data.total: 1
+        $.data.list[0].username: mixcaseuser01
+    validate_schema: user_paginated.yaml
+  - name: 新增用户-仅大小写不同的重复用户名
+    url: http://localhost:8000/user
+    method: POST
+    json:
+      username: User001
+      nickname: 用户025c
       sex: 1
       dept_id: 1
       status: 0

@@ -1,4 +1,4 @@
-import { mock } from '@/utils/request'
+import { mock } from './adapter'
 import mockConfig from './mock.config.json'
 import type { AxiosRequestConfig } from 'axios'
 import { ResponseBody } from '@/types/common'
@@ -158,6 +158,148 @@ const actions = [
       sort_num: 4,
       version: 0
     }
+  ],
+  [
+    {
+      action_id: 30,
+      code: 'permission:view',
+      has_data_permission: false,
+      module_id: 7,
+      name: '浏览权限分配页面',
+      sort_num: 0,
+      version: 0
+    },
+    {
+      action_id: 31,
+      code: 'permission:update',
+      has_data_permission: false,
+      module_id: 7,
+      name: '分配权限',
+      sort_num: 1,
+      version: 0
+    }
+  ],
+  [],
+  [
+    {
+      action_id: 17,
+      code: 'module:view',
+      has_data_permission: false,
+      module_id: 9,
+      name: '浏览模块管理页面',
+      sort_num: 0,
+      version: 0
+    },
+    {
+      action_id: 18,
+      code: 'module:query',
+      has_data_permission: false,
+      module_id: 9,
+      name: '查询模块树',
+      sort_num: 1,
+      version: 0
+    },
+    {
+      action_id: 19,
+      code: 'module:create',
+      has_data_permission: false,
+      module_id: 9,
+      name: '新增模块',
+      sort_num: 2,
+      version: 0
+    },
+    {
+      action_id: 20,
+      code: 'module:sort',
+      has_data_permission: false,
+      module_id: 9,
+      name: '排序模块',
+      sort_num: 3,
+      version: 0
+    },
+    {
+      action_id: 21,
+      code: 'module:update',
+      has_data_permission: false,
+      module_id: 9,
+      name: '更新模块',
+      sort_num: 4,
+      version: 0
+    },
+    {
+      action_id: 22,
+      code: 'module:delete',
+      has_data_permission: false,
+      module_id: 9,
+      name: '删除模块',
+      sort_num: 5,
+      version: 0
+    },
+    {
+      action_id: 23,
+      code: 'module:assign_actions',
+      has_data_permission: false,
+      module_id: 9,
+      name: '分配功能权限',
+      sort_num: 6,
+      version: 0
+    }
+  ],
+  [
+    {
+      action_id: 24,
+      code: 'menu:view',
+      has_data_permission: false,
+      module_id: 10,
+      name: '浏览菜单管理页面',
+      sort_num: 0,
+      version: 0
+    },
+    {
+      action_id: 25,
+      code: 'menu:query',
+      has_data_permission: false,
+      module_id: 10,
+      name: '查询菜单树',
+      sort_num: 1,
+      version: 0
+    },
+    {
+      action_id: 26,
+      code: 'menu:create',
+      has_data_permission: false,
+      module_id: 10,
+      name: '新增菜单',
+      sort_num: 2,
+      version: 0
+    },
+    {
+      action_id: 27,
+      code: 'menu:sort',
+      has_data_permission: false,
+      module_id: 10,
+      name: '排序菜单',
+      sort_num: 3,
+      version: 0
+    },
+    {
+      action_id: 28,
+      code: 'menu:update',
+      has_data_permission: false,
+      module_id: 10,
+      name: '更新菜单',
+      sort_num: 4,
+      version: 0
+    },
+    {
+      action_id: 29,
+      code: 'menu:delete',
+      has_data_permission: false,
+      module_id: 10,
+      name: '删除菜单',
+      sort_num: 5,
+      version: 0
+    }
   ]
 ]
 
@@ -219,6 +361,53 @@ const actionPriority = [
       high_id: 15,
       low_id: 16
     }
+  ],
+  [
+    {
+      high_id: 30,
+      low_id: 31
+    }
+  ],
+  [],
+  [
+    {
+      high_id: 18,
+      low_id: 19
+    },
+    {
+      high_id: 18,
+      low_id: 20
+    },
+    {
+      high_id: 18,
+      low_id: 21
+    },
+    {
+      high_id: 21,
+      low_id: 22
+    },
+    {
+      high_id: 18,
+      low_id: 23
+    }
+  ],
+  [
+    {
+      high_id: 25,
+      low_id: 26
+    },
+    {
+      high_id: 25,
+      low_id: 27
+    },
+    {
+      high_id: 25,
+      low_id: 28
+    },
+    {
+      high_id: 28,
+      low_id: 29
+    }
   ]
 ]
 
@@ -260,7 +449,7 @@ if (mockConfig.module.get_module_tree) {
                     }
                   ],
                   module_id: 2,
-                  name: '系统管理',
+                  name: '组织架构',
                   parent_id: 1,
                   sort_num: 0,
                   version: 0
@@ -277,6 +466,13 @@ if (mockConfig.module.get_module_tree) {
                       version: 0
                     },
                     {
+                      actions: actions[7],
+                      priorities: actionPriority[7],
+                      dependency_action_ids: [13, 18],
+                      dependency_priorities: [
+                        { high_id: 13, low_id: 30 },
+                        { high_id: 18, low_id: 30 }
+                      ],
                       module_id: 7,
                       name: '权限分配',
                       parent_id: 5,
@@ -288,6 +484,33 @@ if (mockConfig.module.get_module_tree) {
                   name: '权限管理',
                   parent_id: 1,
                   sort_num: 1,
+                  version: 0
+                },
+                {
+                  children: [
+                    {
+                      actions: actions[9],
+                      priorities: actionPriority[9],
+                      module_id: 9,
+                      name: '模块管理',
+                      parent_id: 8,
+                      sort_num: 0,
+                      version: 0
+                    },
+                    {
+                      actions: actions[10],
+                      priorities: actionPriority[10],
+                      module_id: 10,
+                      name: '菜单管理',
+                      parent_id: 8,
+                      sort_num: 1,
+                      version: 0
+                    }
+                  ],
+                  module_id: 8,
+                  name: '资源管理',
+                  parent_id: 1,
+                  sort_num: 2,
                   version: 0
                 }
               ],

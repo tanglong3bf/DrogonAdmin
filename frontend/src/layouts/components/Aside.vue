@@ -30,7 +30,7 @@ const menuSelect = (to: string) => {
     return
   }
 
-  router.push(to)
+  void router.push(to)
 }
 </script>
 
@@ -45,8 +45,8 @@ const menuSelect = (to: string) => {
     <el-menu
       :default-active="route.path"
       unique-opened
-      @select="menuSelect"
       :collapse="!menuExpand"
+      @select="menuSelect"
     >
       <MenuItem :list="commonStore.menuList" />
     </el-menu>
