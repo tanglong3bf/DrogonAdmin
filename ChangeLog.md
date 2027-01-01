@@ -1,4 +1,46 @@
-﻿# ChangeLog
+# ChangeLog
+
+## [0.9.0] - 2027-01-01
+
+### 新增
+
+- 后端
+  - 健康检查端点：`/health`（存活探针）、`/ready`（就绪探针，探测 PostgreSQL 与 Redis 可用性）
+  - `/metrics` Prometheus 运行指标：HTTP 请求计数（按方法/路径/状态码）、耗时直方图、在途请求、进程指标（uptime/RSS/线程数）、依赖可用性与延迟、登录失败与限流触发计数
+- 前端
+  - mock 模式验证码：canvas 生成随机字符 PNG 并返回 `x-captcha-id`
+- 工程
+  - GitHub Actions CI：后端（依赖构建、编译、接口测试）与前端（lint、类型检查、构建）两条流水线，按改动路径分流触发
+  - 前端引入 ESLint/Prettier 工具链并清零存量 lint error
+  - CI 新增菜单 `component` 与前端页面文件漂移检查
+
+### 变更
+
+- 后端
+  - SqlGenerator 升级为参数化绑定，`config.json` SQL 模板全面迁移 `#{}`，消除 SQL 拼接注入点
+  - 用户账号标识规范化（用户名格式校验收敛）
+  - `init.sql` 补充跨模块功能优先级与角色权限种子数据
+- 前端
+  - 生产构建剥离 mock 依赖，mock 代码不再进入构建产物
+  - mock 数据与 `init.sql` 种子数据逐行对齐（部门、角色、权限、模块、菜单）
+
+### 修复
+
+- 后端
+  - 全局异常处理器重构，数字路径参数解析异常映射为 400
+  - DTO 头文件补齐 `fromRequest`/`toResponse` 特化声明，消除 ODR 隐患
+- 前端
+  - 动态路由改由守卫前置注入，修复深链刷新丢路由
+  - 面包屑改用 index 作 key，消除嵌套目录重复键告警
+
+### 文档
+
+- README 新增端点权限对照表与 CI 徽章
+
+### 测试
+
+- 新增响应契约用例：安全响应头、`X-Request-ID`、401 `WWW-Authenticate`、`/uploads` 缓存头豁免等
+- pytest 用例总数达 699
 
 ## [0.8.1] - 2026-12-23
 

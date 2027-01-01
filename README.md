@@ -5,18 +5,18 @@
 
 [![backend](https://github.com/tanglong3bf/DrogonAdmin/actions/workflows/backend.yml/badge.svg)](https://github.com/tanglong3bf/DrogonAdmin/actions/workflows/backend.yml)
 [![frontend](https://github.com/tanglong3bf/DrogonAdmin/actions/workflows/frontend.yml/badge.svg)](https://github.com/tanglong3bf/DrogonAdmin/actions/workflows/frontend.yml)
-![version](https://img.shields.io/badge/version-0.8.1-blue?logo=semver&logoColor=white)
+![version](https://img.shields.io/badge/version-0.9.0-blue?logo=semver&logoColor=white)
 ![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=c%2B%2B&logoColor=white)
 ![Drogon](https://img.shields.io/badge/Drogon-1.9.11-success)
 ![Vue](https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vue.js&logoColor=white)
 ![Element Plus](https://img.shields.io/badge/Element%20Plus-2.13-409EFF?logo=element&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-8.6-DC382D?logo=redis&logoColor=white)
-![tests](https://img.shields.io/badge/pytest-683%20passing-2ea44f?logo=pytest&logoColor=white)
+![tests](https://img.shields.io/badge/pytest-699%20passing-2ea44f?logo=pytest&logoColor=white)
 ![license](https://img.shields.io/badge/license-MIT-green?logo=opensourceinitiative&logoColor=white)
 ![PRs](https://img.shields.io/badge/PRs-welcome-brightgreen)
 
-> **项目状态**：当前处于 **v0.8.1** 阶段，API 与表结构仍在演进中（尚未发布 v1.0）。
+> **项目状态**：当前处于 **v0.9.0** 阶段，API 与表结构仍在演进中（尚未发布 v1.0）。
 
 ## 功能特性
 
@@ -27,7 +27,7 @@
 - **功能依赖**：功能优先级关系校验，支持跨模块前置功能配置与环检测
 - **认证安全**：双 token（access + refresh）、登出黑名单、图形验证码、登录失败 5 次锁 15 分钟、用户名不存在时跑 dummy
   BCrypt 防时序攻击
-- **接口测试**：pytest 黑盒用例 683 个，按业务模块组织夹具 SQL
+- **接口测试**：pytest 黑盒用例 699 个，按业务模块组织夹具 SQL
 
 ## 适用场景
 
